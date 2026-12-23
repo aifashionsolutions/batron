@@ -722,15 +722,15 @@ function flatViews(pieces,design){
     if(sl&&pc.segs){
       const arm=pc.segs.filter(function(x){return x.name==='armhole';})[0];
       if(arm&&arm.pts.length>1){
-        const a0=arm.pts[0],a1=arm.pts[arm.pts.length-1];
-        armMid=P((a0.x+a1.x)/2,(a0.y+a1.y)/2);
+        let sh=arm.pts[0];
+        arm.pts.forEach(function(q){if(q.y>sh.y)sh=q;});
+        armMid=sh;
         const bb=bbox(sl.pts),capY=bb.y1,W=bb.w||1;
-        const dx=a1.x-a0.x,dy=a1.y-a0.y;
-        let nx=-dy,ny=dx;const nl=Math.hypot(nx,ny)||1;nx/=nl;ny/=nl;
-        if(ny>0){nx=-nx;ny=-ny;}
+        const th=18*Math.PI/180,ct=Math.cos(th),st=Math.sin(th);
         sleeve=sl.pts.map(function(q){
-          const u=(q.x-bb.x0)/W,v=(capY-q.y);
-          return P(a0.x+u*dx+v*nx,a0.y+u*dy+v*ny);
+          const lx=(q.x-bb.x0)-W/2, ly=capY-q.y;
+          const X=lx*ct+ly*st, Y=-lx*st+ly*ct;
+          return P(sh.x+X,sh.y-Y);
         });
       }
     }
@@ -1245,6 +1245,11 @@ function sheetSVG(res,design,m){
     const t0=T({x:b.x1,y:b.y0}),t1=T({x:b.x1,y:b.y1});
     g+='<line x1="'+dx+'" y1="'+t0[1].toFixed(1)+'" x2="'+dx+'" y2="'+t1[1].toFixed(1)+'" class="flat-dim"/>';
     g+='<text x="'+(dx+3)+'" y="'+((t0[1]+t1[1])/2).toFixed(1)+'" font-size="9" fill="#93AAC3">'+Math.round((b.y1-b.y0))+' سم</text>';
+    // cut-on-fold symbol on the centre line
+    const fy=by-8, ax=cx-9, bx2=cx+9;
+    g+='<line x1="'+ax+'" y1="'+fy+'" x2="'+bx2+'" y2="'+fy+'" stroke="#5C7A99" stroke-width=".9"/>';
+    g+='<path d="M'+ax+' '+fy+'l5 -3l0 6z" fill="#5C7A99"/><path d="M'+bx2+' '+fy+'l-5 -3l0 6z" fill="#5C7A99"/>';
+    g+='<text x="'+(cx-14)+'" y="'+(fy-4)+'" text-anchor="start" font-size="8" fill="#93AAC3">قص على الثنية</text>';
     // caption
     g+='<text x="'+cx+'" y="'+(by+14)+'" text-anchor="middle" font-size="11" fill="#E9F0F8">'+(v.ar||v.en)+'</text>';
     y+=flatH;
@@ -1253,9 +1258,9 @@ function sheetSVG(res,design,m){
   y+=6;
   const LG=[['#F2D891','خط القص (CUT)','solid'],['#5FB8E8','خط الخياطة (SEAM)','dash'],['#4FC08D','اتجاه النسيج (GRAIN)','arrow'],['#E2685F','ثقب علامة (DRILL)','dot'],['#E8C15A','خط علامة (PLACEMENT)','dash']];
   g+='<rect x="'+pad+'" y="'+y+'" width="'+(W-pad*2)+'" height="'+(LG.length*16+22)+'" rx="8" fill="rgba(216,178,74,.06)" stroke="rgba(216,178,74,.35)"/>';
-  g+='<text x="'+(W-pad-6)+'" y="'+(y+15)+'" text-anchor="end" font-size="11" font-weight="700" fill="#F2D891">مربع المفاتيح</text>';
+  g+='<text x="'+(W-pad-8)+'" y="'+(y+15)+'" text-anchor="start" font-size="11" font-weight="700" fill="#F2D891">مربع المفاتيح</text>';
   LG.forEach(function(row,i){
-    const ly=y+26+i*16, lx0=W-pad-14, lx1=lx0-34;
+    const ly=y+26+i*16, lx0=W-pad-10, lx1=lx0-34;
     const dash=row[2]==='dash'?'stroke-dasharray="4 2"':'';
     if(row[2]==='arrow'){
       g+='<line x1="'+lx1+'" y1="'+ly+'" x2="'+lx0+'" y2="'+ly+'" stroke="'+row[0]+'" stroke-width="1.4"/><path d="M'+lx0+' '+ly+'l-4 -2.4l0 4.8z" fill="'+row[0]+'"/>';
@@ -1264,28 +1269,28 @@ function sheetSVG(res,design,m){
     }else{
       g+='<line x1="'+lx1+'" y1="'+ly+'" x2="'+lx0+'" y2="'+ly+'" stroke="'+row[0]+'" stroke-width="1.2" '+dash+'/>';
     }
-    g+='<text x="'+(lx1-8)+'" y="'+(ly+4)+'" text-anchor="end" font-size="10" fill="#E9F0F8">'+row[1]+'</text>';
+    g+='<text x="'+(lx1-6)+'" y="'+(ly+4)+'" text-anchor="start" font-size="10" fill="#E9F0F8">'+row[1]+'</text>';
   });
   y+=LG.length*16+30;
   // measurements
   const cm=res.cmp||{};
   const rows=[['الصدر (محيط)',Math.round((m.B+(GARMENTS_EASE(st.garment,design)))*10)/10],['الوسط (محيط)',Math.round(m.W*10)/10],['الأرداف (محيط)',Math.round(m.Hip*10)/10],['طول القطعة',Math.round((cm.length||m.L)*10)/10]];
   if(res.zipLen)rows.push(['طول السحاب',res.zipLen]);
-  g+='<text x="'+(W-pad-6)+'" y="'+(y+12)+'" text-anchor="end" font-size="11" font-weight="700" fill="#F2D891">قياسات مرجعية (سم)</text>';
+  g+='<text x="'+(W-pad-8)+'" y="'+(y+12)+'" text-anchor="start" font-size="11" font-weight="700" fill="#F2D891">قياسات مرجعية (سم)</text>';
   rows.forEach(function(r,i){
     const ry=y+26+i*15;
-    g+='<text x="'+(W-pad-6)+'" y="'+ry+'" text-anchor="end" font-size="10" fill="#E9F0F8">'+r[0]+'</text>';
-    g+='<text x="'+(W-pad-140)+'" y="'+ry+'" text-anchor="end" font-size="10" fill="#F2D891">'+r[1]+'</text>';
+    g+='<text x="'+(W-pad-8)+'" y="'+ry+'" text-anchor="start" font-size="10" fill="#E9F0F8">'+r[0]+'</text>';
+    g+='<text x="'+(W-pad-8)+'" y="'+ry+'" text-anchor="end" font-size="10" fill="#F2D891" dx="-150">'+r[1]+'</text>';
   });
   y+=26+rows.length*15+8;
   // qty table
-  g+='<text x="'+(W-pad-6)+'" y="'+(y+12)+'" text-anchor="end" font-size="11" font-weight="700" fill="#F2D891">جدول الكميات</text>';
+  g+='<text x="'+(W-pad-8)+'" y="'+(y+12)+'" text-anchor="start" font-size="11" font-weight="700" fill="#F2D891">جدول الكميات</text>';
   y+=20;
   res.pieces.forEach(function(pc){
     const cut=(pc.note||'').indexOf('الثنية')>=0||(pc.note||'').indexOf('FOLD')>=0?'قص ١ على الثنية':'قص '+(pc.qty||1);
-    g+='<text x="'+(W-pad-6)+'" y="'+(y+10)+'" text-anchor="end" font-size="10" fill="#E9F0F8">'+pc.name+'</text>';
-    g+='<text x="'+(W-pad-150)+'" y="'+(y+10)+'" text-anchor="end" font-size="10" fill="#93AAC3">'+cut+'</text>';
-    g+='<text x="'+(W-pad-215)+'" y="'+(y+10)+'" text-anchor="end" font-size="9" fill="#5C7A99">'+(pc.code||'')+'</text>';
+    g+='<text x="'+(W-pad-8)+'" y="'+(y+10)+'" text-anchor="start" font-size="10" fill="#E9F0F8">'+pc.name+'</text>';
+    g+='<text x="'+(W-pad-8)+'" y="'+(y+10)+'" text-anchor="start" font-size="10" fill="#93AAC3" dx="-190">'+cut+'</text>';
+    g+='<text x="'+(W-pad-8)+'" y="'+(y+10)+'" text-anchor="start" font-size="9" fill="#5C7A99" dx="-115">'+(pc.code||'')+'</text>';
     y+=16;
   });
   const H=y+18;
