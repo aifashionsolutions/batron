@@ -1,0 +1,1353 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>باترون — من الصورة لملف قص</title>
+<meta name="theme-color" content="#04182C">
+<meta name="app-version" content="2026-12-23.1">
+<meta name="description" content="باترون إنتاجي بمقاسات: تيشيرت، هودي، ترينج، بالطو، قميص، بنطال — تصدير PLT و DXF و PDF.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23D8B24A'/%3E%3Cpath d='M8 22V10h6a4 4 0 0 1 0 8H8' stroke='%2304182C' stroke-width='2.4' fill='none'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#04182C; --bg2:#08243C; --card:#0A2742; --card2:#0C2E4D; --line:#153A5E;
+  --gold:#D8B24A; --gold2:#F2D891; --txt:#E9F0F8; --dim:#93AAC3; --ok:#4FC08D; --bad:#E2685F;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  background:radial-gradient(900px 500px at 50% -12%,#0C3254 0%,#04182C 62%) fixed,#04182C;
+  color:var(--txt);
+  font-family:"Segoe UI","Noto Naskh Arabic",system-ui,-apple-system,"Roboto",sans-serif;
+  font-size:16px;line-height:1.6;padding-bottom:40px;min-height:100vh;
+}
+h1,h2,h3{margin:0;font-weight:700}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input,select{font:inherit}
+.wrap{max-width:640px;margin:0 auto;padding:0 14px}
+header.top{position:sticky;top:0;z-index:20;background:rgba(4,24,44,.92);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 0 10px}
+header.top .wrap{display:flex;align-items:center;gap:10px}
+.brand{display:flex;align-items:center;gap:9px;flex:1;min-width:0}
+.brand .mark{width:34px;height:34px;border-radius:10px;flex:0 0 auto;display:grid;place-items:center;
+  font-size:17px;color:#04182C;background:linear-gradient(160deg,var(--gold2),var(--gold));font-weight:800}
+.brand h1{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand small{display:block;font-size:11px;color:var(--dim);font-weight:400}
+.card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0}
+.card h2{font-size:15px;color:var(--gold2);margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.card h2 .n{width:22px;height:22px;border-radius:8px;background:rgba(216,178,74,.15);color:var(--gold2);
+  display:grid;place-items:center;font-size:12px;flex:0 0 auto}
+.muted{color:var(--dim);font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:40px;padding:0 12px;border-radius:12px;background:var(--card);border:1px solid var(--line);
+  font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.chip[aria-pressed="true"]{background:linear-gradient(160deg,var(--gold2),var(--gold));color:#0A1F33;border-color:transparent}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px;margin:6px 0}
+.seg button{flex:1;min-height:36px;border-radius:9px;font-size:13px;font-weight:600;color:var(--dim)}
+.seg button[aria-pressed="true"]{background:var(--card2);color:var(--gold2);box-shadow:inset 0 0 0 1px var(--line)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:46px;padding:0 14px;border-radius:12px;
+  background:var(--card);border:1px solid var(--line);color:var(--txt);font-size:15px;font-weight:600}
+.btn:active{transform:scale(.99)}
+.btn.gold{background:linear-gradient(160deg,var(--gold2),var(--gold));color:#0A1F33;border-color:transparent}
+.btn.wide{width:100%}
+.btn[disabled]{opacity:.45}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.field{display:block;margin:8px 0}
+.field span{display:block;font-size:12px;color:var(--dim);margin-bottom:4px}
+.field input,.field select{width:100%;min-height:44px;border-radius:11px;background:#061F35;border:1px solid var(--line);
+  color:var(--txt);padding:0 10px;font-size:15px}
+table.sizes{width:100%;border-collapse:collapse;font-size:13px}
+table.sizes th,table.sizes td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:center}
+table.sizes th{color:var(--dim);font-weight:600;font-size:12px}
+table.sizes tr[aria-selected="true"] td{background:rgba(216,178,74,.12);color:var(--gold2)}
+table.sizes tbody tr{cursor:pointer}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.badge{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--dim)}
+.badge.ok{color:var(--ok);border-color:rgba(79,192,141,.4);background:rgba(79,192,141,.08)}
+.badge.bad{color:var(--bad);border-color:rgba(226,104,95,.4);background:rgba(226,104,95,.08)}
+.review{font-size:14px}
+.review .r{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px dashed var(--line)}
+.review .r b{color:var(--gold2);font-weight:600}
+.pieces{display:grid;grid-template-columns:1fr;gap:10px}
+.piece{background:#061F35;border:1px solid var(--line);border-radius:12px;padding:8px}
+.piece h3{font-size:13px;color:var(--gold2);margin-bottom:6px;display:flex;justify-content:space-between;gap:8px}
+.piece svg{width:100%;height:auto;display:block;background:#04182C;border-radius:8px}
+.checks{font-size:13px}
+.checks .c{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.dl{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.dl .btn{min-height:52px;flex-direction:column;gap:2px;font-size:14px}
+.dl .btn small{font-size:11px;color:var(--dim);font-weight:400}
+.dl .btn.gold small{color:#3A2E08}
+.note{font-size:12px;color:var(--dim);margin-top:8px;line-height:1.7}
+.err{color:var(--bad);font-size:13px}
+footer{color:var(--dim);font-size:11px;text-align:center;padding:18px 14px 30px;line-height:1.8}
+.thumb{width:100%;max-height:180px;object-fit:contain;border-radius:12px;background:#04182C;border:1px solid var(--line)}
+.hide{display:none!important}
+.tag{font-size:11px;padding:1px 7px;border-radius:6px;background:rgba(147,170,195,.12);color:var(--dim)}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="brand">
+    <div class="mark">P</div>
+    <div><h1>باترون</h1><small id="credits-line">من الصورة لملف قص — PLT · DXF · PDF</small></div>
+  </div>
+  <button class="btn" id="btn-reset" style="min-height:38px;padding:0 10px;font-size:13px">جديد</button>
+</div></header>
+<section class="wrap" id="gate">
+  <div class="card" style="margin-top:16px">
+    <h2><span class="n">•</span> دخول العميل</h2>
+    <p class="muted" style="margin:0 0 10px">ادخل الكود اللي اتبعتلك. كل كود بيفتح نقط العميل بتاعه بس.</p>
+    <label class="field"><span>الكود</span><input id="gate-code" autocomplete="off" placeholder="AFS-1001"></label>
+    <button class="btn gold wide" id="gate-btn">دخول</button>
+    <p class="err hide" id="gate-err"></p>
+    <p class="note">لو معندكش كود، اطلبه من الورشة. الكود المقفول أو المشطوب مش هيفتح.</p>
+  </div>
+</section>
+<main class="wrap hide" id="app">
+
+  <div class="card" id="card-photo">
+    <h2><span class="n">١</span> صورة القطعة <span class="tag">اختياري</span></h2>
+    <p class="muted" style="margin:0 0 10px">الصورة بتوصف التصميم بس (النوع، القصة، الكم، الياقة، الجيوب، الطول). المقاسات بتيجي من الجدول أو منك — الصورة مابتدّيش سنتيمترات.</p>
+    <input type="file" id="photo" accept="image/*" class="hide">
+    <label for="photo" class="btn wide" id="photo-btn">ارفع صورة القطعة</label>
+    <img id="photo-prev" class="thumb hide" alt="صورة القطعة" style="margin-top:10px">
+    <div id="read-box" class="hide" style="margin-top:10px">
+      <button class="btn wide" id="btn-read">اقرأ التصميم من الصورة</button>
+      <p class="muted" id="read-status" style="margin:6px 0 0"></p>
+    </div>
+    <div id="read-result" class="hide" style="margin-top:10px"></div>
+    <details style="margin-top:10px">
+      <summary class="muted" style="cursor:pointer">مفتاح قراءة الصورة (اختياري)</summary>
+      <p class="muted" style="margin:6px 0">لو حطيت مفتاح Gemini API، التطبيق يقرا الصورة ويقترح النوع والقصة. من غير مفتاح، بتأكد الاختيارات بنفسك. المفتاح بيتخزن على جهازك بس.</p>
+      <label class="field"><span>Gemini API key</span><input id="api-key" type="password" placeholder="AIza..." autocomplete="off"></label>
+    </details>
+  </div>
+
+  <div class="card" id="card-type">
+    <h2><span class="n">٢</span> نوع القطعة</h2>
+    <div class="chips" id="garment-chips"></div>
+    <div id="design-opts" style="margin-top:12px"></div>
+    <label class="field" style="margin-top:12px"><span>ملاحظات المصمم (بتتطبع في رأس الملفات)</span>
+      <textarea id="designer-notes" rows="2" maxlength="160" placeholder="مثال: البوكس الأول +١ سم، الجيب منخفض ٢ سم" style="width:100%;border-radius:11px;background:#061F35;border:1px solid var(--line);color:var(--txt);padding:10px;font:inherit;font-size:14px;resize:vertical"></textarea>
+    </label>
+    <p class="note">سطرين بالكتير. بتتحفظ كتعليق في PLT، وعلى طبقة notes في DXF، وفوق القطع في PDF/SVG.</p>
+  </div>
+
+  <div class="card" id="card-size">
+    <h2><span class="n">٣</span> المقاسات</h2>
+    <div class="seg" id="seg-mode">
+      <button data-mode="table" aria-pressed="true">جدول مقاسات</button>
+      <button data-mode="manual" aria-pressed="false">مقاساتي يدوي</button>
+    </div>
+    <div id="table-mode">
+      <div class="seg" id="seg-group">
+        <button data-group="kids" aria-pressed="true">أطفال</button>
+        <button data-group="women" aria-pressed="false">نساء</button>
+        <button data-group="men" aria-pressed="false">رجال</button>
+      </div>
+      <div class="seg" id="seg-system">
+        <button data-system="eu" aria-pressed="true">أوروبي</button>
+        <button data-system="ar" aria-pressed="false">عربي (مصري/شامي)</button>
+      </div>
+      <div class="scroll" style="margin-top:6px">
+        <table class="sizes" id="size-table"></table>
+      </div>
+    </div>
+    <div id="manual-mode" class="hide">
+      <div class="grid2">
+        <label class="field"><span>الطول (سم)</span><input id="m-H" type="number" inputmode="decimal" step="0.5" value="128"></label>
+        <label class="field"><span>الصدر (سم)</span><input id="m-B" type="number" inputmode="decimal" step="0.5" value="63"></label>
+        <label class="field"><span>الوسط (سم)</span><input id="m-W" type="number" inputmode="decimal" step="0.5" value="56"></label>
+        <label class="field"><span>الأرداف (سم)</span><input id="m-Hip" type="number" inputmode="decimal" step="0.5" value="68"></label>
+        <label class="field"><span>طول الكم (سم)</span><input id="m-SL" type="number" inputmode="decimal" step="0.5" value="42"></label>
+        <label class="field"><span>طول القطعة (سم)</span><input id="m-L" type="number" inputmode="decimal" step="0.5" value="50"></label>
+      </div>
+    </div>
+    <p class="note" id="size-note"></p>
+  </div>
+
+  <div class="card" id="card-review">
+    <h2><span class="n">٤</span> راجع قبل الرسم</h2>
+    <div class="review" id="review"></div>
+    <button class="btn gold wide" id="btn-draw" style="margin-top:12px">ارسم الباترون</button>
+    <p class="err hide" id="draw-err"></p>
+  </div>
+
+  <div class="card hide" id="card-out">
+    <h2><span class="n">٥</span> الباترون</h2>
+    <div id="out-summary" class="muted" style="margin-bottom:10px"></div>
+    <div class="pieces" id="pieces"></div>
+    <h3 style="font-size:14px;color:var(--gold2);margin:14px 0 4px">فحص الدرزات</h3>
+    <div class="checks" id="checks"></div>
+    <div class="dl">
+      <button class="btn gold" id="dl-plt">PLT<small>بلوتر / ماكينة قص</small></button>
+      <button class="btn" id="dl-dxf">DXF<small>AAMA — للكاد</small></button>
+      <button class="btn" id="dl-pdf">PDF<small>A4 بمقياس ١:١</small></button>
+      <button class="btn" id="dl-svg">SVG<small>معاينة متجهة</small></button>
+    </div>
+    <p class="note" id="out-note"></p>
+  </div>
+
+  <footer>
+    باترون · <span id="ver"></span><br>
+    المقاسات بالسنتيمتر · الملفات بمقياس ١:١ · PLT بوحدات HP-GL (٤٠ وحدة/مم)<br>
+    قبل أي قص على القماش: اطبع مربع ١٠٠×١٠٠ مم وقيسه، وخيّط عينة على قماش رخيص.
+  </footer>
+</main>
+<script>
+/*ENGINE_START*/
+(function(global){
+'use strict';
+/* ---------- helpers ---------- */
+const P=(x,y)=>({x:x,y:y});
+const D=(a,b)=>Math.hypot(b.x-a.x,b.y-a.y);
+const plen=pts=>{let s=0;for(let i=1;i<pts.length;i++)s+=D(pts[i-1],pts[i]);return s;};
+const R2=n=>Math.round(n*100)/100;
+function bez(p0,p1,p2,p3,n){n=n||16;const o=[];for(let i=1;i<=n;i++){const t=i/n,u=1-t;
+  o.push(P(u*u*u*p0.x+3*u*u*t*p1.x+3*u*t*t*p2.x+t*t*t*p3.x,
+          u*u*u*p0.y+3*u*u*t*p1.y+3*u*t*t*p2.y+t*t*t*p3.y));}return o;}
+function mkPiece(key,name,opts){opts=opts||{};return {key:key,name:name,qty:opts.qty||1,note:opts.note||'',segs:[],lines:[],marks:[]};}
+function seg(p,name,pts){p.segs.push({name:name,pts:pts});}
+function segLen(p,name){const s=p.segs.filter(function(x){return x.name===name;})[0];return s?plen(s.pts):0;}
+function segPts(p,name){const s=p.segs.filter(function(x){return x.name===name;})[0];return s?s.pts:[];}
+function outline(p){const o=[];p.segs.forEach(function(s){s.pts.forEach(function(q){
+  if(!o.length||D(o[o.length-1],q)>1e-7)o.push(q);});});return o;}
+function bbox(pts){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;pts.forEach(function(q){
+  if(q.x<x0)x0=q.x;if(q.x>x1)x1=q.x;if(q.y<y0)y0=q.y;if(q.y>y1)y1=q.y;});return {x0:x0,y0:y0,x1:x1,y1:y1,w:x1-x0,h:y1-y0};}
+function signedArea(pts){let a=0;for(let i=0;i<pts.length;i++){const p=pts[i],q=pts[(i+1)%pts.length];a+=p.x*q.y-q.x*p.y;}return a/2;}
+function outlineInfo(p){
+  const pts=[],segs=[];
+  p.segs.forEach(function(s){s.pts.forEach(function(q){
+    if(!pts.length||D(pts[pts.length-1],q)>1e-7){pts.push(q);segs.push(s.name);}
+  });});
+  return {pts:pts,segs:segs};
+}
+function offsetPoly(pts,dists){
+  const n=pts.length,out=[];
+  function nz(v){const l=Math.hypot(v.x,v.y)||1;return {x:v.x/l,y:v.y/l};}
+  for(let i=0;i<n;i++){
+    const prev=pts[(i-1+n)%n],cur=pts[i],next=pts[(i+1)%n];
+    const dPrev=dists[(i-1+n)%n]||0,dCur=dists[i]||0;
+    const v1=nz({x:cur.x-prev.x,y:cur.y-prev.y});
+    const v2=nz({x:next.x-cur.x,y:next.y-cur.y});
+    const n1={x:v1.y,y:-v1.x},n2={x:v2.y,y:-v2.x};
+    const A={x:cur.x+n1.x*dPrev,y:cur.y+n1.y*dPrev};
+    const B={x:cur.x+n2.x*dCur,y:cur.y+n2.y*dCur};
+    const den=v1.x*v2.y-v1.y*v2.x;
+    if(Math.abs(den)<1e-6){out.push({x:(A.x+B.x)/2,y:(A.y+B.y)/2});continue;}
+    const t=((B.x-A.x)*v2.y-(B.y-A.y)*v2.x)/den;
+    let pt={x:A.x+v1.x*t,y:A.y+v1.y*t};
+    const maxd=Math.max(dPrev,dCur)*4+0.01;
+    if(D(pt,cur)>maxd)pt={x:(A.x+B.x)/2,y:(A.y+B.y)/2};
+    out.push(pt);
+  }
+  return out;
+}
+function normalize(p){
+  const info=outlineInfo(p);const b=bbox(info.pts);
+  const dx=-b.x0,dy=-b.y0;
+  p.segs.forEach(function(s){s.pts=s.pts.map(function(q){return P(q.x+dx,q.y+dy);});});
+  p.lines.forEach(function(l){l.pts=l.pts.map(function(q){return P(q.x+dx,q.y+dy);});});
+  p.marks.forEach(function(m){m.at=P(m.at.x+dx,m.at.y+dy);});
+  if(signedArea(outlineInfo(p).pts)<0){
+    p.segs.reverse();
+    p.segs.forEach(function(s){s.pts=s.pts.slice().reverse();});
+  }
+  const inf=outlineInfo(p);
+  p.pts=inf.pts;p.segnames=inf.segs;
+  p.box=bbox(inf.pts);
+  const sa=p.sa!=null?p.sa:1.0;
+  const dists=inf.segs.map(function(nm){
+    if(nm==='center')return 0;
+    if(nm==='hem')return sa+1.2;
+    return sa;
+  });
+  p.saUsed=sa;
+  p.cut=offsetPoly(inf.pts,dists);
+  return p;
+}
+/* ---------- size charts ---------- */
+const SIZES={
+  kids:[
+    {eu:'92',ar:'٢ سنة',H:92,B:53,W:50,Hip:55,SL:30,L:38},
+    {eu:'104',ar:'٤ سنين',H:104,B:56,W:52,Hip:59,SL:34,L:42},
+    {eu:'116',ar:'٦ سنين',H:116,B:59,W:54,Hip:63,SL:38,L:46},
+    {eu:'128',ar:'٨ سنين',H:128,B:63,W:56,Hip:68,SL:42,L:50},
+    {eu:'140',ar:'١٠ سنين',H:140,B:68,W:59,Hip:74,SL:46,L:54},
+    {eu:'152',ar:'١٢ سنة',H:152,B:74,W:62,Hip:80,SL:50,L:58},
+    {eu:'164',ar:'١٤ سنة',H:164,B:80,W:65,Hip:86,SL:54,L:62},
+    {eu:'176',ar:'١٦ سنة',H:176,B:86,W:68,Hip:92,SL:57,L:66}
+  ],
+  women:[
+    {eu:'34',ar:'٣٨',H:160,B:80,W:62,Hip:86,SL:57,L:60},
+    {eu:'36',ar:'٤٠',H:162,B:84,W:65,Hip:90,SL:58,L:62},
+    {eu:'38',ar:'٤٢',H:164,B:88,W:68,Hip:94,SL:58,L:64},
+    {eu:'40',ar:'٤٤',H:166,B:92,W:72,Hip:98,SL:59,L:66},
+    {eu:'42',ar:'٤٦',H:168,B:96,W:76,Hip:102,SL:59,L:68},
+    {eu:'44',ar:'٤٨',H:170,B:100,W:80,Hip:106,SL:60,L:70}
+  ],
+  men:[
+    {eu:'44',ar:'٤٨',H:170,B:88,W:76,Hip:92,SL:60,L:68},
+    {eu:'46',ar:'٥٠',H:174,B:92,W:80,Hip:96,SL:61,L:70},
+    {eu:'48',ar:'٥٢',H:176,B:96,W:84,Hip:100,SL:62,L:72},
+    {eu:'50',ar:'٥٤',H:178,B:100,W:88,Hip:104,SL:63,L:74},
+    {eu:'52',ar:'٥٦',H:180,B:104,W:92,Hip:108,SL:64,L:76},
+    {eu:'54',ar:'٥٨',H:182,B:108,W:96,Hip:112,SL:65,L:78}
+  ]
+};
+/* ---------- garments ---------- */
+const GARMENTS={
+  tee:{name:'تيشيرت',ease:6,sleeveEase:1.5,kind:'top'},
+  hoodie:{name:'هودي',ease:14,sleeveEase:2.5,kind:'top'},
+  sweat:{name:'ترينج / سويت شيرت',ease:12,sleeveEase:2.5,kind:'top'},
+  coat:{name:'بالطو',ease:16,sleeveEase:2.5,kind:'top'},
+  shirt:{name:'قميص',ease:10,sleeveEase:2.5,kind:'top'},
+  nightdress:{name:'قميص نوم',ease:13,sleeveEase:2,kind:'top'},
+  camisole:{name:'كميزول',ease:10,sleeveEase:1.5,kind:'top'},
+  pants:{name:'بنطال',ease:6,sleeveEase:0,kind:'bottom'}
+};
+/* ---------- body block ---------- */
+function bodyDims(C,flare){
+  const B=C.B,ease=C.ease;
+  return {
+    HB:(B+ease)/4,
+    neckHalf:0.055*B+2.4,
+    shHalf:0.18*B+2.8,
+    armDepth:B/10+9.5+ease*0.12,
+    shDrop:0.022*C.H+1.0,
+    flare:flare||0
+  };
+}
+function bodyPiece(C,side,flare,placket,vNeck){
+  const d=bodyDims(C,flare),L=C.L,HB=d.HB,hem=HB+d.flare;
+  const neckHalf=d.neckHalf,shHalf=d.shHalf,armDepth=d.armDepth,shDrop=d.shDrop;
+  const isF=side==='front';
+  const pl=placket||0;
+  const p=mkPiece(side,isF?'أمام':'خلف',{qty:pl>0?2:1,note:pl>0?'قص ٢ (يمين ويسار)':'قص ١ على الثنية'});
+  const neckDrop=isF?(vNeck?neckHalf*2.7:neckHalf*1.32):neckHalf*0.50;
+  const yL=L;
+  const A=P(pl?-pl:0,0), Hm=P(hem,0), U=P(hem,yL-armDepth), T=P(shHalf,yL-shDrop),
+        N=P(neckHalf,yL-shDrop*0.55), Ctr=P(pl?-pl:0,yL-neckDrop);
+  seg(p,'hem',[A,Hm]);
+  seg(p,'side',[Hm,U]);
+  seg(p,'armhole',[U].concat(bez(U,P(hem-0.15,yL-armDepth+0.45*armDepth),P(shHalf+1.1,yL-shDrop-2.6),T)));
+  seg(p,'shoulder',[T,N]);
+  if(isF&&vNeck){seg(p,'neck',[N,Ctr]);}
+  else{seg(p,'neck',[N].concat(bez(N,P(neckHalf*0.62,yL-shDrop*0.55-0.5),P(0,yL-neckDrop+neckHalf*0.55),Ctr)));}
+  seg(p,'center',[Ctr,A]);
+  if(pl>0){p.lines.push({type:'internal',name:'cf',pts:[P(0,0),P(0,yL-neckDrop)]});}
+  p.lines.push({type:'grain',name:'grain',pts:[P(hem*0.5,12),P(hem*0.5,yL-armDepth-6)]});
+  p.marks.push({at:P(hem*0.5,yL-armDepth-6),kind:'grain-top'});
+  return normalize(p);
+}
+/* ---------- sleeve ---------- */
+function capHalf(w,capH){const A=P(0,0),T=P(w,capH);return [A].concat(bez(A,P(0.10*w,0.45*capH),P(0.45*w,capH),T));}
+function solveHalf(target,capH){
+  let lo=0.5,hi=Math.max(4,target);
+  for(let i=0;i<80;i++){const m=(lo+hi)/2;if(plen(capHalf(m,capH))<target)lo=m;else hi=m;}
+  return (lo+hi)/2;
+}
+function sleevePiece(C,armF,armB,ease,opts){
+  opts=opts||{};
+  const targetF=armF.len+ease/2, targetB=armB.len+ease/2;
+  let bicep=(0.30*C.B+6.5)*(opts.bicepFactor||1);
+  bicep=Math.min(bicep,(targetF+targetB)*0.92);
+  const half=bicep/2;
+  function capLen(h){return plen(capHalf(half,h));}
+  function solveH(target){
+    let lo=0.5,hi=Math.max(4,armF.depth*1.4);
+    for(let i=0;i<90;i++){const m=(lo+hi)/2;if(capLen(m)<target)lo=m;else hi=m;}
+    return (lo+hi)/2;
+  }
+  const hF=solveH(targetF),hB=solveH(targetB);
+  const capH=Math.max(hF,hB);
+  const W=bicep;
+  const seamLen=opts.seamLen!=null?opts.seamLen:Math.max(6,C.SL-armF.depth*0.55);
+  const cuffW=W*(opts.cuffFactor||0.62);
+  const cuffL=(W-cuffW)/2, cuffR=cuffL+cuffW;
+  const p=mkPiece('sleeve','كم',{qty:2,note:'قص ٢ (يمين ويسار)'});
+  const A0=P(0,0),Top=P(W/2,capH),A1=P(W,0);
+  const backHalf=[A0].concat(bez(A0,P(0.10*W/2,0.45*capH),P(0.45*W/2,capH),Top));
+  const frontHalf=[Top].concat(bez(Top,P(W/2+0.55*W/2,capH),P(W/2+0.90*W/2,0.45*capH),A1));
+  seg(p,'capBack',backHalf);
+  seg(p,'capFront',frontHalf);
+  seg(p,'seamR',[A1,P(cuffR,-seamLen)]);
+  seg(p,'cuff',[P(cuffR,-seamLen),P(cuffL,-seamLen)]);
+  seg(p,'seamL',[P(cuffL,-seamLen),A0]);
+  p.lines.push({type:'grain',name:'grain',pts:[P(W/2,capH*0.35),P(W/2,-seamLen*0.75)]});
+  p.lines.push({type:'notchline',name:'capNotch',pts:[P(W/2,capH),P(W/2,capH-1.6)]});
+  p.capH=capH;
+  return normalize(p);
+}
+/* ---------- rectangles ---------- */
+function bandPiece(key,name,len,h,note,fold){
+  const p=mkPiece(key,name,{qty:1,note:note||''});
+  seg(p,'length',[P(0,0),P(len,0)]);
+  seg(p,'edge',[P(len,0),P(len,h),P(0,h),P(0,0)]);
+  p.lines.push({type:'grain',name:'grain',pts:[P(len/2,1.2),P(len/2,h-1.2)]});
+  if(fold)p.lines.push({type:'fold',name:'fold',pts:[P(0,h/2),P(len,h/2)]});
+  return normalize(p);
+}
+function rectPiece(key,name,w,h,note){
+  const p=mkPiece(key,name,{qty:1,note:note||''});
+  seg(p,'edge',[P(0,0),P(w,0),P(w,h),P(0,h)]);
+  p.lines.push({type:'grain',name:'grain',pts:[P(w/2,1.2),P(w/2,h-1.2)]});
+  return normalize(p);
+}
+/* ---------- hood ---------- */
+function hoodPiece(C,neckTotal){
+  const target=neckTotal/2+0.5;
+  let lo=3,hi=target;
+  const build=w=>{const A=P(0,0),B=P(w,0);return [A].concat(bez(A,P(w*0.45,1.6),P(w*0.8,1.2),B));};
+  for(let i=0;i<80;i++){const m=(lo+hi)/2;if(plen(build(m))<target)lo=m;else hi=m;}
+  const w=(lo+hi)/2;
+  const hh=C.H*0.21+10;
+  const p=mkPiece('hood','كابوشون',{qty:2,note:'قص ٢ (يمين ويسار) — خيّط منتصف الخلف'});
+  const A=P(0,0),B=P(w,0),Cc=P(w-2.2,hh*0.80),Dd=P(2.4,hh);
+  seg(p,'neckEdge',build(w));
+  seg(p,'face',[B].concat(bez(B,P(w-0.4,hh*0.42),P(w-1.4,hh*0.66),Cc)));
+  seg(p,'top',[Cc].concat(bez(Cc,P(w*0.55,hh*1.02),P(w*0.25,hh*1.02),Dd)));
+  seg(p,'centerBack',[Dd,A]);
+  p.lines.push({type:'grain',name:'grain',pts:[P(w*0.5,3),P(w*0.5,hh*0.7)]});
+  return normalize(p);
+}
+/* ---------- pockets ---------- */
+function kangarooPocket(C,hemHalf){
+  const w=hemHalf*1.35,h=C.L*0.22;
+  const p=mkPiece('pocket','جيب كنغر',{qty:1,note:'قص ١'});
+  seg(p,'edge',[P(0,0),P(w,0),P(w,h),P(w*0.78,h+h*0.12),P(w*0.22,h+h*0.12),P(0,h)]);
+  p.lines.push({type:'grain',name:'grain',pts:[P(w/2,2),P(w/2,h-2)]});
+  return normalize(p);
+}
+function patchPocket(w,h){
+  const p=mkPiece('pocket','جيب',{qty:1,note:'قص ١ (أو ٢)'});
+  seg(p,'edge',[P(0,0),P(w,0),P(w,h),P(0,h)]);
+  p.lines.push({type:'fold',name:'fold',pts:[P(0,h*0.82),P(w,h*0.82)]});
+  return normalize(p);
+}
+/* ---------- checks ---------- */
+function mkCheck(label,a,b,tol,mode){
+  const diff=Math.abs(a-b);
+  return {label:label,a:R2(a),b:R2(b),diff:R2(diff),tol:tol,mode:mode||'eq',ok:diff<=(tol||0.5)};
+}
+function ratioCheck(label,a,b,ratio,tol){
+  const d=Math.abs(a-b*ratio);
+  return {label:label,a:R2(a),b:R2(b*ratio),diff:R2(d),tol:tol||0.8,mode:'ratio',ok:d<=(tol||0.8)};
+}
+/* ---------- draft: tops ---------- */
+function draftTop(C,key,design){
+  const g=GARMENTS[key];
+  design=design||{};
+  C.ease=g.ease*(design.fit==='oversize'?1.7:design.fit==='slim'?0.6:1);
+  const isNight=(key==='nightdress'||key==='camisole');
+  if(key==='nightdress')C.L=(design.length==='long')?C.H*0.74:C.H*0.50;
+  if(key==='camisole')C.L=C.H*0.32;
+  const d=bodyDims(C,0);
+  const flare=key==='coat'?4:(isNight?8:0);
+  const placket=key==='coat'?3.2:key==='shirt'?1.6:0;
+  const vNeck=(design.neck==='v');
+  const front=bodyPiece(C,'front',flare,placket,vNeck);
+  const back=bodyPiece(C,'back',flare,0,false);
+  if(isNight&&design.slit==='on'){
+    const sx=d.HB+flare;
+    front.lines.push({type:'placement',name:'slit',pts:[P(sx,0),P(sx,C.L*0.22)]});
+    back.lines.push({type:'placement',name:'slit',pts:[P(sx,0),P(sx,C.L*0.22)]});
+  }
+  const pieces=[front,back];
+  const checks=[];
+  const neckF=segLen(front,'neck'),neckB=segLen(back,'neck'),neckTotal=neckF+neckB;
+  checks.push(mkCheck('حرف الكتف: أمام = خلف',segLen(front,'shoulder'),segLen(back,'shoulder'),0.3));
+  checks.push(mkCheck('الجنب: أمام = خلف',segLen(front,'side'),segLen(back,'side'),0.3));
+  const sleeveOn=design.sleeve!=='none';
+  let sleeve=null;
+  if(sleeveOn){
+    const short=design.sleeve==='short';
+    const seamLen=short?C.SL*0.34:null;
+    sleeve=sleevePiece(C,{len:segLen(front,'armhole'),depth:d.armDepth},{len:segLen(back,'armhole'),depth:d.armDepth},
+      g.sleeveEase,{seamLen:seamLen,cuffFactor:short?0.92:(key==='tee'?0.72:0.64)});
+    pieces.push(sleeve);
+    checks.push(mkCheck('حردة الكم الأمامية = نصف كاب الكم',segLen(front,'armhole'),segLen(sleeve,'capFront')-g.sleeveEase/2,0.6));
+    checks.push(mkCheck('حردة الكم الخلفية = نصف كاب الكم',segLen(back,'armhole'),segLen(sleeve,'capBack')-g.sleeveEase/2,0.6));
+    checks.push(mkCheck('درزة الكم اليمين = الشمال',segLen(sleeve,'seamR'),segLen(sleeve,'seamL'),0.2));
+  }
+  const needHood=design.neck==='hood';
+  if(needHood){
+    const hood=hoodPiece(C,neckTotal*2);
+    pieces.push(hood);
+    checks.push(mkCheck('فتحة الكابوشون (قطعتين) = حردة الرقبة',segLen(hood,'neckEdge')*2,neckTotal*2,2.0));
+  } else {
+    const isCollar=(key==='coat'||key==='shirt');
+    if(isCollar){
+      const len=neckTotal*2+2.0, h=key==='coat'?8:7;
+      const collar=bandPiece('collar','ياقة',len,h,'قص ٢ — خيّط منتصف الخلف',true);
+      pieces.push(collar);
+      checks.push({label:'الياقة = حردة الرقبة + تراكب',a:R2(len),b:R2(neckTotal*2),diff:R2(len-neckTotal*2),tol:2.6,mode:'eq',ok:(len-neckTotal*2)<=2.6});
+    } else {
+      const band=bandPiece('neckband','باند رقبة',neckTotal*2*0.90+1.0,4,'قص ١ — خيّط حلقة',true);
+      pieces.push(band);
+      checks.push(ratioCheck('باند الرقبة = ٩٠٪ من حردة الرقبة',segLen(band,'length'),neckTotal*2,0.90,1.2));
+    }
+  }
+  if(design.cuff!=='none'&&sleeveOn&&(key==='hoodie'||key==='sweat'||key==='shirt')){
+    const w=segLen(sleeve,'cuff');
+    const cuff=bandPiece('cuff','باند كم',w*0.90+1.0,6,'قص ٢ — خيّط حلقة',true);
+    pieces.push(cuff);
+    checks.push(ratioCheck('باند الكم = ٩٠٪ من نهاية الكم',segLen(cuff,'length'),w,0.90,1.2));
+  }
+  if(key==='hoodie'||key==='sweat'){
+    const hemTotal=segLen(front,'hem')*2;
+    const wb=bandPiece('waistband','باند وسط',hemTotal*0.90+1.0,5,'قص ١ — خيّط حلقة',true);
+    pieces.push(wb);
+    checks.push(ratioCheck('باند الوسط = ٩٠٪ من الذيل',segLen(wb,'length'),hemTotal,0.90,1.2));
+  }
+  if(design.pockets==='kangaroo'){pieces.push(kangarooPocket(C,d.HB));}
+  if(design.pockets==='patch'){pieces.push(patchPocket(16,18));}
+  if(key==='coat'){
+    const belt=bandPiece('belt','حزام',C.W*1.02+4,5,'قص ١');
+    pieces.push(belt);
+    pieces.push(patchPocket(15,17));
+  }
+  if(key==='shirt'){
+    pieces.push(patchPocket(11,12));
+    const yokeY=C.L-0.20*C.L;
+    back.lines.push({type:'internal',name:'yoke',pts:[P(0,yokeY),P(d.HB,yokeY)]});
+  }
+  const cmp={waist:(C.B+C.ease),length:C.L,hem:segLen(front,'hem')*2,
+             labels:{waist:'محيط الصدر',length:'طول القطعة',hem:'عرض الذيل (محيط)'}};
+  return {pieces:pieces,checks:checks,cmp:cmp,dims:{neckF:neckF,neckB:neckB,armDepth:d.armDepth,HB:d.HB}};
+}
+/* ---------- cargo pocket + flap ---------- */
+function cargoPocket(w,h){
+  const p=mkPiece('cargo','جيب كارجو',{qty:2,note:'قص ٢ — خيّط على الفخذ'});
+  seg(p,'edge',[P(0,0),P(w,0),P(w,h*0.72),P(w-1.2,h),P(1.2,h),P(0,h*0.72)]);
+  p.lines.push({type:'fold',name:'fold',pts:[P(0,h*0.88),P(w,h*0.88)]});
+  p.lines.push({type:'grain',name:'grain',pts:[P(w/2,2),P(w/2,h*0.6)]});
+  return normalize(p);
+}
+function cargoFlap(w,h){
+  const p=mkPiece('flap','فلاب الجيب',{qty:2,note:'قص ٢'});
+  seg(p,'edge',[P(0,0),P(w,0),P(w,h*0.6),P(w*0.5,h),P(0,h*0.6)]);
+  p.lines.push({type:'grain',name:'grain',pts:[P(w/2,2),P(w/2,h*0.5)]});
+  return normalize(p);
+}
+/* ---------- draft: pants ---------- */
+function draftPants(C,design){
+  design=design||{};
+  C.ease=6;
+  const Hip=C.Hip+C.ease, panel=Hip/4, legLen=design.legLen||(C.H*(design.legFactor||0.60));
+  const riseAvg=Hip/4+3;
+  const riseF=riseAvg, riseB=riseAvg;
+  const crotchF=Hip/16, crotchB=Hip/8;
+  const waistEase=2;
+  const waistHalf=(C.W+waistEase)/4;
+  const hemOut=panel*0.98;
+  const hipY=legLen-riseAvg;
+  const front=mkPiece('front','أمام',{qty:2,note:'قص ٢ (يمين ويسار)'});
+  const crotchFY=legLen-riseF;
+  const hemInF=hemOut-panel*0.66;
+  seg(front,'waist',[P(0,legLen),P(waistHalf,legLen)]);
+  seg(front,'side',[P(waistHalf,legLen),P(panel,hipY),P(hemOut,0)]);
+  seg(front,'hem',[P(hemOut,0),P(hemInF,0)]);
+  seg(front,'inseam',[P(hemInF,0)].concat(bez(P(hemInF,0),P(hemInF+1.2,crotchFY*0.45),P(crotchF+1.6,crotchFY*0.8),P(crotchF,crotchFY))));
+  seg(front,'crotch',[P(crotchF,crotchFY)].concat(bez(P(crotchF,crotchFY),P(crotchF*0.55,crotchFY+1.2),P(0.6,crotchFY+3.0),P(0,legLen))));
+  front.lines.push({type:'grain',name:'grain',pts:[P(panel*0.55,6),P(panel*0.55,hipY-4)]});
+  normalize(front);
+  const back=mkPiece('back','خلف',{qty:2,note:'قص ٢ (يمين ويسار)'});
+  const crotchBY=legLen-riseB;
+  const hemOutB=hemOut;
+  let lo=1,hi=hemOutB-1,hemInB=hemOutB-panel*0.66;
+  const buildBack=inb=>[P(inb,0)].concat(bez(P(inb,0),P(inb+1.2,crotchBY*0.45),P(crotchB+1.8,crotchBY*0.8),P(crotchB,crotchBY)));
+  const targetIn=segLen(front,'inseam');
+  for(let i=0;i<90;i++){const m=(lo+hi)/2;if(plen(buildBack(m))>targetIn)lo=m;else hi=m;}
+  hemInB=(lo+hi)/2;
+  seg(back,'waist',[P(0,legLen),P(waistHalf,legLen)]);
+  seg(back,'side',[P(waistHalf,legLen),P(panel,hipY),P(hemOutB,0)]);
+  seg(back,'hem',[P(hemOutB,0),P(hemInB,0)]);
+  seg(back,'inseam',[P(hemInB,0)].concat(bez(P(hemInB,0),P(hemInB+1.2,crotchBY*0.45),P(crotchB+1.8,crotchBY*0.8),P(crotchB,crotchBY))));
+  seg(back,'crotch',[P(crotchB,crotchBY)].concat(bez(P(crotchB,crotchBY),P(crotchB*0.6,crotchBY+1.4),P(1.0,crotchBY+3.4),P(0,legLen))));
+  back.lines.push({type:'grain',name:'grain',pts:[P(panel*0.55,6),P(panel*0.55,hipY-4)]});
+  normalize(back);
+  const band=bandPiece('waistband','حزام مطاطي',segLen(front,'waist')*2*0.99,4,'قص ١ — خيّط حلقة (مطاط ٣ سم)',true);
+  const pieces=[front,back,band];
+  if(design.stripes!==false){
+    [front,back].forEach(function(p){
+      const y1=legLen*0.46;
+      const a0=P(hemOut*0.60,0),a1=P(hemOut*0.30,y1);
+      p.lines.push({type:'placement',name:'stripe1',pts:[a0,a1]});
+      p.lines.push({type:'placement',name:'stripe2',pts:[P(a0.x+1.6,0),P(a1.x+1.6,y1)]});
+    });
+  }
+  if(design.pockets==='cargo'){
+    const pw=panel*0.52,ph=legLen*0.18;
+    pieces.push(cargoPocket(pw,ph));
+    pieces.push(cargoFlap(pw*1.06,ph*0.30));
+    const cy=legLen*0.50,cx=panel*0.22;
+    front.lines.push({type:'placement',name:'pocketPlace',pts:[P(cx,cy),P(cx+pw,cy),P(cx+pw,cy+ph),P(cx,cy+ph),P(cx,cy)]});
+    back.lines.push({type:'placement',name:'pocketPlace',pts:[P(cx,cy),P(cx+pw,cy),P(cx+pw,cy+ph),P(cx,cy+ph),P(cx,cy)]});
+  }
+  const bom=[
+    'قماش أساسي: '+(Math.round(legLen*panel*4/150/0.62)/100).toFixed(2)+' م تقريبًا (عرض ١٥٠)',
+    'مطاط وسط ٣ سم: '+Math.round(C.W*0.92)+' سم',
+    'حبل ربط (drawcord): ١٢٠ سم',
+    'خيط + شريط لاصق للدرزات'
+  ];
+  const checks=[
+    mkCheck('محيط الوسط (٤ قطع) = الوسط + الراحة',(segLen(front,'waist')+segLen(back,'waist'))*2,C.W+waistEase,1.0),
+    mkCheck('درزة الجنب: أمام = خلف',segLen(front,'side'),segLen(back,'side'),0.4),
+    mkCheck('الدرزة الداخلية: أمام = خلف',segLen(front,'inseam'),segLen(back,'inseam'),0.4),
+    ratioCheck('باند الوسط = ٩٩٪ من حرف الوسط',segLen(band,'length'),segLen(front,'waist')*2,0.99,1.2),
+    mkCheck('حرف الوسط: أمام = خلف',segLen(front,'waist'),segLen(back,'waist'),0.2)
+  ];
+  if(design.pockets==='patch'){pieces.push(patchPocket(13,15));}
+  const cmp={waist:(segLen(front,'waist')+segLen(back,'waist'))*2,
+             length:legLen,
+             hem:(hemOut-hemInF)*2,
+             labels:{waist:'محيط الوسط',length:'الطول من الوسط للذيل',hem:'عرض فتحة الرجل (محيط)'}};
+  return {pieces:pieces,checks:checks,bom:bom,cmp:cmp,dims:{panel:panel,legLen:legLen,rise:riseAvg}};
+}
+function draft(key,m,design){
+  const C={H:m.H,B:m.B,W:m.W,Hip:m.Hip,SL:m.SL,L:m.L};
+  if(GARMENTS[key].kind==='bottom')return draftPants(C,design);
+  return draftTop(C,key,design);
+}
+/* ---------- layout ---------- */
+function layout(pieces,rowW,gap){
+  rowW=rowW||1450;gap=gap||25;
+  let x=0,y=0,rowH=0;const items=[];
+  pieces.forEach(function(p){
+    const b=p.box;
+    if(x+b.w>rowW&&x>0){x=0;y+=rowH+gap;rowH=0;}
+    items.push({p:p,dx:x,dy:y,w:b.w,h:b.h});
+    x+=b.w+gap;rowH=Math.max(rowH,b.h);
+  });
+  return {items:items,W:rowW,H:y+rowH};
+}
+/* ---------- PLT (HP-GL) — 1 unit = 0.025 mm (40 units/mm); engine units are cm ---------- */
+const U_PER_CM=400;
+function toPLT(pieces,meta){
+  const lay=layout(pieces,140,3),u=U_PER_CM,M=2;
+  const notes=(meta&&meta.notes)?String(meta.notes):'';
+  const o=[];
+  o.push('IN;');
+  if(notes)o.push('CO '+notes.replace(/[;]/g,',')+';');
+  if(notes)o.push('PU;PA '+Math.round(1*u)+','+Math.round((lay.H+M+4)*u)+';LB'+notes.replace(/[\r\n]/g,' ').slice(0,110)+String.fromCharCode(3));
+  o.push('SP2;PU;PA '+Math.round(1*u)+','+Math.round(1*u)+';PD;');
+  o.push('PA '+Math.round(11*u)+','+Math.round(1*u)+';PA '+Math.round(11*u)+','+Math.round(11*u)+';PA '+Math.round(1*u)+','+Math.round(11*u)+';PA '+Math.round(1*u)+','+Math.round(1*u)+';PU;');
+  o.push('PU;PA '+Math.round(1*u)+','+Math.round(12*u)+';LB100x100 mm (calibration)'+String.fromCharCode(3));
+  lay.items.forEach(function(it){
+    const ox=it.dx+M,oy=it.dy+M;
+    const p=it.p;
+    o.push('SP1;');
+    const outl=p.cut||outline(p);
+    let s='PU;PA '+Math.round((outl[0].x+ox)*u)+','+Math.round((outl[0].y+oy)*u)+';PD;';
+    for(let i=1;i<outl.length;i++)s+='PA '+Math.round((outl[i].x+ox)*u)+','+Math.round((outl[i].y+oy)*u)+';';
+    s+='PA '+Math.round((outl[0].x+ox)*u)+','+Math.round((outl[0].y+oy)*u)+';PU;';
+    o.push(s);
+    o.push('SP2;');
+    const net=outline(p);
+    let sn='PU;PA '+Math.round((net[0].x+ox)*u)+','+Math.round((net[0].y+oy)*u)+';PD;';
+    for(let i=1;i<net.length;i++)sn+='PA '+Math.round((net[i].x+ox)*u)+','+Math.round((net[i].y+oy)*u)+';';
+    o.push(sn+'PU;');
+    o.push('SP2;');
+    p.lines.forEach(function(l){
+      let t='PU;PA '+Math.round((l.pts[0].x+ox)*u)+','+Math.round((l.pts[0].y+oy)*u)+';PD;';
+      for(let i=1;i<l.pts.length;i++)t+='PA '+Math.round((l.pts[i].x+ox)*u)+','+Math.round((l.pts[i].y+oy)*u)+';';
+      o.push(t+'PU;');
+    });
+    (p.notches||[]).forEach(function(n){
+      o.push('PU;PA '+Math.round((n.a.x+ox)*u)+','+Math.round((n.a.y+oy)*u)+';PD;PA '+Math.round((n.b.x+ox)*u)+','+Math.round((n.b.y+oy)*u)+';PU;');
+    });
+    const label=p.label||((p.code||'PIECE')+' x'+(p.qty||1));
+    o.push('PU;PA '+Math.round((it.dx+M+0.4)*u)+','+Math.round((it.dy+M+0.4)*u)+';LB'+label+String.fromCharCode(3));
+  });
+  o.push('PU;SP0;');
+  return o.join('\n')+'\n';
+}
+/* ---------- DXF (R12 / AAMA layers), drawing units = mm ---------- */
+function toDXF(pieces,meta){
+  const lay=layout(pieces,140,3),M=2,K=10;
+  const H=['0','SECTION','2','HEADER','9','$INSUNITS','70','4','0','ENDSEC',
+           '0','SECTION','2','TABLES','0','TABLE','2','LAYER','70','6'];
+  [['1',7],['14',3],['4',1],['7',5],['8',2],['TEXT',7],['notes',6]].forEach(function(l){
+    H.push('0','LAYER','2',l[0],'70','0','62',String(l[1]),'6','CONTINUOUS');
+  });
+  H.push('0','ENDTAB','0','ENDSEC','0','SECTION','2','ENTITIES');
+  function poly(layer,pts,closed){
+    const a=['0','POLYLINE','8',layer,'66','1','70',closed?'1':'0','10','0.0','20','0.0','30','0.0'];
+    pts.forEach(function(q){a.push('0','VERTEX','8',layer,'10',(q.x*K).toFixed(3),'20',(q.y*K).toFixed(3),'30','0.0');});
+    a.push('0','SEQEND','8',layer);
+    return a;
+  }
+  function text(layer,x,y,h,txt){
+    return ['0','TEXT','8',layer,'10',(x*K).toFixed(3),'20',(y*K).toFixed(3),'30','0.0','40',String(h),'1',txt];
+  }
+  lay.items.forEach(function(it){
+    const ox=it.dx+M,oy=it.dy+M,p=it.p;
+    const outl=(p.cut||outline(p)).map(function(q){return P(q.x+ox,q.y+oy);});
+    H.push.apply(H,poly('1',outl,true));
+    H.push.apply(H,poly('14',outline(p).map(function(q){return P(q.x+ox,q.y+oy);}),true));
+    p.lines.forEach(function(l){
+      const pts=l.pts.map(function(q){return P(q.x+ox,q.y+oy);});
+      const layer=l.type==='grain'?'7':(l.type==='fold'?'8':'14');
+      H.push.apply(H,poly(layer,pts,false));
+    });
+    (p.notches||[]).forEach(function(n){
+      H.push.apply(H,poly('4',[P(n.a.x+ox,n.a.y+oy),P(n.b.x+ox,n.b.y+oy)],false));
+    });
+    H.push.apply(H,text('TEXT',ox+0.4,oy+0.4,3,(p.label||((p.code||'PIECE')+' x'+(p.qty||1)))));
+  });
+  const notes=(meta&&meta.notes)?String(meta.notes):'';
+  if(notes){
+    let y=lay.H+M+2.4;
+    const parts=notes.match(/.{1,70}(\s|$)/g)||[notes];
+    parts.slice(0,2).forEach(function(line){H.push.apply(H,text('notes',M,y,5,line.trim()));y-=0.7;});
+  }
+  H.push('0','ENDSEC','0','EOF');
+  return H.join('\n')+'\n';
+}
+/* ---------- SVG (mm) ---------- */
+function toSVG(pieces,meta){
+  const lay=layout(pieces,140,3),M=2,K=10;
+  const notes=(meta&&meta.notes)?String(meta.notes):'';
+  const W=(lay.W+M*2)*K,Hh=(lay.H+M*2+(notes?1.4:0))*K;
+  const a=['<svg xmlns="http://www.w3.org/2000/svg" width="'+W.toFixed(2)+'mm" height="'+Hh.toFixed(2)+'mm" viewBox="0 0 '+W.toFixed(2)+' '+Hh.toFixed(2)+'">',
+    '<rect width="100%" height="100%" fill="#fff"/>'];
+  if(notes)a.push('<text x="'+(M*K)+'" y="'+(Hh-6)+'" font-family="Helvetica,Arial" font-size="6" fill="#000">'+notes.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</text>');
+  lay.items.forEach(function(it){
+    const ox=it.dx+M,oy=it.dy+M,p=it.p;
+    const outl=(p.cut||outline(p));
+    let d='M'+((outl[0].x+ox)*K).toFixed(2)+' '+(Hh-(outl[0].y+oy)*K).toFixed(2);
+    for(let i=1;i<outl.length;i++)d+='L'+((outl[i].x+ox)*K).toFixed(2)+' '+(Hh-(outl[i].y+oy)*K).toFixed(2);
+    d+='Z';
+    a.push('<path d="'+d+'" fill="none" stroke="#000" stroke-width="0.6"/>');
+    p.lines.forEach(function(l){
+      let e='M'+((l.pts[0].x+ox)*K).toFixed(2)+' '+(Hh-(l.pts[0].y+oy)*K).toFixed(2);
+      for(let i=1;i<l.pts.length;i++)e+='L'+((l.pts[i].x+ox)*K).toFixed(2)+' '+(Hh-(l.pts[i].y+oy)*K).toFixed(2);
+      const col=l.type==='grain'?'#0a7':(l.type==='fold'?'#08c':'#c33');
+      a.push('<path d="'+e+'" fill="none" stroke="'+col+'" stroke-width="0.4" stroke-dasharray="4 2"/>');
+    });
+    (p.notches||[]).forEach(function(n){
+      a.push('<path d="M'+((n.a.x+ox)*K).toFixed(2)+' '+(Hh-(n.a.y+oy)*K).toFixed(2)+'L'+((n.b.x+ox)*K).toFixed(2)+' '+(Hh-(n.b.y+oy)*K).toFixed(2)+'" stroke="#000" stroke-width="0.4"/>');
+    });
+    a.push('<text x="'+((ox+0.4)*K).toFixed(1)+'" y="'+(Hh-(it.dy+M+0.6)*K).toFixed(1)+'" font-family="Helvetica" font-size="3.2" fill="#000">'+(p.label||((p.code||'PIECE')+' x'+(p.qty||1)))+'</text>');
+  });
+  a.push('</svg>');
+  return a.join('\n');
+}
+/* ---------- PDF (A4 tiles, 1:1; engine units are cm) ---------- */
+function toPDF(pieces,meta){
+  const k=72/2.54, lay=layout(pieces,100,3), M=2;
+  const notes=(meta&&meta.notes)?String(meta.notes).replace(/[\r\n]+/g,' ').trim():'';
+  const sheetW=lay.W+2*M, sheetH=lay.H+2*M;
+  const PW=595.28,PH=841.89,MAR=28.35;
+  const areaW=PW-2*MAR, areaH=PH-2*MAR;
+  const tileW=areaW/k, tileH=areaH/k;
+  const cols=Math.ceil(sheetW/tileW), rows=Math.ceil(sheetH/tileH);
+  const esc=function(t){return String(t).replace(/[()\\]/g,'');};
+  const segs=[], labels=[];
+  lay.items.forEach(function(it){
+    const ox=it.dx+M,oy=it.dy+M,p=it.p;
+    const outl=outline(p);
+    for(let i=0;i<outl.length;i++){
+      const a=outl[i],b=outl[(i+1)%outl.length];
+      segs.push([a.x+ox,a.y+oy,b.x+ox,b.y+oy,0]);
+    }
+    p.lines.forEach(function(l){
+      for(let i=1;i<l.pts.length;i++){
+        segs.push([l.pts[i-1].x+ox,l.pts[i-1].y+oy,l.pts[i].x+ox,l.pts[i].y+oy,l.type==='grain'||l.type==='fold'?1:0]);
+      }
+    });
+    (p.notches||[]).forEach(function(n){
+      segs.push([n.a.x+ox,n.a.y+oy,n.b.x+ox,n.b.y+oy,0]);
+    });
+    const bw=Math.max(p.box.w-1.2,1.6),bh=Math.max(Math.min(0.34,p.box.h*0.08),0.24);
+    const ly=(p.box.h<1.2)?(oy+(p.box.h-bh)/2):(oy+p.box.h-bh-0.8);
+    labels.push({t:(p.label||((p.code||'PIECE')+' x'+(p.qty||1))),x:ox+0.6,y:ly,w:Math.min(bw,6),h:bh});
+  });
+  const imgs=[];
+  let notesImg=null;
+  if(notes){const im=textImage(notes,Math.min(sheetW-2*M,18),0.6);if(im){im.name='Im1';notesImg=im;imgs.push(im);}}
+  const pages=[];
+  let cv='';
+  cv+='BT /F1 15 Tf 1 0 0 1 '+MAR.toFixed(2)+' '+(PH-MAR-16).toFixed(2)+' Tm ('+esc((meta&&meta.label)||'pattern')+') Tj ET\n';
+  cv+='BT /F1 9 Tf 1 0 0 1 '+MAR.toFixed(2)+' '+(PH-MAR-32).toFixed(2)+' Tm (Scale 1:1 - print at 100% / actual size, no fit-to-page) Tj ET\n';
+  let ly=PH-MAR-54;
+  cv+='BT /F1 9 Tf 1 0 0 1 '+MAR.toFixed(2)+' '+ly.toFixed(2)+' Tm (Pieces: '+pieces.length+') Tj ET\n';
+  pieces.forEach(function(p){
+    ly-=13;
+    const dim=(Math.round(p.box.w*10)/10)+' x '+(Math.round(p.box.h*10)/10);
+    cv+='BT /F1 9 Tf 1 0 0 1 '+MAR.toFixed(2)+' '+ly.toFixed(2)+' Tm ('+esc((p.label||p.code||'PIECE'))+'  -  '+dim+' cm  -  seam allowance '+p.saUsed+' cm) Tj ET\n';
+  });
+  if(notesImg){
+    const ny=ly-26;
+    cv+='BT /F1 8 Tf 1 0 0 1 '+MAR.toFixed(2)+' '+ny.toFixed(2)+' Tm (Designer notes:) Tj ET\n';
+    cv+='q '+(notesImg.mmW*k).toFixed(2)+' 0 0 '+(notesImg.mmH*k).toFixed(2)+' '+MAR.toFixed(2)+' '+(ny-8*k).toFixed(2)+' cm /Im1 Do Q\n';
+  }
+  cv+=MAR.toFixed(2)+' '+MAR.toFixed(2)+' '+(10*k).toFixed(2)+' '+(10*k).toFixed(2)+' re s\n';
+  cv+='BT /F1 8 Tf 1 0 0 1 '+MAR.toFixed(2)+' '+(MAR-12).toFixed(2)+' Tm (100 mm x 100 mm check square) Tj ET\n';
+  pages.push(cv);
+  for(let r=0;r<rows;r++){
+    for(let c=0;c<cols;c++){
+      const x0=c*tileW,y0=r*tileH,x1=x0+tileW,y1=y0+tileH;
+      const hit=segs.some(function(s){
+        const sx0=Math.min(s[0],s[2]),sx1=Math.max(s[0],s[2]),sy0=Math.min(s[1],s[3]),sy1=Math.max(s[1],s[3]);
+        return sx1>x0&&sx0<x1&&sy1>y0&&sy0<y1;
+      });
+      if(!hit)continue;
+      const tx=MAR-k*x0, ty=MAR-k*y0;
+      let cs='q\n'+MAR.toFixed(2)+' '+MAR.toFixed(2)+' '+areaW.toFixed(2)+' '+areaH.toFixed(2)+' re W n\n';
+      cs+='q\n'+k.toFixed(5)+' 0 0 '+k.toFixed(5)+' '+tx.toFixed(3)+' '+ty.toFixed(3)+' cm\n';
+      let cur=null;
+      segs.forEach(function(s){
+        const sx0=Math.min(s[0],s[2]),sx1=Math.max(s[0],s[2]),sy0=Math.min(s[1],s[3]),sy1=Math.max(s[1],s[3]);
+        if(!(sx1>x0&&sx0<x1&&sy1>y0&&sy0<y1))return;
+        if(cur!==s[4]){if(cur!==null)cs+='S\n';cs+=(s[4]?'[0.5 0.3] 0 d\n':'[] 0 d\n')+'0.035 w\n';cur=s[4];}
+        cs+=s[0].toFixed(2)+' '+s[1].toFixed(2)+' m '+s[2].toFixed(2)+' '+s[3].toFixed(2)+' l\n';
+      });
+      if(cur!==null)cs+='S\n';
+      labels.forEach(function(L){
+        cs+='BT /F1 '+L.h.toFixed(3)+' Tf 1 0 0 1 '+L.x.toFixed(2)+' '+L.y.toFixed(2)+' Tm ('+esc(L.t)+') Tj ET\n';
+      });
+      cs+='Q\nQ\n';
+      const ascii=(notes&&!/[^\x20-\x7E]/.test(notes))?notes:'';
+      const lab='Sheet '+c+'-'+r+'  |  '+esc((meta&&meta.label)||'')+'  |  1:1'+(ascii?('  |  NOTES: '+ascii.slice(0,90)):'  |  100mm check square on page 1');
+      cs+='BT /F1 8 Tf 1 0 0 1 '+MAR.toFixed(2)+' '+(PH-MAR+6).toFixed(2)+' Tm ('+lab+') Tj ET\n';
+      pages.push(cs);
+    }
+  }
+  const pageBase=4, imgBase=pageBase+pages.length*2;
+  const xobj=imgs.map(function(im,i){return '/'+im.name+' '+(imgBase+i)+' 0 R';}).join(' ');
+  const objs=[];
+  objs.push({s:'<</Type/Catalog/Pages 2 0 R>>'});
+  const kids=pages.map(function(_,i){return (pageBase+i*2)+' 0 R';}).join(' ');
+  objs.push({s:'<</Type/Pages/Kids['+kids+']/Count '+pages.length+'>>'});
+  objs.push({s:'<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>'});
+  pages.forEach(function(cs,i){
+    objs.push({s:'<</Type/Page/Parent 2 0 R/MediaBox[0 0 '+PW+' '+PH+']/Resources<</Font<</F1 3 0 R>>'+(xobj?'/XObject<<'+xobj+'>>':'')+'>>/Contents '+(pageBase+i*2+1)+' 0 R>>'});
+    objs.push({s:'<</Length '+cs.length+'>>\nstream\n'+cs+'endstream'});
+  });
+  imgs.forEach(function(im){
+    objs.push({s:'<</Type/XObject/Subtype/Image/Width '+im.w+'/Height '+im.h+'/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length '+im.jpeg.length+'>>\nstream\n',bin:im.jpeg,tail:'\nendstream'});
+  });
+  const parts=[];let len=0;const offs=[];
+  function put(x){parts.push(x);len+=x.length;}
+  put('%PDF-1.4\n');
+  objs.forEach(function(o,i){
+    offs.push(len);
+    put((i+1)+' 0 obj\n');
+    put(o.s);
+    if(o.bin)put(o.bin);
+    if(o.tail)put(o.tail);
+    put('\nendobj\n');
+  });
+  const xref=len;
+  put('xref\n0 '+(objs.length+1)+'\n0000000000 65535 f \n');
+  offs.forEach(function(o){put(('0000000000'+o).slice(-10)+' 00000 n \n');});
+  put('trailer\n<</Size '+(objs.length+1)+'/Root 1 0 R>>\nstartxref\n'+xref+'\n%%EOF');
+  const out=new Uint8Array(len);let p=0;
+  parts.forEach(function(x){
+    if(typeof x==='string'){for(let i=0;i<x.length;i++)out[p++]=x.charCodeAt(i)&0xff;}
+    else{out.set(x,p);p+=x.length;}
+  });
+  return out;
+}
+function textImage(text,cmW,cmH){
+  if(typeof document==='undefined'||!document.createElement)return null;
+  try{
+    const dpi=300, px=function(cm){return Math.max(10,Math.round(cm/2.54*dpi));};
+    const W=px(cmW),H=px(cmH);
+    const cv=document.createElement('canvas');cv.width=W;cv.height=H;
+    const cx=cv.getContext('2d');
+    if(!cx)return null;
+    cx.fillStyle='#ffffff';cx.fillRect(0,0,W,H);
+    cx.fillStyle='#000000';cx.textBaseline='middle';cx.textAlign='right';
+    let fs=Math.round(H*0.7);
+    const font=function(s){return '500 '+s+'px system-ui,-apple-system,"Segoe UI",Arial,"Noto Naskh Arabic",sans-serif';};
+    cx.font=font(fs);
+    let tw=cx.measureText(text).width;
+    if(tw>W*0.95&&tw>0){fs=Math.max(6,Math.floor(fs*(W*0.95)/tw));cx.font=font(fs);}
+    cx.fillText(text,W*0.985,H*0.56);
+    const url=cv.toDataURL('image/jpeg',0.9);
+    const b64=url.slice(url.indexOf(',')+1);
+    const bin=atob(b64);const u=new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+    return {jpeg:u,w:W,h:H,mmW:cmW,mmH:cmH};
+  }catch(e){return null;}
+}
+/* ---------- seam allowance + notches ---------- */
+function pointAtFraction(pts,f){
+  const total=plen(pts);let acc=0;
+  for(let i=1;i<pts.length;i++){
+    const d=D(pts[i-1],pts[i]);
+    if(acc+d>=total*f){
+      const t=(total*f-acc)/(d||1);
+      return {p:P(pts[i-1].x+(pts[i].x-pts[i-1].x)*t,pts[i-1].y+(pts[i].y-pts[i-1].y)*t),
+              dir:P((pts[i].x-pts[i-1].x)/(d||1),(pts[i].y-pts[i-1].y)/(d||1))};
+    }
+    acc+=d;
+  }
+  return {p:pts[pts.length-1],dir:P(1,0)};
+}
+const NOTCH_AT={armhole:0.55,capFront:0.5,capBack:0.5,side:0.5,inseam:0.45,waist:0.5};
+function applySA(pieces,sa){
+  pieces.forEach(function(p){
+    p.sa=sa;
+    const inf=outlineInfo(p);
+    const dists=inf.segs.map(function(nm){
+      if(nm==='center')return 0;
+      if(nm==='hem')return sa+1.2;
+      return sa;
+    });
+    p.cut=offsetPoly(inf.pts,dists);
+    p.notches=[];
+    p.segs.forEach(function(sg){
+      const f=NOTCH_AT[sg.name];
+      if(f==null)return;
+      const at=pointAtFraction(sg.pts,f);
+      const nx=-at.dir.y,ny=at.dir.x;
+      const o=at.p;
+      p.notches.push({a:P(o.x+nx*sa,o.y+ny*sa),b:P(o.x+nx*(sa-0.7),o.y+ny*(sa-0.7))});
+    });
+  });
+  return pieces;
+}
+/* ---------- exports ---------- */
+global.BatronEngine={
+  SIZES:SIZES,GARMENTS:GARMENTS,draft:draft,outline:outline,segLen:segLen,bbox:bbox,
+  toPLT:toPLT,toDXF:toDXF,toPDF:toPDF,toSVG:toSVG,layout:layout,applySA:applySA
+};
+})(typeof window!=='undefined'?window:globalThis);
+/*ENGINE_END*/
+</script>
+<script>
+(function(){
+'use strict';
+const E=window.BatronEngine;
+const $=function(id){return document.getElementById(id);};
+const CODES={front:'FRONT',back:'BACK',sleeve:'SLEEVE',neckband:'NECKBAND',hood:'HOOD',collar:'COLLAR',cuff:'CUFF',waistband:'WAISTBAND',pocket:'POCKET',belt:'BELT',cargo:'CARGO',flap:'FLAP'};
+const OPTS={
+  tee:[{k:'sleeve',label:'الكم',v:[['short','قصير'],['long','طويل'],['none','بدون']]},
+       {k:'fit',label:'القصة',v:[['slim','ضيقة'],['regular','عادية'],['oversize','واسعة']]}],
+  hoodie:[{k:'fit',label:'القصة',v:[['regular','عادية'],['oversize','واسعة']]},
+          {k:'pockets',label:'الجيوب',v:[['kangaroo','كنغر'],['none','بدون']]}],
+  sweat:[{k:'fit',label:'القصة',v:[['slim','ضيقة'],['regular','عادية'],['oversize','واسعة']]}],
+  coat:[{k:'fit',label:'القصة',v:[['regular','عادية'],['oversize','واسعة']]},
+        {k:'pockets',label:'الجيوب',v:[['patch','مربعة'],['none','بدون']]}],
+  shirt:[{k:'sleeve',label:'الكم',v:[['long','طويل'],['short','قصير']]},
+         {k:'pockets',label:'الجيوب',v:[['patch','جيب صدر'],['none','بدون']]}],
+  pants:[{k:'pockets',label:'الجيوب',v:[['cargo','كارجو بفلاب'],['patch','خلفي'],['none','بدون']]},
+         {k:'stripes',label:'شرايط الساق',v:[['on','شريطين (علامة)'],['off','بدون']]}],
+  nightdress:[{k:'sleeve',label:'الكم',v:[['none','بدون'],['short','قصير'],['long','طويل']]},
+              {k:'neck',label:'الرقبة',v:[['crew','دائرية'],['v','V']]},
+              {k:'length',label:'الطول',v:[['knee','تحت الركبة'],['long','طويل']]},
+              {k:'slit',label:'فتحة جانبية',v:[['on','فيها'],['off','بدون']]}],
+  camisole:[{k:'neck',label:'الرقبة',v:[['v','V'],['crew','دائرية']]}]
+};
+const DEFAULTS={
+  tee:{sleeve:'long',fit:'regular',neck:'crew',pockets:'none',cuff:'none'},
+  hoodie:{sleeve:'long',fit:'regular',neck:'hood',pockets:'kangaroo',cuff:'rib'},
+  sweat:{sleeve:'long',fit:'regular',neck:'crew',pockets:'none',cuff:'rib'},
+  coat:{sleeve:'long',fit:'regular',neck:'collar',pockets:'patch',cuff:'none'},
+  shirt:{sleeve:'long',fit:'regular',neck:'collar',pockets:'patch',cuff:'rib'},
+  pants:{sleeve:'none',fit:'regular',neck:'none',pockets:'cargo',cuff:'none',stripes:'on'},
+  nightdress:{sleeve:'short',fit:'regular',neck:'crew',pockets:'none',cuff:'none',length:'knee',slit:'off'},
+  camisole:{sleeve:'none',fit:'regular',neck:'v',pockets:'none',cuff:'none',length:'short',slit:'off'}
+};
+const SAVED_SA={tee:1.0,hoodie:1.0,sweat:1.0,coat:1.5,shirt:1.5,pants:1.2,nightdress:1.0,camisole:1.0};
+const st={garment:'tee',design:Object.assign({},DEFAULTS.tee),notes:'',mode:'table',group:'kids',system:'eu',row:3,
+          manual:{H:128,B:63,W:56,Hip:68,SL:42,L:50},photo:null,read:null,out:null,key:''};
+
+function num(v,d){const n=parseFloat(v);return isFinite(n)&&n>0?n:d;}
+function meas(){
+  if(st.mode==='manual'){
+    return {H:num(st.manual.H,128),B:num(st.manual.B,63),W:num(st.manual.W,56),Hip:num(st.manual.Hip,68),SL:num(st.manual.SL,42),L:num(st.manual.L,50),label:'مقاساتي'};
+  }
+  const row=E.SIZES[st.group][st.row];
+  return Object.assign({},row,{label:(st.system==='eu'?'EU ':'')+(st.system==='eu'?row.eu:row.ar)});
+}
+function renderGarments(){
+  const box=$('garment-chips');box.innerHTML='';
+  Object.keys(E.GARMENTS).forEach(function(k){
+    const b=document.createElement('button');
+    b.className='chip';b.type='button';b.textContent=E.GARMENTS[k].name;
+    b.setAttribute('aria-pressed',String(k===st.garment));
+    b.onclick=function(){st.garment=k;st.design=Object.assign({},DEFAULTS[k]);renderGarments();renderOpts();renderReview();};
+    box.appendChild(b);
+  });
+}
+function renderOpts(){
+  const box=$('design-opts');box.innerHTML='';
+  (OPTS[st.garment]||[]).forEach(function(g){
+    const wrap=document.createElement('div');
+    wrap.style.margin='8px 0';
+    const t=document.createElement('div');t.className='muted';t.style.marginBottom='4px';t.textContent=g.label;
+    const row=document.createElement('div');row.className='chips';
+    g.v.forEach(function(v){
+      const b=document.createElement('button');b.className='chip';b.type='button';b.textContent=v[1];
+      b.setAttribute('aria-pressed',String(st.design[g.k]===v[0]));
+      b.onclick=function(){st.design[g.k]=v[0];renderOpts();renderReview();};
+      row.appendChild(b);
+    });
+    wrap.appendChild(t);wrap.appendChild(row);box.appendChild(wrap);
+  });
+}
+function renderTable(){
+  const t=$('size-table');const rows=E.SIZES[st.group];
+  let h='<thead><tr><th>'+(st.system==='eu'?'EU':'عربي')+'</th><th>طول</th><th>صدر</th><th>وسط</th><th>أرداف</th><th>كم</th><th>قطعة</th></tr></thead><tbody>';
+  rows.forEach(function(r,i){
+    h+='<tr data-i="'+i+'" aria-selected="'+(i===st.row)+'"><td><b>'+(st.system==='eu'?r.eu:r.ar)+'</b></td><td>'+r.H+'</td><td>'+r.B+'</td><td>'+r.W+'</td><td>'+r.Hip+'</td><td>'+r.SL+'</td><td>'+r.L+'</td></tr>';
+  });
+  t.innerHTML=h+'</tbody>';
+  Array.prototype.forEach.call(t.querySelectorAll('tbody tr'),function(tr){
+    tr.onclick=function(){st.row=parseInt(tr.getAttribute('data-i'),10);renderTable();renderReview();};
+  });
+}
+function renderManual(){
+  ['H','B','W','Hip','SL','L'].forEach(function(k){
+    const el=$('m-'+k);
+    el.value=st.manual[k];
+    el.oninput=function(){st.manual[k]=el.value;renderReview();};
+  });
+}
+const LBL={tee:'تيشيرت',hoodie:'هودي',sweat:'ترينج / سويت شيرت',coat:'بالطو',shirt:'قميص',pants:'بنطال',nightdress:'قميص نوم',camisole:'كميزول'};
+const FIT={slim:'ضيقة',regular:'عادية',oversize:'واسعة'};
+const SLV={short:'قصير',long:'طويل',none:'بدون'};
+const NCK={crew:'رقبة دائرية بباند',hood:'كابوشون',collar:'ياقة',none:'—'};
+const PKT={none:'بدون',kangaroo:'جيب كنغر',patch:'جيب',cargo:'كارجو بفلاب'};
+function renderReview(){
+  const m=meas();
+  const src=st.read?('من الصورة ('+Math.round((st.read.confidence||0)*100)+'%)'):'اختيارك';
+  const rows=[
+    ['نوع القطعة',LBL[st.garment],st.read&&st.read.type===st.garment?'من الصورة':'اختيارك'],
+    ['القصة',FIT[st.design.fit]||'عادية',''],
+    ['الكم',SLV[st.design.sleeve]||'—',''],
+    ['الرقبة / الياقة',NCK[st.design.neck]||'—',''],
+    ['الجيوب',PKT[st.design.pockets]||'—',''],
+    ['المقاس',m.label,st.mode==='table'?'من الجدول':'يدوي'],
+    ['طول / صدر / وسط / أرداف',m.H+' / '+m.B+' / '+m.W+' / '+m.Hip+' سم',''],
+    ['طول الكم / طول القطعة',m.SL+' / '+m.L+' سم',''],
+    ['بدل الخياطة',SAVED_SA[st.garment]+' سم (الذيل +١.٢)','']
+  ];
+  $('review').innerHTML=rows.map(function(r){
+    return '<div class="r"><span>'+r[0]+'</span><b>'+r[1]+(r[2]?' <span class="tag">'+r[2]+'</span>':'')+'</b></div>';
+  }).join('');
+  $('size-note').textContent=st.mode==='table'
+    ? 'الجدول ده مقاسات جسم — التطبيق بيضيف الراحة (ease) حسب نوع القطعة. المصدر: '+src
+    : 'المقاسات اللي بتدخلها هي مقاسات الجسم بالسنتيمتر.';
+}
+function pathD(pts,ty){
+  let d='M'+pts[0].x.toFixed(2)+' '+ty(pts[0].y).toFixed(2);
+  for(let i=1;i<pts.length;i++)d+='L'+pts[i].x.toFixed(2)+' '+ty(pts[i].y).toFixed(2);
+  return d+'Z';
+}
+function pieceSVG(p){
+  const all=(p.cut||[]).concat(p.pts);
+  const b=E.bbox(all),pad=12;
+  const w=b.w+pad*2,h=b.h+pad*2;
+  const ty=function(y){return h-(y-b.y0+pad);};
+  let s='<svg viewBox="0 0 '+w.toFixed(1)+' '+h.toFixed(1)+'" style="max-height:260px">';
+  s+='<path d="'+pathD(p.cut||p.pts,ty)+'" fill="rgba(216,178,74,.08)" stroke="#F2D891" stroke-width="0.7"/>';
+  s+='<path d="'+pathD(p.pts,ty)+'" fill="none" stroke="#5C7A99" stroke-width="0.5" stroke-dasharray="3 2"/>';
+  p.lines.forEach(function(l){
+    let d='M'+l.pts[0].x.toFixed(2)+' '+ty(l.pts[0].y).toFixed(2);
+    for(let i=1;i<l.pts.length;i++)d+='L'+l.pts[i].x.toFixed(2)+' '+ty(l.pts[i].y).toFixed(2);
+    const col=l.type==='grain'?'#4FC08D':(l.type==='fold'?'#5FB8E8':(l.type==='placement'?'#E8C15A':'#E2685F'));
+    s+='<path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="0.45" stroke-dasharray="4 2"/>';
+  });
+  (p.notches||[]).forEach(function(n){
+    s+='<path d="M'+n.a.x.toFixed(2)+' '+ty(n.a.y).toFixed(2)+'L'+n.b.x.toFixed(2)+' '+ty(n.b.y).toFixed(2)+'" stroke="#E2685F" stroke-width="0.6"/>';
+  });
+  s+='</svg>';
+  return s;
+}
+function cutDims(p){
+  const b=E.bbox(p.cut||p.pts);
+  return Math.round(b.w)+' × '+Math.round(b.h)+' سم';
+}
+function renderOut(res){
+  const box=$('pieces');box.innerHTML='';
+  res.pieces.forEach(function(p){
+    const d=document.createElement('div');d.className='piece';
+    d.innerHTML='<h3><span>'+p.name+'</span><span class="tag">'+p.note+'</span></h3>'+pieceSVG(p)+
+      '<div class="muted" style="margin-top:4px">قص: '+cutDims(p)+' · خياطة: '+Math.round(p.box.w)+' × '+Math.round(p.box.h)+' سم · بدل '+p.saUsed+' سم</div>';
+    box.appendChild(d);
+  });
+  const c=$('checks');c.innerHTML='';
+  res.checks.forEach(function(k){
+    const d=document.createElement('div');d.className='c';
+    d.innerHTML='<span>'+k.label+'</span><span class="badge '+(k.ok?'ok':'bad')+'">'+(k.ok?'مطابق':'فرق '+k.diff+' سم')+'</span>';
+    c.appendChild(d);
+  });
+  if(res.bom&&res.bom.length){
+    const b=document.createElement('div');b.className='piece';b.style.marginTop='10px';
+    b.innerHTML='<h3><span>الخامات</span></h3><div class="muted">'+res.bom.map(function(x){return '• '+x;}).join('<br>')+'</div>';
+    $('pieces').appendChild(b);
+  }
+  if(res.cmp){
+    const c2=document.createElement('div');c2.className='piece';c2.style.marginTop='10px';
+    const L=res.cmp.labels;
+    c2.innerHTML='<h3><span>قارن بالقطعة الحقيقية</span></h3>'
+      +'<div class="grid2">'
+      +'<label class="field"><span>'+L.waist+' (سم)</span><input id="cmp-waist" type="number" step="0.5" inputmode="decimal"></label>'
+      +'<label class="field"><span>'+L.length+' (سم)</span><input id="cmp-len" type="number" step="0.5" inputmode="decimal"></label>'
+      +'<label class="field"><span>'+L.hem+' (سم)</span><input id="cmp-hem" type="number" step="0.5" inputmode="decimal"></label>'
+      +'</div><div id="cmp-out" class="checks"></div>';
+    $('pieces').appendChild(c2);
+    const upd=function(){
+      const rows=[['waist',res.cmp.waist],['len',res.cmp.length],['hem',res.cmp.hem]];
+      let html='';
+      rows.forEach(function(r){
+        const el=document.getElementById('cmp-'+r[0]);
+        const v=parseFloat(el.value);
+        if(!isFinite(v)||v<=0)return;
+        const d=Math.round((r[1]-v)*10)/10;
+        const bad=Math.abs(d)>1.5;
+        html+='<div class="c"><span>الباترون '+Math.round(r[1]*10)/10+' · القطعة '+v+'</span><span class="badge '+(bad?'bad':'ok')+'">'+(d>0?'+':'')+d+' سم</span></div>';
+      });
+      document.getElementById('cmp-out').innerHTML=html||'<p class="muted" style="margin:6px 0">اكتب المقاسات من القطعة.</p>';
+    };
+    ['cmp-waist','cmp-len','cmp-hem'].forEach(function(id){document.getElementById(id).oninput=upd;});
+    upd();
+  }
+  const bad=res.checks.filter(function(k){return !k.ok;}).length;
+  $('out-summary').innerHTML=res.pieces.length+' قطعة · '+(bad?('<span style="color:var(--bad)">'+bad+' فحص محتاج مراجعة</span>'):'كل فحوصات الدرزات مطابقة');
+  $('card-out').classList.remove('hide');
+  $('card-out').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function cleanNotes(t){
+  return String(t||'').replace(/[\r\n]+/g,' ').replace(/\s+/g,' ').trim().slice(0,160);
+}
+function pieceLabel(p){
+  const sz=(st.mode==='table')?String(E.SIZES[st.group][st.row].eu):'CUSTOM';
+  return (p.code||'PIECE')+' '+sz+' x'+(p.qty||1)+' SA'+p.saUsed;
+}
+function draw(){
+  $('draw-err').classList.add('hide');
+  if(CLIENT&&remaining()<=0){
+    $('draw-err').textContent=REASONS.no_credits+' كلّم الورشة تجددلك.';
+    $('draw-err').classList.remove('hide');return;
+  }
+  try{
+    const m=meas();
+    const res=E.draft(st.garment,m,st.design);
+    res.pieces.forEach(function(p){p.code=CODES[p.key]||p.key.toUpperCase();});
+    E.applySA(res.pieces,SAVED_SA[st.garment]||1.0);
+    res.pieces.forEach(function(p){p.label=pieceLabel(p);});
+    res.notes=cleanNotes(st.notes);
+    st.out=res;renderOut(res);
+    if(CLIENT){
+      chargeOne().then(function(r){
+        paintCredits();
+        $('out-note').textContent=r.ok?('العملية اتخصمت من نقطك — باقي '+remaining()+' من '+(CLIENT.credits||0)+'.'):(r.reason||'');
+      });
+    }
+  }catch(e){
+    $('draw-err').textContent='حصل خطأ في الرسم: '+e.message;
+    $('draw-err').classList.remove('hide');
+  }
+}
+function save(name,content,mime){
+  const blob=new Blob([content],{type:mime||'text/plain;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
+  document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},1500);
+}
+function base(){const m=meas();return 'patron-'+st.garment+'-'+String(m.label).replace(/[^\w\u0600-\u06FF-]+/g,'')+'-'+new Date().toISOString().slice(0,10);}
+$('dl-plt').onclick=function(){if(!st.out)return;save(base()+'.plt',E.toPLT(st.out.pieces,{label:base(),notes:st.out.notes}),'application/octet-stream');};
+$('dl-dxf').onclick=function(){if(!st.out)return;save(base()+'.dxf',E.toDXF(st.out.pieces,{label:base(),notes:st.out.notes}),'application/dxf');};
+$('dl-svg').onclick=function(){if(!st.out)return;save(base()+'.svg',E.toSVG(st.out.pieces,{label:base(),notes:st.out.notes}),'image/svg+xml');};
+$('dl-pdf').onclick=function(){
+  if(!st.out)return;
+  save(base()+'.pdf',E.toPDF(st.out.pieces,{label:base(),notes:st.out.notes}),'application/pdf');
+};
+$('photo').onchange=function(e){
+  const f=e.target.files&&e.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=function(){
+    st.photo=r.result;$('photo-prev').src=st.photo;$('photo-prev').classList.remove('hide');
+    $('read-box').classList.remove('hide');$('read-result').classList.add('hide');st.read=null;renderReview();
+  };
+  r.readAsDataURL(f);
+};
+$('api-key').onchange=function(){st.key=$('api-key').value.trim();try{localStorage.setItem('batron-key',st.key);}catch(e){}};
+try{const k=localStorage.getItem('batron-key');if(k){st.key=k;$('api-key').value=k;}}catch(e){}
+$('btn-read').onclick=async function(){
+  const box=$('read-result'),stt=$('read-status');
+  if(!st.photo){stt.textContent='ارفع صورة الأول.';return;}
+  if(!st.key){box.classList.remove('hide');box.innerHTML='<p class="err">مفيش مفتاح قراءة. اختار النوع والقصة بنفسك من تحت — التطبيق مش بيخمّن.</p>';return;}
+  $('btn-read').disabled=true;stt.textContent='بقرا الصورة…';
+  try{
+    const mime=st.photo.slice(5,st.photo.indexOf(';'));
+    const b64=st.photo.split(',')[1];
+    const prompt='You are a garment analyst for a pattern-making app. Look at the garment in the image and describe its CONSTRUCTION only (not the person). Reply with JSON only, using exactly these keys: '
+      +'{"type":"tee|hoodie|sweat|coat|shirt|pants","sleeve":"short|long|none","neck":"crew|hood|collar|none","pockets":"none|kangaroo|patch","fit":"slim|regular|oversize","confidence":0.0,"notes":"short Arabic note"}. '
+      +'If the image does not clearly show a single garment, set confidence below 0.4.';
+    const body={contents:[{parts:[{text:prompt},{inline_data:{mime_type:mime,data:b64}}]}],
+      generationConfig:{temperature:0.1,responseMimeType:'application/json'}};
+    const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key='+encodeURIComponent(st.key),
+      {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const j=await r.json();
+    const txt=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts[0].text)||'';
+    const o=JSON.parse(txt);
+    st.read=o;
+    if(o.type&&E.GARMENTS[o.type]&&o.confidence>=0.4){st.garment=o.type;st.design=Object.assign({},DEFAULTS[o.type],{
+      sleeve:o.sleeve||DEFAULTS[o.type].sleeve,neck:o.neck||DEFAULTS[o.type].neck,
+      pockets:o.pockets||DEFAULTS[o.type].pockets,fit:o.fit||DEFAULTS[o.type].fit});}
+    const conf=Math.round((o.confidence||0)*100);
+    box.classList.remove('hide');
+    box.innerHTML='<div class="review"><div class="r"><span>النوع</span><b>'+(LBL[o.type]||'؟')+'</b></div>'
+      +'<div class="r"><span>الكم / الرقبة</span><b>'+(SLV[o.sleeve]||'؟')+' · '+(NCK[o.neck]||'؟')+'</b></div>'
+      +'<div class="r"><span>الجيوب / القصة</span><b>'+(PKT[o.pockets]||'؟')+' · '+(FIT[o.fit]||'؟')+'</b></div>'
+      +'<div class="r"><span>الثقة</span><b>'+conf+'%</b></div></div>'
+      +'<p class="muted" style="margin:8px 0 0">'+(o.notes||'')+(conf<60?' — الثقة قليلة: راجع الاختيارات تحت.':'')+'</p>';
+    stt.textContent='راجع اللي تحت وعدّل أي حاجة قبل الرسم.';
+    renderGarments();renderOpts();renderReview();
+  }catch(e){
+    box.classList.remove('hide');
+    box.innerHTML='<p class="err">مقدرتش أقرا الصورة ('+e.message+'). اختار النوع والقصة بنفسك من تحت.</p>';
+    stt.textContent='';
+  }finally{$('btn-read').disabled=false;}
+};
+Array.prototype.forEach.call(document.querySelectorAll('#seg-mode button'),function(b){
+  b.onclick=function(){
+    st.mode=b.getAttribute('data-mode');
+    Array.prototype.forEach.call(document.querySelectorAll('#seg-mode button'),function(x){x.setAttribute('aria-pressed',String(x===b));});
+    $('table-mode').classList.toggle('hide',st.mode!=='table');
+    $('manual-mode').classList.toggle('hide',st.mode!=='manual');
+    renderReview();
+  };
+});
+Array.prototype.forEach.call(document.querySelectorAll('#seg-group button'),function(b){
+  b.onclick=function(){
+    st.group=b.getAttribute('data-group');st.row=Math.min(st.row,E.SIZES[st.group].length-1);
+    Array.prototype.forEach.call(document.querySelectorAll('#seg-group button'),function(x){x.setAttribute('aria-pressed',String(x===b));});
+    renderTable();renderReview();
+  };
+});
+Array.prototype.forEach.call(document.querySelectorAll('#seg-system button'),function(b){
+  b.onclick=function(){
+    st.system=b.getAttribute('data-system');
+    Array.prototype.forEach.call(document.querySelectorAll('#seg-system button'),function(x){x.setAttribute('aria-pressed',String(x===b));});
+    renderTable();renderReview();
+  };
+});
+$('designer-notes').oninput=function(){st.notes=$('designer-notes').value;};
+$('btn-draw').onclick=draw;
+$('btn-reset').onclick=function(){location.reload();};
+$('ver').textContent='إصدار '+(document.querySelector('meta[name=app-version]')||{}).content;
+/* ---------- client gate (bridge first, clients.json fallback) ---------- */
+const BRIDGE_DEFAULT='https://script.google.com/macros/s/AKfycbz-C36GNuMI10e5QCIBLrRlWOs1JVeIgYqPJQZZ2udngzlginobwWs8HMaN_9ZYNmoy/exec';
+let BRIDGE=BRIDGE_DEFAULT;
+let BRIDGE_OK=null;
+try{fetch('bridge.json?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.exec&&/^https:\/\/script\.google\.com\//.test(j.exec))BRIDGE=j.exec;}).catch(function(){});}catch(e){}
+const SESSION_KEY='batron-session';
+const CREDITS_KEY='batron-credits';
+let CLIENT=null,SESSION=null,LOCAL_ONLY=false;
+function normCode(v){return String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');}
+function codeOk(c){return /^AFS\d{4}$/.test(c);}
+function usedOf(code){try{const m=JSON.parse(localStorage.getItem(CREDITS_KEY)||'{}');return m[code]||0;}catch(e){return 0;}}
+function setUsed(code,n){try{const m=JSON.parse(localStorage.getItem(CREDITS_KEY)||'{}');m[code]=n;localStorage.setItem(CREDITS_KEY,JSON.stringify(m));}catch(e){}}
+function remaining(){
+  if(!CLIENT)return 0;
+  if(typeof CLIENT.remaining==='number')return CLIENT.remaining;
+  return Math.max(0,(CLIENT.credits||0)-usedOf(CLIENT.code));
+}
+function paintCredits(){
+  const el=$('credits-line');if(!el)return;
+  el.innerHTML=CLIENT?('باقي '+remaining()+' من '+(CLIENT.credits||0)+' نقطة · '+CLIENT.name):'من الصورة لملف قص — PLT · DXF · PDF';
+}
+async function bget(qs){
+  const r=await fetch(BRIDGE+'?'+qs+'&_t='+Date.now(),{cache:'no-store'});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  const txt=await r.text();
+  let j=null;try{j=JSON.parse(txt);}catch(e){throw new Error('bad_json');}
+  return j;
+}
+const REASONS={unknown:'الكود مش موجود.',locked:'الكود ده مقفول.',deleted:'الكود ده مشطوب.',code_format:'صيغة الكود غلط — لازم يبقى زي AFS1001.',ratelimited:'محاولات كتير. استنى شوية وجرب تاني.',no_credits:'مفيش نقط على الكود ده.'};
+function reasonOf(r){return REASONS[r]||('مش قادر أدخل: '+r);}
+async function loadClientsFallback(){
+  try{
+    const r=await fetch('clients.json?_='+Date.now(),{cache:'no-store'});
+    if(r.ok){const j=await r.json();if(Array.isArray(j.clients))return j.clients;}
+  }catch(e){}
+  return [];
+}
+async function loginBridge(code){
+  const j=await bget('action=login&code='+encodeURIComponent(code));
+  if(!j||j.ok!==true)return {err:reasonOf(j&&j.reason)};
+  if(!j.session||!j.client)throw new Error('bridge_shape');
+  SESSION=j.session||null;
+  const c=j.client||{};
+  CLIENT={name:c.name||'عميل',code:code,credits:(c.credits!=null?c.credits:(c.remaining||0)),remaining:(c.remaining!=null?c.remaining:c.credits||0)};
+  try{localStorage.setItem(SESSION_KEY,JSON.stringify({session:SESSION,client:CLIENT}));}catch(e){}
+  return {ok:true};
+}
+async function loginLocal(code){
+  const list=await loadClientsFallback();
+  const c=list.filter(function(x){return normCode(x.code)===code;})[0];
+  if(!c)return {err:REASONS.unknown};
+  if(c.status==='deleted')return {err:REASONS.deleted};
+  if(c.status==='locked')return {err:REASONS.locked};
+  if(!(c.credits>0))return {err:REASONS.no_credits};
+  LOCAL_ONLY=true;
+  CLIENT={name:c.name,code:code,credits:c.credits};
+  try{localStorage.setItem(SESSION_KEY,JSON.stringify({session:null,client:CLIENT,local:true}));}catch(e){}
+  return {ok:true};
+}
+async function enterWith(raw){
+  const code=normCode(raw);
+  if(!codeOk(code))return {err:REASONS.code_format};
+  try{
+    const r=await loginBridge(code);
+    if(!r.err){BRIDGE_OK=true;return r;}
+    BRIDGE_OK=true;
+    if(r.err&&/مش قادر/.test(r.err))throw new Error('bridge');
+    return r;
+  }catch(e){
+    BRIDGE_OK=false;
+    return loginLocal(code);
+  }
+}
+function openApp(){$('gate').classList.add('hide');$('app').classList.remove('hide');paintCredits();}
+$('gate-btn').onclick=async function(){
+  const raw=($('gate-code').value||'').trim();
+  $('gate-err').classList.add('hide');
+  if(!raw){$('gate-err').textContent='اكتب الكود.';$('gate-err').classList.remove('hide');return;}
+  const r=await enterWith(raw);
+  if(r.err){$('gate-err').textContent=r.err;$('gate-err').classList.remove('hide');return;}
+  openApp();
+};
+$('gate-code').addEventListener('keydown',function(e){if(e.key==='Enter')$('gate-btn').click();});
+(function boot(){
+  const pre=new URLSearchParams(location.search).get('c');
+  if(pre)$('gate-code').value=pre;
+  try{
+    const c=JSON.parse(localStorage.getItem(SESSION_KEY)||'null');
+    if(c&&c.client&&c.client.code&&!pre){
+      SESSION=c.session||null;CLIENT=c.client;LOCAL_ONLY=!!c.local;openApp();return;
+    }
+  }catch(e){}
+  if(pre)$('gate-btn').click();
+})();
+async function chargeOne(){
+  if(!CLIENT)return {ok:true};
+  if(LOCAL_ONLY){
+    setUsed(CLIENT.code,usedOf(CLIENT.code)+1);
+    CLIENT.remaining=Math.max(0,(CLIENT.credits||0)-usedOf(CLIENT.code));
+    return {ok:true,remaining:CLIENT.remaining};
+  }
+  const op='op-'+Date.now()+'-'+Math.random().toString(36).slice(2,8);
+  try{
+    const j=await bget('action=usepattern&session='+encodeURIComponent(SESSION||'')+'&op='+encodeURIComponent(op));
+    if(j&&j.ok){CLIENT.remaining=(j.remaining!=null?j.remaining:Math.max(0,remaining()-1));return {ok:true,remaining:CLIENT.remaining};}
+    return {ok:false,reason:reasonOf(j&&j.reason)};
+  }catch(e){
+    return {ok:false,reason:'مش قادر أوصل للجسر — النقطة ماتخصمتش. جرب تاني.'};
+  }
+}
+renderGarments();renderOpts();renderTable();renderManual();renderReview();
+})();
+</script>
+</body>
+</html>
