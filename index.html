@@ -90,11 +90,21 @@ footer{color:var(--dim);font-size:11px;text-align:center;padding:18px 14px 30px;
 <header class="top"><div class="wrap">
   <div class="brand">
     <div class="mark">P</div>
-    <div><h1>باترون</h1><small>من الصورة لملف قص — PLT · DXF · PDF</small></div>
+    <div><h1>باترون</h1><small id="credits-line">من الصورة لملف قص — PLT · DXF · PDF</small></div>
   </div>
   <button class="btn" id="btn-reset" style="min-height:38px;padding:0 10px;font-size:13px">جديد</button>
 </div></header>
-<main class="wrap">
+<section class="wrap" id="gate">
+  <div class="card" style="margin-top:16px">
+    <h2><span class="n">•</span> دخول العميل</h2>
+    <p class="muted" style="margin:0 0 10px">ادخل الكود اللي اتبعتلك. كل كود بيفتح نقط العميل بتاعه بس.</p>
+    <label class="field"><span>الكود</span><input id="gate-code" autocomplete="off" placeholder="AFS-1001"></label>
+    <button class="btn gold wide" id="gate-btn">دخول</button>
+    <p class="err hide" id="gate-err"></p>
+    <p class="note">لو معندكش كود، اطلبه من الورشة. الكود المقفول أو المشطوب مش هيفتح.</p>
+  </div>
+</section>
+<main class="wrap hide" id="app">
 
   <div class="card" id="card-photo">
     <h2><span class="n">١</span> صورة القطعة <span class="tag">اختياري</span></h2>
@@ -920,12 +930,20 @@ function renderOut(res){
 }
 function draw(){
   $('draw-err').classList.add('hide');
+  if(CLIENT&&remaining()<=0){
+    $('draw-err').textContent='مفيش نقط متبقية على الكود. كلّم الورشة تجددلك.';
+    $('draw-err').classList.remove('hide');return;
+  }
   try{
     const m=meas();
     const res=E.draft(st.garment,m,st.design);
     res.pieces.forEach(function(p){p.code=CODES[p.key]||p.key.toUpperCase();});
     E.applySA(res.pieces,SAVED_SA[st.garment]||1.0);
     st.out=res;renderOut(res);
+    if(CLIENT){
+      setUsed(CLIENT.code,usedOf(CLIENT.code)+1);paintCredits();
+      $('out-note').textContent='العملية اتخصمت من نقطك — باقي '+remaining()+' من '+(CLIENT.credits||0)+'.';
+    }
   }catch(e){
     $('draw-err').textContent='حصل خطأ في الرسم: '+e.message;
     $('draw-err').classList.remove('hide');
@@ -1022,6 +1040,55 @@ Array.prototype.forEach.call(document.querySelectorAll('#seg-system button'),fun
 $('btn-draw').onclick=draw;
 $('btn-reset').onclick=function(){location.reload();};
 $('ver').textContent='إصدار '+(document.querySelector('meta[name=app-version]')||{}).content;
+/* ---------- client gate ---------- */
+const CREDITS_KEY='batron-credits';
+let CLIENT=null;
+function usedOf(code){try{const m=JSON.parse(localStorage.getItem(CREDITS_KEY)||'{}');return m[code]||0;}catch(e){return 0;}}
+function setUsed(code,n){try{const m=JSON.parse(localStorage.getItem(CREDITS_KEY)||'{}');m[code]=n;localStorage.setItem(CREDITS_KEY,JSON.stringify(m));}catch(e){}}
+function remaining(){return CLIENT?Math.max(0,(CLIENT.credits||0)-usedOf(CLIENT.code)):0;}
+function paintCredits(){
+  const el=$('credits-line');if(!el)return;
+  el.innerHTML=CLIENT?('باقي '+remaining()+' من '+(CLIENT.credits||0)+' نقطة · '+CLIENT.name):'من الصورة لملف قص — PLT · DXF · PDF';
+}
+async function loadClients(){
+  try{
+    const r=await fetch('clients.json?_='+Date.now(),{cache:'no-store'});
+    if(r.ok){const j=await r.json();if(Array.isArray(j.clients))return j.clients;}
+  }catch(e){}
+  try{return JSON.parse(localStorage.getItem('batron-clients')||'[]');}catch(e){return [];}
+}
+async function enterWith(code){
+  const list=await loadClients();
+  const c=list.filter(function(x){return String(x.code).toUpperCase()===code.toUpperCase();})[0];
+  if(!c)return {err:'الكود مش موجود.'};
+  if(c.status==='deleted')return {err:'الكود ده مشطوب.'};
+  if(c.status==='locked')return {err:'الكود ده مقفول.'};
+  if(!(c.credits>0))return {err:'مفيش نقط على الكود ده.'};
+  CLIENT={name:c.name,code:String(c.code),credits:c.credits};
+  try{localStorage.setItem('batron-client',JSON.stringify(CLIENT));}catch(e){}
+  return {ok:true};
+}
+function openApp(){
+  $('gate').classList.add('hide');$('app').classList.remove('hide');paintCredits();
+}
+$('gate-btn').onclick=async function(){
+  const code=($('gate-code').value||'').trim();
+  $('gate-err').classList.add('hide');
+  if(!code){$('gate-err').textContent='اكتب الكود.';$('gate-err').classList.remove('hide');return;}
+  const r=await enterWith(code);
+  if(r.err){$('gate-err').textContent=r.err;$('gate-err').classList.remove('hide');return;}
+  openApp();
+};
+$('gate-code').addEventListener('keydown',function(e){if(e.key==='Enter')$('gate-btn').click();});
+(function boot(){
+  const pre=new URLSearchParams(location.search).get('c');
+  if(pre)$('gate-code').value=pre;
+  try{
+    const c=JSON.parse(localStorage.getItem('batron-client')||'null');
+    if(c&&c.code&&!pre){CLIENT=c;openApp();return;}
+  }catch(e){}
+  if(pre)$('gate-btn').click();
+})();
 renderGarments();renderOpts();renderTable();renderManual();renderReview();
 })();
 </script>
