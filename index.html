@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>باترون — من الصورة لملف قص</title>
 <meta name="theme-color" content="#04182C">
-<meta name="app-version" content="2026-12-23.2">
+<meta name="app-version" content="2026-12-23.3">
 <meta name="description" content="باترون إنتاجي بمقاسات: تيشيرت، هودي، ترينج، بالطو، قميص، بنطال — تصدير PLT و DXF و PDF.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23D8B24A'/%3E%3Cpath d='M8 22V10h6a4 4 0 0 1 0 8H8' stroke='%2304182C' stroke-width='2.4' fill='none'/%3E%3C/svg%3E">
 <style>
@@ -84,6 +84,10 @@ footer{color:var(--dim);font-size:11px;text-align:center;padding:18px 14px 30px;
 .thumb{width:100%;max-height:180px;object-fit:contain;border-radius:12px;background:#04182C;border:1px solid var(--line)}
 .hide{display:none!important}
 html.owner #gate{display:none!important}
+.warn{background:rgba(226,104,95,.12);border:1px solid rgba(226,104,95,.42);color:#FFD9D4;border-radius:12px;padding:10px 11px;font-size:13px;line-height:1.65;margin:8px 0}
+.warn b{color:#FFC9C2}
+.part-head{margin:16px 0 6px;padding:8px 10px;border-radius:10px;background:rgba(216,178,74,.12);border:1px solid rgba(216,178,74,.35);color:#F2D891;font-size:13px;font-weight:700}
+.part-head small{display:block;font-weight:400;color:#93AAC3;font-size:11px;margin-top:2px}
 .tag{font-size:11px;padding:1px 7px;border-radius:6px;background:rgba(147,170,195,.12);color:var(--dim)}
 </style>
 </head>
@@ -119,6 +123,7 @@ html.owner #gate{display:none!important}
         <canvas id="seg-canvas" style="width:100%;border-radius:12px;display:block;touch-action:none;background:#0a2a44"></canvas>
       </div>
       <p class="muted" id="seg-hint" style="margin:6px 0 0">أسهل طريقة: اضغط «امسك القطعة (موديل)» وهو يرسم المسار، وبعدها عدّل أي نقطة بإيدك.</p>
+      <div class="warn" id="seg-warn"><b>الصورة دي موديل لابس؟</b> الموديل اللي في البرنامج بيشيل الخلفية بس — <b>مش بيفصل القطعة عن اللبس اللي لابسه</b>. لو الصورة فيها شخص، الأفضل صورة القطعة مفروشة، أو حدد الجزء اللي عايزه بنفسك بالمسار. القطعة المقصوصة للعرض والمرجع بس — الباترون بيتحدد من النوع والخيارات والمقاسات.</div>
       <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
         <button class="btn" id="seg-auto">امسك القطعة (موديل)</button>
         <button class="btn" id="seg-undo">تراجع</button>
@@ -126,7 +131,7 @@ html.owner #gate{display:none!important}
         <button class="btn gold" id="seg-apply">اقتطع القطعة</button>
       </div>
       <p class="muted" id="seg-prog" style="margin:6px 0 0"></p>
-      <p class="note" id="seg-note">«امسك القطعة (موديل)» بيشتغل جوّا المتصفح بموديل RMBG-1.4 — تحميل مرة واحدة (٤٢ ميجا) وبعدها أوفلاين. بيشيل الخلفية، وممكن يغلط على الحواف أو لو فيه موديل لابس القطعة — راجع المسار وعدّله قبل القص.</p>
+      <p class="note" id="seg-note">«امسك القطعة (موديل)» بيشتغل جوّا المتصفح بموديل RMBG-1.4 — تحميل مرة واحدة (٤٢ ميجا) وبعدها أوفلاين. وظيفته إزالة الخلفية، مش فصل الملابس: لو فيه شخص في الصورة بيرجّع الشخص كله. راجع المسار وعدّله قبل القص.</p>
       <div id="seg-ba" class="hide" style="margin-top:12px">
         <div class="muted" style="margin-bottom:6px">قبل / بعد:</div>
         <div style="display:flex;gap:8px;align-items:flex-start">
@@ -315,12 +320,14 @@ const SIZES={
     {eu:'176',ar:'١٦ سنة',H:176,B:86,W:68,Hip:92,SL:57,L:66}
   ],
   women:[
-    {eu:'34',ar:'٣٨',H:160,B:80,W:62,Hip:86,SL:57,L:60},
-    {eu:'36',ar:'٤٠',H:162,B:84,W:65,Hip:90,SL:58,L:62},
-    {eu:'38',ar:'٤٢',H:164,B:88,W:68,Hip:94,SL:58,L:64},
-    {eu:'40',ar:'٤٤',H:166,B:92,W:72,Hip:98,SL:59,L:66},
-    {eu:'42',ar:'٤٦',H:168,B:96,W:76,Hip:102,SL:59,L:68},
-    {eu:'44',ar:'٤٨',H:170,B:100,W:80,Hip:106,SL:60,L:70}
+    {eu:'34',ar:'٣٨',cat:'XS',H:160,B:80,W:62,Hip:86,SL:57,L:60},
+    {eu:'36',ar:'٤٠',cat:'S',H:162,B:84,W:65,Hip:90,SL:58,L:62},
+    {eu:'38',ar:'٤٢',cat:'M',H:164,B:88,W:68,Hip:94,SL:58,L:64},
+    {eu:'40',ar:'٤٤',cat:'L',H:166,B:92,W:72,Hip:98,SL:59,L:66},
+    {eu:'42',ar:'٤٦',cat:'XL',H:168,B:96,W:76,Hip:102,SL:59,L:68},
+    {eu:'44',ar:'٤٨',cat:'2XL',H:170,B:100,W:80,Hip:106,SL:60,L:70},
+    {eu:'46',ar:'٥٠',cat:'3XL',H:172,B:104,W:84,Hip:110,SL:60,L:72},
+    {eu:'48',ar:'٥٢',cat:'4XL',H:174,B:108,W:88,Hip:114,SL:61,L:74}
   ],
   men:[
     {eu:'44',ar:'٤٨',H:170,B:88,W:76,Hip:92,SL:60,L:68},
@@ -335,7 +342,9 @@ const SIZES={
 const GARMENTS={
   tee:{name:'تيشيرت',ease:6,sleeveEase:1.5,kind:'top'},
   hoodie:{name:'هودي',ease:14,sleeveEase:2.5,kind:'top'},
-  sweat:{name:'ترينج / سويت شيرت',ease:12,sleeveEase:2.5,kind:'top'},
+  sweat:{name:'سويت شيرت',ease:12,sleeveEase:2.5,kind:'top'},
+  jacket:{name:'جاكيت بسحاب',ease:14,sleeveEase:2.5,kind:'top'},
+  tracksuit:{name:'ترينج (جاكيت + بنطال)',ease:14,sleeveEase:2.5,kind:'combo'},
   coat:{name:'بالطو',ease:16,sleeveEase:2.5,kind:'top'},
   shirt:{name:'قميص',ease:10,sleeveEase:2.5,kind:'top'},
   nightdress:{name:'قميص نوم',ease:13,sleeveEase:2,kind:'top'},
@@ -480,7 +489,9 @@ function draftTop(C,key,design){
   if(key==='camisole')C.L=C.H*0.32;
   const d=bodyDims(C,0);
   const flare=key==='coat'?4:(isNight?8:0);
-  const placket=key==='coat'?3.2:key==='shirt'?1.6:0;
+  const zipOn=(design.zip==='on');
+  const placket=key==='coat'?3.2:key==='shirt'?1.6:(zipOn?1.8:0);
+  const bom=[];
   const vNeck=(design.neck==='v');
   const front=bodyPiece(C,'front',flare,placket,vNeck);
   const back=bodyPiece(C,'back',flare,0,false);
@@ -512,7 +523,7 @@ function draftTop(C,key,design){
     pieces.push(hood);
     checks.push(mkCheck('فتحة الكابوشون (قطعتين) = حردة الرقبة',segLen(hood,'neckEdge')*2,neckTotal*2,2.0));
   } else {
-    const isCollar=(key==='coat'||key==='shirt');
+    const isCollar=(design.neck==='collar');
     if(isCollar){
       const len=neckTotal*2+2.0, h=key==='coat'?8:7;
       const collar=bandPiece('collar','ياقة',len,h,'قص ٢ — خيّط منتصف الخلف',true);
@@ -524,13 +535,13 @@ function draftTop(C,key,design){
       checks.push(ratioCheck('باند الرقبة = ٩٠٪ من حردة الرقبة',segLen(band,'length'),neckTotal*2,0.90,1.2));
     }
   }
-  if(design.cuff!=='none'&&sleeveOn&&(key==='hoodie'||key==='sweat'||key==='shirt')){
+  if(design.cuff!=='none'&&sleeveOn&&(key==='hoodie'||key==='sweat'||key==='shirt'||key==='jacket')){
     const w=segLen(sleeve,'cuff');
     const cuff=bandPiece('cuff','باند كم',w*0.90+1.0,6,'قص ٢ — خيّط حلقة',true);
     pieces.push(cuff);
     checks.push(ratioCheck('باند الكم = ٩٠٪ من نهاية الكم',segLen(cuff,'length'),w,0.90,1.2));
   }
-  if(key==='hoodie'||key==='sweat'){
+  if(key==='hoodie'||key==='sweat'||key==='jacket'){
     const hemTotal=segLen(front,'hem')*2;
     const wb=bandPiece('waistband','باند وسط',hemTotal*0.90+1.0,5,'قص ١ — خيّط حلقة',true);
     pieces.push(wb);
@@ -548,9 +559,17 @@ function draftTop(C,key,design){
     const yokeY=C.L-0.20*C.L;
     back.lines.push({type:'internal',name:'yoke',pts:[P(0,yokeY),P(d.HB,yokeY)]});
   }
+  let zipLen=0;
+  if(zipOn){
+    zipLen=Math.round((C.L-2)*10)/10;
+    pieces.push(bandPiece('zipband','باند سحاب',zipLen,4,'قص ٢ — باند السحاب (يمين وشمال)',false));
+    checks.push(mkCheck('طول السحاب = طول الأمام − ٢ سم',zipLen,C.L-2,0.2));
+    bom.push('سحاب أمامي: '+zipLen+' سم');
+    bom.push('باند سحاب (تثبيت): '+Math.round(zipLen*2)/100+' م × ٤ سم');
+  }
   const cmp={waist:(C.B+C.ease),length:C.L,hem:segLen(front,'hem')*2,
              labels:{waist:'محيط الصدر',length:'طول القطعة',hem:'عرض الذيل (محيط)'}};
-  return {pieces:pieces,checks:checks,cmp:cmp,dims:{neckF:neckF,neckB:neckB,armDepth:d.armDepth,HB:d.HB}};
+  return {pieces:pieces,checks:checks,bom:bom,cmp:cmp,zipLen:zipLen,dims:{neckF:neckF,neckB:neckB,armDepth:d.armDepth,HB:d.HB}};
 }
 /* ---------- cargo pocket + flap ---------- */
 function cargoPocket(w,h){
@@ -643,6 +662,19 @@ function draftPants(C,design){
 }
 function draft(key,m,design){
   const C={H:m.H,B:m.B,W:m.W,Hip:m.Hip,SL:m.SL,L:m.L};
+  if(GARMENTS[key].kind==='combo'){
+    design=design||{};
+    const top=draftTop({H:m.H,B:m.B,W:m.W,Hip:m.Hip,SL:m.SL,L:m.L},'jacket',design);
+    const bot=draftPants({H:m.H,B:m.B,W:m.W,Hip:m.Hip,SL:m.SL,L:m.L},
+      {pockets:design.pocketsP||'cargo',stripes:(design.stripes!=='off'),legFactor:0.60});
+    top.pieces.forEach(function(p){p.part='JKT';p.name='جاكيت · '+p.name;});
+    bot.pieces.forEach(function(p){p.part='PNT';p.name='بنطال · '+p.name;});
+    const bom=[].concat(top.bom||[],bot.bom||[]);
+    const checks=top.checks.concat(bot.checks);
+    return {pieces:top.pieces.concat(bot.pieces),checks:checks,bom:bom,
+            parts:[{name:'الجاكيت',key:'JKT',pieces:top.pieces},{name:'البنطال',key:'PNT',pieces:bot.pieces}],
+            cmp:top.cmp,zipLen:top.zipLen||0,dims:{}};
+  }
   if(GARMENTS[key].kind==='bottom')return draftPants(C,design);
   return draftTop(C,key,design);
 }
@@ -975,8 +1007,17 @@ const OPTS={
   tee:[{k:'sleeve',label:'الكم',v:[['short','قصير'],['long','طويل'],['none','بدون']]},
        {k:'fit',label:'القصة',v:[['slim','ضيقة'],['regular','عادية'],['oversize','واسعة']]}],
   hoodie:[{k:'fit',label:'القصة',v:[['regular','عادية'],['oversize','واسعة']]},
-          {k:'pockets',label:'الجيوب',v:[['kangaroo','كنغر'],['none','بدون']]}],
-  sweat:[{k:'fit',label:'القصة',v:[['slim','ضيقة'],['regular','عادية'],['oversize','واسعة']]}],
+          {k:'pockets',label:'الجيوب',v:[['kangaroo','كنغر'],['none','بدون']]},
+          {k:'zip',label:'السحاب',v:[['off','بدون'],['on','سحاب أمامي']]}],
+  sweat:[{k:'fit',label:'القصة',v:[['slim','ضيقة'],['regular','عادية'],['oversize','واسعة']]},
+         {k:'zip',label:'السحاب',v:[['off','بدون'],['on','سحاب أمامي']]}],
+  jacket:[{k:'fit',label:'القصة',v:[['regular','عادية'],['oversize','واسعة']]},
+          {k:'zip',label:'السحاب',v:[['on','سحاب أمامي'],['off','بدون']]},
+          {k:'pockets',label:'الجيوب',v:[['none','بدون'],['patch','جيب']]}],
+  tracksuit:[{k:'fit',label:'القصة',v:[['regular','عادية'],['oversize','واسعة']]},
+             {k:'zip',label:'سحاب الجاكيت',v:[['on','سحاب أمامي'],['off','بدون']]},
+             {k:'pocketsP',label:'جيوب البنطال',v:[['cargo','كارجو بفلاب'],['patch','خلفي'],['none','بدون']]},
+             {k:'stripes',label:'شرايط الساق',v:[['on','شريطين (علامة)'],['off','بدون']]}],
   coat:[{k:'fit',label:'القصة',v:[['regular','عادية'],['oversize','واسعة']]},
         {k:'pockets',label:'الجيوب',v:[['patch','مربعة'],['none','بدون']]}],
   shirt:[{k:'sleeve',label:'الكم',v:[['long','طويل'],['short','قصير']]},
@@ -992,14 +1033,16 @@ const OPTS={
 const DEFAULTS={
   tee:{sleeve:'long',fit:'regular',neck:'crew',pockets:'none',cuff:'none'},
   hoodie:{sleeve:'long',fit:'regular',neck:'hood',pockets:'kangaroo',cuff:'rib'},
-  sweat:{sleeve:'long',fit:'regular',neck:'crew',pockets:'none',cuff:'rib'},
+  sweat:{sleeve:'long',fit:'regular',neck:'crew',pockets:'none',cuff:'rib',zip:'off'},
+  jacket:{sleeve:'long',fit:'regular',neck:'collar',pockets:'none',cuff:'rib',zip:'on'},
+  tracksuit:{sleeve:'long',fit:'regular',neck:'collar',pockets:'none',cuff:'rib',zip:'on',pocketsP:'cargo',stripes:'on'},
   coat:{sleeve:'long',fit:'regular',neck:'collar',pockets:'patch',cuff:'none'},
   shirt:{sleeve:'long',fit:'regular',neck:'collar',pockets:'patch',cuff:'rib'},
   pants:{sleeve:'none',fit:'regular',neck:'none',pockets:'cargo',cuff:'none',stripes:'on'},
   nightdress:{sleeve:'short',fit:'regular',neck:'crew',pockets:'none',cuff:'none',length:'knee',slit:'off'},
   camisole:{sleeve:'none',fit:'regular',neck:'v',pockets:'none',cuff:'none',length:'short',slit:'off'}
 };
-const SAVED_SA={tee:1.0,hoodie:1.0,sweat:1.0,coat:1.5,shirt:1.5,pants:1.2,nightdress:1.0,camisole:1.0};
+const SAVED_SA={tee:1.0,hoodie:1.0,sweat:1.0,jacket:1.0,tracksuit:1.0,coat:1.5,shirt:1.5,pants:1.2,nightdress:1.0,camisole:1.0};
 const st={garment:'tee',design:Object.assign({},DEFAULTS.tee),notes:'',mode:'table',group:'kids',system:'eu',row:3,
           manual:{H:128,B:63,W:56,Hip:68,SL:42,L:50},photo:null,crop:null,read:null,out:null,key:''};
 
@@ -1041,9 +1084,10 @@ function renderOpts(){
 }
 function renderTable(){
   const t=$('size-table');const rows=E.SIZES[st.group];
-  let h='<thead><tr><th>'+(st.system==='eu'?'EU':'عربي')+'</th><th>طول</th><th>صدر</th><th>وسط</th><th>أرداف</th><th>كم</th><th>قطعة</th></tr></thead><tbody>';
+  const hasCat=rows.some(function(r){return !!r.cat;});
+  let h='<thead><tr><th>'+(st.system==='eu'?'EU':'عربي')+'</th>'+(hasCat?'<th>كتالوج</th>':'')+'<th>طول</th><th>صدر</th><th>وسط</th><th>أرداف</th><th>كم</th><th>قطعة</th></tr></thead><tbody>';
   rows.forEach(function(r,i){
-    h+='<tr data-i="'+i+'" aria-selected="'+(i===st.row)+'"><td><b>'+(st.system==='eu'?r.eu:r.ar)+'</b></td><td>'+r.H+'</td><td>'+r.B+'</td><td>'+r.W+'</td><td>'+r.Hip+'</td><td>'+r.SL+'</td><td>'+r.L+'</td></tr>';
+    h+='<tr data-i="'+i+'" aria-selected="'+(i===st.row)+'"><td><b>'+(st.system==='eu'?r.eu:r.ar)+'</b></td>'+(hasCat?'<td>'+(r.cat||'—')+'</td>':'')+'<td>'+r.H+'</td><td>'+r.B+'</td><td>'+r.W+'</td><td>'+r.Hip+'</td><td>'+r.SL+'</td><td>'+r.L+'</td></tr>';
   });
   t.innerHTML=h+'</tbody>';
   Array.prototype.forEach.call(t.querySelectorAll('tbody tr'),function(tr){
@@ -1057,7 +1101,7 @@ function renderManual(){
     el.oninput=function(){st.manual[k]=el.value;renderReview();};
   });
 }
-const LBL={tee:'تيشيرت',hoodie:'هودي',sweat:'ترينج / سويت شيرت',coat:'بالطو',shirt:'قميص',pants:'بنطال',nightdress:'قميص نوم',camisole:'كميزول'};
+const LBL={tee:'تيشيرت',hoodie:'هودي',sweat:'سويت شيرت',jacket:'جاكيت بسحاب',tracksuit:'ترينج (جاكيت + بنطال)',coat:'بالطو',shirt:'قميص',pants:'بنطال',nightdress:'قميص نوم',camisole:'كميزول'};
 const FIT={slim:'ضيقة',regular:'عادية',oversize:'واسعة'};
 const SLV={short:'قصير',long:'طويل',none:'بدون'};
 const NCK={crew:'رقبة دائرية بباند',hood:'كابوشون',collar:'ياقة',none:'—'};
@@ -1067,11 +1111,13 @@ function renderReview(){
   const src=st.read?('من الصورة ('+Math.round((st.read.confidence||0)*100)+'%)'):'اختيارك';
   const rows=[
     ['نوع القطعة',LBL[st.garment],st.read&&st.read.type===st.garment?'من الصورة':'اختيارك'],
+    ['عدد الباترونات',st.garment==='tracksuit'?'٢ — جاكيت لوحده وبنطال لوحده':'١',''],
     ['القصة',FIT[st.design.fit]||'عادية',''],
     ['الكم',SLV[st.design.sleeve]||'—',''],
     ['الرقبة / الياقة',NCK[st.design.neck]||'—',''],
-    ['الجيوب',PKT[st.design.pockets]||'—',''],
-    ['المقاس',m.label,st.mode==='table'?'من الجدول':'يدوي'],
+    ['الجيوب',st.garment==='tracksuit'?('جاكيت: بدون · بنطال: '+(PKT[st.design.pocketsP]||'—')):(PKT[st.design.pockets]||'—'),''],
+    ['السحاب',st.design.zip==='on'?('سحاب أمامي — '+Math.round((m.L-2)*10)/10+' سم'):'بدون',''],
+    ['المقاس',m.label+(m.cat?' · '+m.cat:''),st.mode==='table'?'من الجدول':'يدوي'],
     ['طول / صدر / وسط / أرداف',m.H+' / '+m.B+' / '+m.W+' / '+m.Hip+' سم',''],
     ['طول الكم / طول القطعة',m.SL+' / '+m.L+' سم',''],
     ['بدل الخياطة',SAVED_SA[st.garment]+' سم (الذيل +١.٢)','']
@@ -1114,11 +1160,25 @@ function cutDims(p){
 }
 function renderOut(res){
   const box=$('pieces');box.innerHTML='';
-  res.pieces.forEach(function(p){
-    const d=document.createElement('div');d.className='piece';
-    d.innerHTML='<h3><span>'+p.name+'</span><span class="tag">'+p.note+'</span></h3>'+pieceSVG(p)+
-      '<div class="muted" style="margin-top:4px">قص: '+cutDims(p)+' · خياطة: '+Math.round(p.box.w)+' × '+Math.round(p.box.h)+' سم · بدل '+p.saUsed+' سم</div>';
-    box.appendChild(d);
+  const groups=res.parts?res.parts.map(function(pt){return {title:pt.name+' — باترون منفصل',sub:'القطع دي لوحدها — تقدر تنزّل الجزء ده في ملف PLT مستقل.',pieces:pt.pieces,part:pt};}):[{title:'',sub:'',pieces:res.pieces}];
+  groups.forEach(function(g){
+    if(g.title){
+      const hd=document.createElement('div');hd.className='part-head';hd.innerHTML=g.title+'<small>'+g.sub+'</small>';
+      const bt=document.createElement('button');bt.className='btn sm';bt.type='button';bt.style.marginTop='6px';
+      bt.textContent='نزّل '+g.part.name+' PLT لوحده';
+      bt.onclick=function(){
+        if(!st.out)return;
+        save(base()+'-'+g.part.key+'.plt',E.toPLT(g.part.pieces,{label:base()+' '+g.part.key,notes:st.out.notes}),'application/octet-stream');
+      };
+      hd.appendChild(bt);
+      box.appendChild(hd);
+    }
+    g.pieces.forEach(function(p){
+      const d=document.createElement('div');d.className='piece';
+      d.innerHTML='<h3><span>'+p.name+'</span><span class="tag">'+p.note+'</span></h3>'+pieceSVG(p)+
+        '<div class="muted" style="margin-top:4px">قص: '+cutDims(p)+' · خياطة: '+Math.round(p.box.w)+' × '+Math.round(p.box.h)+' سم · بدل '+p.saUsed+' سم</div>';
+      box.appendChild(d);
+    });
   });
   const c=$('checks');c.innerHTML='';
   res.checks.forEach(function(k){
@@ -1178,7 +1238,7 @@ function draw(){
   try{
     const m=meas();
     const res=E.draft(st.garment,m,st.design);
-    res.pieces.forEach(function(p){p.code=CODES[p.key]||p.key.toUpperCase();});
+    res.pieces.forEach(function(p){p.code=(p.part?p.part+'-':'')+(CODES[p.key]||p.key.toUpperCase());});
     E.applySA(res.pieces,SAVED_SA[st.garment]||1.0);
     res.pieces.forEach(function(p){p.label=pieceLabel(p);});
     res.notes=cleanNotes(st.notes);
