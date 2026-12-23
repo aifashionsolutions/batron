@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>باترون — لوحة الإنتاج</title>
+<meta name="theme-color" content="#04182C">
+<meta name="app-version" content="2026-12-23.1">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23D8B24A'/%3E%3Cpath d='M8 22V10h6a4 4 0 0 1 0 8H8' stroke='%2304182C' stroke-width='2.4' fill='none'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#04182C;--card:#0A2742;--card2:#0C2E4D;--line:#153A5E;--gold:#D8B24A;--gold2:#F2D891;--txt:#E9F0F8;--dim:#93AAC3;--ok:#4FC08D;--bad:#E2685F}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{background:radial-gradient(900px 500px at 50% -12%,#0C3254 0%,#04182C 62%) fixed,#04182C;color:var(--txt);
+ font-family:"Segoe UI","Noto Naskh Arabic",system-ui,-apple-system,"Roboto",sans-serif;font-size:16px;line-height:1.6;min-height:100vh;padding-bottom:30px}
+h1,h2,h3{margin:0;font-weight:700}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input{font:inherit}
+.wrap{max-width:640px;margin:0 auto;padding:0 14px}
+header.top{position:sticky;top:0;z-index:20;background:rgba(4,24,44,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 0 10px}
+header.top .wrap{display:flex;align-items:center;gap:10px}
+.brand{display:flex;align-items:center;gap:9px;flex:1;min-width:0}
+.brand .mark{width:34px;height:34px;border-radius:10px;flex:0 0 auto;display:grid;place-items:center;font-size:17px;color:#04182C;background:linear-gradient(160deg,var(--gold2),var(--gold));font-weight:800}
+.brand h1{font-size:16px}
+.brand small{display:block;font-size:11px;color:var(--dim);font-weight:400}
+.card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0}
+.card h2{font-size:15px;color:var(--gold2);margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.muted{color:var(--dim);font-size:13px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 14px;border-radius:12px;background:var(--card);border:1px solid var(--line);color:var(--txt);font-size:14px;font-weight:600}
+.btn.gold{background:linear-gradient(160deg,var(--gold2),var(--gold));color:#0A1F33;border-color:transparent}
+.btn.wide{width:100%}
+.btn.sm{min-height:34px;padding:0 10px;font-size:12px;border-radius:9px}
+.field{display:block;margin:8px 0}
+.field span{display:block;font-size:12px;color:var(--dim);margin-bottom:4px}
+.field input{width:100%;min-height:44px;border-radius:11px;background:#061F35;border:1px solid var(--line);color:var(--txt);padding:0 10px;font-size:15px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.client{background:#061F35;border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0}
+.client .top{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.client .code{font-family:ui-monospace,Menlo,monospace;font-size:14px;color:var(--gold2);letter-spacing:.5px}
+.client .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.badge{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--dim)}
+.badge.ok{color:var(--ok);border-color:rgba(79,192,141,.4);background:rgba(79,192,141,.08)}
+.badge.bad{color:var(--bad);border-color:rgba(226,104,95,.4);background:rgba(226,104,95,.08)}
+.err{color:var(--bad);font-size:13px}
+.ok{color:var(--ok);font-size:13px}
+.hide{display:none!important}
+.note{font-size:12px;color:var(--dim);margin-top:8px;line-height:1.7}
+footer{color:var(--dim);font-size:11px;text-align:center;padding:20px 14px;line-height:1.8}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="brand"><div class="mark">P</div><div><h1>باترون — لوحة الإنتاج</h1><small>عملاء · أكواد · نقط</small></div></div>
+  <button class="btn sm" id="btn-out">خروج</button>
+</div></header>
+
+<section class="wrap" id="pin-box">
+  <div class="card">
+    <h2>دخول اللوحة</h2>
+    <p class="muted" id="pin-hint">اكتب رقم سري للوحة (٤ أرقام على الأقل). هيتحفظ على الجهاز ده بس.</p>
+    <label class="field"><span>الرقم السري</span><input id="pin" type="password" inputmode="numeric" autocomplete="off"></label>
+    <button class="btn gold wide" id="pin-btn">دخول</button>
+    <p class="err hide" id="pin-err"></p>
+    <p class="note">اللوحة دي متعلمة noindex ومش مربوطة من صفحة العميل، بس الحماية الحقيقية محتاجة سيرفر. متوزعش اللينك.</p>
+  </div>
+</section>
+
+<main class="wrap hide" id="app">
+  <div class="card">
+    <h2>عميل جديد</h2>
+    <div class="grid2">
+      <label class="field"><span>اسم العميل / المصنع</span><input id="c-name" placeholder="مثال: مصنع النور"></label>
+      <label class="field"><span>عدد النقط</span><input id="c-credits" type="number" min="1" value="5" inputmode="numeric"></label>
+    </div>
+    <button class="btn gold wide" id="c-add">أضف العميل واعمله كود</button>
+    <p class="err hide" id="c-err"></p>
+    <p class="ok hide" id="c-ok"></p>
+  </div>
+
+  <div class="card">
+    <h2>العملاء <span class="badge" id="count">0</span></h2>
+    <div id="list"></div>
+    <p class="muted hide" id="empty">مفيش عملاء لسه.</p>
+  </div>
+
+  <div class="card">
+    <h2>النشر</h2>
+    <p class="muted" style="margin:0 0 8px">الأكواد والنقط بتتحسب على جسر afs-orders. لحد ما أكشنات الجسر تجهز، الشغل بيتحفظ على الجهاز ده وبعدها بيتنقل للجسر بزرار واحد.</p>
+    <div class="grid2">
+      <button class="btn" id="btn-download">نزّل clients.json</button>
+      <button class="btn gold" id="btn-publish">انقل للجسر</button><button class="btn" id="btn-sync" style="grid-column:1/-1">زامن من الجسر</button>
+    </div>
+    <p class="note" id="pub-note"></p>
+    <details style="margin-top:10px">
+      <summary class="muted" style="cursor:pointer">إعداد النشر (مرة واحدة)</summary>
+      <p class="note">مفتاح الأدمن اللي بيتولد على الجسر. بيتحفظ على الجهاز ده بس — ممنوع يتحط في الشات ولا في الريبو.</p>
+      <label class="field"><span>مفتاح الأدمن</span><input id="gh-repo" type="password" autocomplete="off" placeholder="admin key"></label>
+      <label class="field"><span>لينك الجسر (اختياري)</span><input id="gh-token" placeholder="https://script.google.com/.../exec"></label>
+      <button class="btn wide" id="gh-save">احفظ</button>
+    </details>
+    <p class="note" id="link-note"></p>
+  </div>
+  <footer>باترون — لوحة الإنتاج · <span id="ver"></span></footer>
+</main>
+
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const LS={pin:'batron-admin-pin',token:'batron-gh-token',repo:'batron-gh-repo',clients:'batron-clients'};
+const CLIENT_URL='https://aifashionsolutions.github.io/batron/';
+let clients=[];
+let sha=null;
+
+async function hash(s){
+  const b=new TextEncoder().encode(s);
+  const h=await crypto.subtle.digest('SHA-256',b);
+  return Array.from(new Uint8Array(h)).map(x=>x.toString(16).padStart(2,'0')).join('');
+}
+function getPinHash(){try{return localStorage.getItem(LS.pin);}catch(e){return null;}}
+function setPin(h){try{localStorage.setItem(LS.pin,h);}catch(e){}}
+function token(){try{return localStorage.getItem(LS.token)||'';}catch(e){return '';}}
+function repo(){try{return localStorage.getItem(LS.repo)||'aifashionsolutions/batron';}catch(e){return 'aifashionsolutions/batron';}}
+
+function saveLocal(){
+  try{localStorage.setItem(LS.clients,JSON.stringify(clients));}catch(e){}
+}
+function loadLocal(){
+  try{clients=JSON.parse(localStorage.getItem(LS.clients)||'[]');}catch(e){clients=[];}
+}
+function newCode(){
+  let c;
+  do{c='LOCAL-'+Math.floor(1000+Math.random()*9000);}while(clients.some(x=>x.code===c));
+  return c;
+}
+function render(){
+  const box=$('list');box.innerHTML='';
+  $('count').textContent=clients.length;
+  $('empty').classList.toggle('hide',clients.length>0);
+  clients.forEach((c,i)=>{
+    const d=document.createElement('div');d.className='client';
+    const st=c.status==='locked'?'<span class="badge bad">مقفول</span>':(c.status==='deleted'?'<span class="badge bad">مشطوب</span>':'<span class="badge ok">شغال</span>');
+    d.innerHTML='<div class="top"><div><b>'+(c.name||'—')+'</b> '+st+'</div><div class="code">'+c.code+'</div></div>'
+      +'<div class="muted" style="margin-top:4px">نقط: '+(c.credits||0)+'</div>'
+      +'<div class="acts">'
+      +'<button class="btn sm" data-a="link">لينك العميل</button>'
+      +'<button class="btn sm" data-a="plus">+٥ نقط</button>'
+      +'<button class="btn sm" data-a="lock">'+(c.status==='locked'?'فتح':'قفل')+'</button>'
+      +'<button class="btn sm" data-a="del">'+(c.status==='deleted'?'إرجاع':'شطب')+'</button>'
+      +'</div>';
+    d.querySelectorAll('button[data-a]').forEach(b=>{
+      b.onclick=()=>{
+        const a=b.getAttribute('data-a');
+        if(a==='plus')c.credits=(c.credits||0)+5;
+        if(a==='lock')c.status=c.status==='locked'?'active':'locked';
+        if(a==='del')c.status=c.status==='deleted'?'active':'deleted';
+        if(a==='link'){
+          const url=CLIENT_URL+'?c='+encodeURIComponent(c.code);
+          navigator.clipboard&&navigator.clipboard.writeText(url);
+          $('link-note').textContent='اتنسخ: '+url;
+          return;
+        }
+        saveLocal();render();
+      };
+    });
+    box.appendChild(d);
+  });
+}
+/* pin */
+$('pin-btn').onclick=async function(){
+  const v=$('pin').value.trim();
+  $('pin-err').classList.add('hide');
+  if(v.length<4){$('pin-err').textContent='٤ أرقام على الأقل.';$('pin-err').classList.remove('hide');return;}
+  const h=await hash(v);
+  const saved=getPinHash();
+  if(!saved){setPin(h);open();return;}
+  if(h!==saved){$('pin-err').textContent='الرقم غلط.';$('pin-err').classList.remove('hide');return;}
+  open();
+};
+function open(){
+  $('pin-box').classList.add('hide');$('app').classList.remove('hide');
+  loadLocal();render();
+  try{$('gh-repo').value=adminKey();$('gh-token').value=(localStorage.getItem('batron-bridge')||'');}catch(e){}
+  $('ver').textContent='إصدار '+(document.querySelector('meta[name=app-version]')||{}).content;
+}
+$('btn-out').onclick=function(){try{sessionStorage.removeItem('batron-admin');}catch(e){};location.reload();};
+/* clients */
+$('c-add').onclick=function(){
+  const name=$('c-name').value.trim();
+  const credits=parseInt($('c-credits').value,10);
+  $('c-err').classList.add('hide');$('c-ok').classList.add('hide');
+  if(!name){$('c-err').textContent='اكتب اسم العميل.';$('c-err').classList.remove('hide');return;}
+  if(!(credits>0)){$('c-err').textContent='عدد النقط لازم يكون أكبر من صفر.';$('c-err').classList.remove('hide');return;}
+  const c={name:name,code:newCode(),credits:credits,status:'active',created:new Date().toISOString().slice(0,10)};
+  clients.push(c);saveLocal();render();
+  $('c-name').value='';$('c-ok').textContent='اتضاف: '+c.name+' — الكود '+c.code+'. انشر عشان يفتح.';$('c-ok').classList.remove('hide');
+};
+/* publish / bridge */
+const BRIDGE_DEFAULT='https://script.google.com/macros/s/AKfycbylo-eiIiCl825eyEeH8pUEx6WTSwHr3AvDzmMAFZXNET_qM98T-pzJ-i7kiAnLjTz_/exec';
+function bridge(){try{return localStorage.getItem('batron-bridge')||BRIDGE_DEFAULT;}catch(e){return BRIDGE_DEFAULT;}}
+function adminKey(){try{return localStorage.getItem('batron-admin-key')||'';}catch(e){return '';}}
+async function bget(qs){
+  const r=await fetch(bridge()+'?'+qs+'&_t='+Date.now(),{cache:'no-store'});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  return r.json();
+}
+function payload(){return JSON.stringify({updated:new Date().toISOString(),clients:clients},null,2);}
+$('btn-download').onclick=function(){
+  const blob=new Blob([payload()],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='clients.json';
+  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1200);
+};
+$('gh-save').onclick=function(){
+  try{
+    localStorage.setItem('batron-bridge',$('gh-token').value.trim()||BRIDGE_DEFAULT);
+    localStorage.setItem('batron-admin-key',$('gh-repo').value.trim());
+  }catch(e){}
+  $('pub-note').textContent='اتحفظ إعداد الجسر.';
+};
+$('btn-publish').onclick=async function(){
+  const k=adminKey();
+  $('pub-note').textContent='';
+  if(!k){$('pub-note').innerHTML='<span class="err">محتاج مفتاح الأدمن من الجسر الأول (من إعداد الجسر تحت).</span>';return;}
+  $('btn-publish').disabled=true;$('pub-note').textContent='بنشر على الجسر…';
+  let ok=0,fail=0;
+  try{
+    for(const c of clients){
+      try{
+        if(String(c.code).indexOf('LOCAL-')===0){
+          const j=await bget('action=addclient&admin='+encodeURIComponent(k)+'&name='+encodeURIComponent(c.name)+'&credits='+encodeURIComponent(c.credits));
+          if(j&&j.ok&&j.client&&j.client.code){c.code=j.client.code;ok++;}
+          else fail++;
+        }else if(c.status&&c.status!=='active'){
+          const j=await bget('action=lock&admin='+encodeURIComponent(k)+'&code='+encodeURIComponent(c.code)+'&state='+encodeURIComponent(c.status));
+          if(j&&j.ok)ok++;else fail++;
+        }
+      }catch(e){fail++;}
+    }
+    saveLocal();render();
+    $('pub-note').innerHTML=(fail?('<span class="err">'+fail+' فشلوا. </span>'):'<span class="ok">')+ok+' اتنقلوا للجسر.'+(fail?'</span>':'');
+  }finally{$('btn-publish').disabled=false;}
+};
+const bs=$('btn-sync');
+if(bs)bs.onclick=async function(){
+  const k=adminKey();
+  if(!k){$('pub-note').innerHTML='<span class="err">محتاج مفتاح الأدمن.</span>';return;}
+  try{
+    const j=await bget('action=listclients&admin='+encodeURIComponent(k));
+    if(j&&j.ok&&Array.isArray(j.clients)){clients=j.clients;saveLocal();render();$('pub-note').innerHTML='<span class="ok">اتزامن '+clients.length+' عميل من الجسر.</span>';}
+    else throw new Error((j&&j.reason)||'رد غير متوقع');
+  }catch(e){$('pub-note').innerHTML='<span class="err">فشل التزامن: '+e.message+'</span>';}
+};
+if(getPinHash()){$('pin-hint').textContent='اكتب الرقم السري.';}
+})();
+</script>
+</body>
+</html>
