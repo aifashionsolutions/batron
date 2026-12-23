@@ -1,0 +1,5 @@
+{
+  "updated": "2026-12-23",
+  "note": "source of truth is the bridge (bridge.json -> Apps Script). No local client codes here on purpose.",
+  "clients": []
+}
