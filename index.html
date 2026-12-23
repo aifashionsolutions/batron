@@ -499,15 +499,30 @@ function draftTop(C,key,design){
   }
   return {pieces:pieces,checks:checks,dims:{neckF:neckF,neckB:neckB,armDepth:d.armDepth,HB:d.HB}};
 }
+/* ---------- cargo pocket + flap ---------- */
+function cargoPocket(w,h){
+  const p=mkPiece('cargo','جيب كارجو',{qty:2,note:'قص ٢ — خيّط على الفخذ'});
+  seg(p,'edge',[P(0,0),P(w,0),P(w,h*0.72),P(w-1.2,h),P(1.2,h),P(0,h*0.72)]);
+  p.lines.push({type:'fold',name:'fold',pts:[P(0,h*0.88),P(w,h*0.88)]});
+  p.lines.push({type:'grain',name:'grain',pts:[P(w/2,2),P(w/2,h*0.6)]});
+  return normalize(p);
+}
+function cargoFlap(w,h){
+  const p=mkPiece('flap','فلاب الجيب',{qty:2,note:'قص ٢'});
+  seg(p,'edge',[P(0,0),P(w,0),P(w,h*0.6),P(w*0.5,h),P(0,h*0.6)]);
+  p.lines.push({type:'grain',name:'grain',pts:[P(w/2,2),P(w/2,h*0.5)]});
+  return normalize(p);
+}
 /* ---------- draft: pants ---------- */
 function draftPants(C,design){
   design=design||{};
   C.ease=6;
-  const Hip=C.Hip+C.ease, panel=Hip/4, legLen=C.H*0.60;
+  const Hip=C.Hip+C.ease, panel=Hip/4, legLen=design.legLen||(C.H*(design.legFactor||0.60));
   const riseAvg=Hip/4+3;
   const riseF=riseAvg, riseB=riseAvg;
   const crotchF=Hip/16, crotchB=Hip/8;
-  const waistHalf=C.W/2+2;
+  const waistEase=2;
+  const waistHalf=(C.W+waistEase)/4;
   const hemOut=panel*0.98;
   const hipY=legLen-riseAvg;
   const front=mkPiece('front','أمام',{qty:2,note:'قص ٢ (يمين ويسار)'});
@@ -535,16 +550,39 @@ function draftPants(C,design){
   seg(back,'crotch',[P(crotchB,crotchBY)].concat(bez(P(crotchB,crotchBY),P(crotchB*0.6,crotchBY+1.4),P(1.0,crotchBY+3.4),P(0,legLen))));
   back.lines.push({type:'grain',name:'grain',pts:[P(panel*0.55,6),P(panel*0.55,hipY-4)]});
   normalize(back);
-  const band=bandPiece('waistband','باند وسط',segLen(front,'waist')*2*0.99,4,'قص ١ — خيّط حلقة',true);
+  const band=bandPiece('waistband','حزام مطاطي',segLen(front,'waist')*2*0.99,4,'قص ١ — خيّط حلقة (مطاط ٣ سم)',true);
   const pieces=[front,back,band];
+  if(design.stripes!==false){
+    [front,back].forEach(function(p){
+      const y1=legLen*0.46;
+      const a0=P(hemOut*0.60,0),a1=P(hemOut*0.30,y1);
+      p.lines.push({type:'placement',name:'stripe1',pts:[a0,a1]});
+      p.lines.push({type:'placement',name:'stripe2',pts:[P(a0.x+1.6,0),P(a1.x+1.6,y1)]});
+    });
+  }
+  if(design.pockets==='cargo'){
+    const pw=panel*0.72,ph=legLen*0.20;
+    pieces.push(cargoPocket(pw,ph));
+    pieces.push(cargoFlap(pw*1.06,ph*0.30));
+    const cy=legLen*0.56,cx=panel*0.62;
+    front.lines.push({type:'placement',name:'pocketPlace',pts:[P(cx,cy),P(cx+pw,cy),P(cx+pw,cy+ph),P(cx,cy+ph),P(cx,cy)]});
+    back.lines.push({type:'placement',name:'pocketPlace',pts:[P(cx,cy),P(cx+pw,cy),P(cx+pw,cy+ph),P(cx,cy+ph),P(cx,cy)]});
+  }
+  const bom=[
+    'قماش أساسي: '+(Math.round(legLen*panel*4/150/0.62)/100).toFixed(2)+' م تقريبًا (عرض ١٥٠)',
+    'مطاط وسط ٣ سم: '+Math.round(C.W*0.92)+' سم',
+    'حبل ربط (drawcord): ١٢٠ سم',
+    'خيط + شريط لاصق للدرزات'
+  ];
   const checks=[
+    mkCheck('محيط الوسط (٤ قطع) = الوسط + الراحة',(segLen(front,'waist')+segLen(back,'waist'))*2,C.W+waistEase,1.0),
     mkCheck('درزة الجنب: أمام = خلف',segLen(front,'side'),segLen(back,'side'),0.4),
     mkCheck('الدرزة الداخلية: أمام = خلف',segLen(front,'inseam'),segLen(back,'inseam'),0.4),
     ratioCheck('باند الوسط = ٩٩٪ من حرف الوسط',segLen(band,'length'),segLen(front,'waist')*2,0.99,1.2),
     mkCheck('حرف الوسط: أمام = خلف',segLen(front,'waist'),segLen(back,'waist'),0.2)
   ];
   if(design.pockets==='patch'){pieces.push(patchPocket(13,15));}
-  return {pieces:pieces,checks:checks,dims:{panel:panel,legLen:legLen,rise:riseAvg}};
+  return {pieces:pieces,checks:checks,bom:bom,dims:{panel:panel,legLen:legLen,rise:riseAvg}};
 }
 function draft(key,m,design){
   const C={H:m.H,B:m.B,W:m.W,Hip:m.Hip,SL:m.SL,L:m.L};
@@ -792,7 +830,8 @@ const OPTS={
         {k:'pockets',label:'الجيوب',v:[['patch','مربعة'],['none','بدون']]}],
   shirt:[{k:'sleeve',label:'الكم',v:[['long','طويل'],['short','قصير']]},
          {k:'pockets',label:'الجيوب',v:[['patch','جيب صدر'],['none','بدون']]}],
-  pants:[{k:'pockets',label:'الجيوب',v:[['patch','خلفي'],['none','بدون']]}]
+  pants:[{k:'pockets',label:'الجيوب',v:[['cargo','كارجو بفلاب'],['patch','خلفي'],['none','بدون']]},
+         {k:'stripes',label:'شرايط الساق',v:[['on','شريطين (علامة)'],['off','بدون']]}]
 };
 const DEFAULTS={
   tee:{sleeve:'long',fit:'regular',neck:'crew',pockets:'none',cuff:'none'},
@@ -800,7 +839,7 @@ const DEFAULTS={
   sweat:{sleeve:'long',fit:'regular',neck:'crew',pockets:'none',cuff:'rib'},
   coat:{sleeve:'long',fit:'regular',neck:'collar',pockets:'patch',cuff:'none'},
   shirt:{sleeve:'long',fit:'regular',neck:'collar',pockets:'patch',cuff:'rib'},
-  pants:{sleeve:'none',fit:'regular',neck:'none',pockets:'none',cuff:'none'}
+  pants:{sleeve:'none',fit:'regular',neck:'none',pockets:'cargo',cuff:'none',stripes:'on'}
 };
 const SAVED_SA={tee:1.0,hoodie:1.0,sweat:1.0,coat:1.5,shirt:1.5,pants:1.2};
 const st={garment:'tee',design:Object.assign({},DEFAULTS.tee),mode:'table',group:'kids',system:'eu',row:3,
@@ -862,7 +901,7 @@ const LBL={tee:'تيشيرت',hoodie:'هودي',sweat:'ترينج / سويت ش�
 const FIT={slim:'ضيقة',regular:'عادية',oversize:'واسعة'};
 const SLV={short:'قصير',long:'طويل',none:'بدون'};
 const NCK={crew:'رقبة دائرية بباند',hood:'كابوشون',collar:'ياقة',none:'—'};
-const PKT={none:'بدون',kangaroo:'جيب كنغر',patch:'جيب'};
+const PKT={none:'بدون',kangaroo:'جيب كنغر',patch:'جيب',cargo:'كارجو بفلاب'};
 function renderReview(){
   const m=meas();
   const src=st.read?('من الصورة ('+Math.round((st.read.confidence||0)*100)+'%)'):'اختيارك';
@@ -900,7 +939,7 @@ function pieceSVG(p){
   p.lines.forEach(function(l){
     let d='M'+l.pts[0].x.toFixed(2)+' '+ty(l.pts[0].y).toFixed(2);
     for(let i=1;i<l.pts.length;i++)d+='L'+l.pts[i].x.toFixed(2)+' '+ty(l.pts[i].y).toFixed(2);
-    const col=l.type==='grain'?'#4FC08D':(l.type==='fold'?'#5FB8E8':'#E2685F');
+    const col=l.type==='grain'?'#4FC08D':(l.type==='fold'?'#5FB8E8':(l.type==='placement'?'#E8C15A':'#E2685F'));
     s+='<path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="0.45" stroke-dasharray="4 2"/>';
   });
   (p.notches||[]).forEach(function(n){
@@ -923,6 +962,11 @@ function renderOut(res){
     d.innerHTML='<span>'+k.label+'</span><span class="badge '+(k.ok?'ok':'bad')+'">'+(k.ok?'مطابق':'فرق '+k.diff+' سم')+'</span>';
     c.appendChild(d);
   });
+  if(res.bom&&res.bom.length){
+    const b=document.createElement('div');b.className='piece';b.style.marginTop='10px';
+    b.innerHTML='<h3><span>الخامات</span></h3><div class="muted">'+res.bom.map(function(x){return '• '+x;}).join('<br>')+'</div>';
+    $('pieces').appendChild(b);
+  }
   const bad=res.checks.filter(function(k){return !k.ok;}).length;
   $('out-summary').innerHTML=res.pieces.length+' قطعة · '+(bad?('<span style="color:var(--bad)">'+bad+' فحص محتاج مراجعة</span>'):'كل فحوصات الدرزات مطابقة');
   $('card-out').classList.remove('hide');
@@ -931,7 +975,7 @@ function renderOut(res){
 function draw(){
   $('draw-err').classList.add('hide');
   if(CLIENT&&remaining()<=0){
-    $('draw-err').textContent='مفيش نقط متبقية على الكود. كلّم الورشة تجددلك.';
+    $('draw-err').textContent=REASONS.no_credits+' كلّم الورشة تجددلك.';
     $('draw-err').classList.remove('hide');return;
   }
   try{
@@ -941,8 +985,10 @@ function draw(){
     E.applySA(res.pieces,SAVED_SA[st.garment]||1.0);
     st.out=res;renderOut(res);
     if(CLIENT){
-      setUsed(CLIENT.code,usedOf(CLIENT.code)+1);paintCredits();
-      $('out-note').textContent='العملية اتخصمت من نقطك — باقي '+remaining()+' من '+(CLIENT.credits||0)+'.';
+      chargeOne().then(function(r){
+        paintCredits();
+        $('out-note').textContent=r.ok?('العملية اتخصمت من نقطك — باقي '+remaining()+' من '+(CLIENT.credits||0)+'.'):(r.reason||'');
+      });
     }
   }catch(e){
     $('draw-err').textContent='حصل خطأ في الرسم: '+e.message;
@@ -1040,42 +1086,85 @@ Array.prototype.forEach.call(document.querySelectorAll('#seg-system button'),fun
 $('btn-draw').onclick=draw;
 $('btn-reset').onclick=function(){location.reload();};
 $('ver').textContent='إصدار '+(document.querySelector('meta[name=app-version]')||{}).content;
-/* ---------- client gate ---------- */
+/* ---------- client gate (bridge first, clients.json fallback) ---------- */
+const BRIDGE_DEFAULT='https://script.google.com/macros/s/AKfycbz-C36GNuMI10e5QCIBLrRlWOs1JVeIgYqPJQZZ2udngzlginobwWs8HMaN_9ZYNmoy/exec';
+let BRIDGE=BRIDGE_DEFAULT;
+let BRIDGE_OK=null;
+try{fetch('bridge.json?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.exec&&/^https:\/\/script\.google\.com\//.test(j.exec))BRIDGE=j.exec;}).catch(function(){});}catch(e){}
+const SESSION_KEY='batron-session';
 const CREDITS_KEY='batron-credits';
-let CLIENT=null;
+let CLIENT=null,SESSION=null,LOCAL_ONLY=false;
+function normCode(v){return String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');}
+function codeOk(c){return /^AFS\d{4}$/.test(c);}
 function usedOf(code){try{const m=JSON.parse(localStorage.getItem(CREDITS_KEY)||'{}');return m[code]||0;}catch(e){return 0;}}
 function setUsed(code,n){try{const m=JSON.parse(localStorage.getItem(CREDITS_KEY)||'{}');m[code]=n;localStorage.setItem(CREDITS_KEY,JSON.stringify(m));}catch(e){}}
-function remaining(){return CLIENT?Math.max(0,(CLIENT.credits||0)-usedOf(CLIENT.code)):0;}
+function remaining(){
+  if(!CLIENT)return 0;
+  if(typeof CLIENT.remaining==='number')return CLIENT.remaining;
+  return Math.max(0,(CLIENT.credits||0)-usedOf(CLIENT.code));
+}
 function paintCredits(){
   const el=$('credits-line');if(!el)return;
   el.innerHTML=CLIENT?('باقي '+remaining()+' من '+(CLIENT.credits||0)+' نقطة · '+CLIENT.name):'من الصورة لملف قص — PLT · DXF · PDF';
 }
-async function loadClients(){
+async function bget(qs){
+  const r=await fetch(BRIDGE+'?'+qs+'&_t='+Date.now(),{cache:'no-store'});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  const txt=await r.text();
+  let j=null;try{j=JSON.parse(txt);}catch(e){throw new Error('bad_json');}
+  return j;
+}
+const REASONS={unknown:'الكود مش موجود.',locked:'الكود ده مقفول.',deleted:'الكود ده مشطوب.',code_format:'صيغة الكود غلط — لازم يبقى زي AFS1001.',ratelimited:'محاولات كتير. استنى شوية وجرب تاني.',no_credits:'مفيش نقط على الكود ده.'};
+function reasonOf(r){return REASONS[r]||('مش قادر أدخل: '+r);}
+async function loadClientsFallback(){
   try{
     const r=await fetch('clients.json?_='+Date.now(),{cache:'no-store'});
     if(r.ok){const j=await r.json();if(Array.isArray(j.clients))return j.clients;}
   }catch(e){}
-  try{return JSON.parse(localStorage.getItem('batron-clients')||'[]');}catch(e){return [];}
+  return [];
 }
-async function enterWith(code){
-  const list=await loadClients();
-  const c=list.filter(function(x){return String(x.code).toUpperCase()===code.toUpperCase();})[0];
-  if(!c)return {err:'الكود مش موجود.'};
-  if(c.status==='deleted')return {err:'الكود ده مشطوب.'};
-  if(c.status==='locked')return {err:'الكود ده مقفول.'};
-  if(!(c.credits>0))return {err:'مفيش نقط على الكود ده.'};
-  CLIENT={name:c.name,code:String(c.code),credits:c.credits};
-  try{localStorage.setItem('batron-client',JSON.stringify(CLIENT));}catch(e){}
+async function loginBridge(code){
+  const j=await bget('action=login&code='+encodeURIComponent(code));
+  if(!j||j.ok!==true)return {err:reasonOf(j&&j.reason)};
+  if(!j.session||!j.client)throw new Error('bridge_shape');
+  SESSION=j.session||null;
+  const c=j.client||{};
+  CLIENT={name:c.name||'عميل',code:code,credits:(c.credits!=null?c.credits:(c.remaining||0)),remaining:(c.remaining!=null?c.remaining:c.credits||0)};
+  try{localStorage.setItem(SESSION_KEY,JSON.stringify({session:SESSION,client:CLIENT}));}catch(e){}
   return {ok:true};
 }
-function openApp(){
-  $('gate').classList.add('hide');$('app').classList.remove('hide');paintCredits();
+async function loginLocal(code){
+  const list=await loadClientsFallback();
+  const c=list.filter(function(x){return normCode(x.code)===code;})[0];
+  if(!c)return {err:REASONS.unknown};
+  if(c.status==='deleted')return {err:REASONS.deleted};
+  if(c.status==='locked')return {err:REASONS.locked};
+  if(!(c.credits>0))return {err:REASONS.no_credits};
+  LOCAL_ONLY=true;
+  CLIENT={name:c.name,code:code,credits:c.credits};
+  try{localStorage.setItem(SESSION_KEY,JSON.stringify({session:null,client:CLIENT,local:true}));}catch(e){}
+  return {ok:true};
 }
+async function enterWith(raw){
+  const code=normCode(raw);
+  if(!codeOk(code))return {err:REASONS.code_format};
+  try{
+    const r=await loginBridge(code);
+    if(!r.err){BRIDGE_OK=true;return r;}
+    BRIDGE_OK=true;
+    if(r.err&&/مش قادر/.test(r.err))throw new Error('bridge');
+    return r;
+  }catch(e){
+    BRIDGE_OK=false;
+    return loginLocal(code);
+  }
+}
+function openApp(){$('gate').classList.add('hide');$('app').classList.remove('hide');paintCredits();}
 $('gate-btn').onclick=async function(){
-  const code=($('gate-code').value||'').trim();
+  const raw=($('gate-code').value||'').trim();
   $('gate-err').classList.add('hide');
-  if(!code){$('gate-err').textContent='اكتب الكود.';$('gate-err').classList.remove('hide');return;}
-  const r=await enterWith(code);
+  if(!raw){$('gate-err').textContent='اكتب الكود.';$('gate-err').classList.remove('hide');return;}
+  const r=await enterWith(raw);
   if(r.err){$('gate-err').textContent=r.err;$('gate-err').classList.remove('hide');return;}
   openApp();
 };
@@ -1084,11 +1173,29 @@ $('gate-code').addEventListener('keydown',function(e){if(e.key==='Enter')$('gate
   const pre=new URLSearchParams(location.search).get('c');
   if(pre)$('gate-code').value=pre;
   try{
-    const c=JSON.parse(localStorage.getItem('batron-client')||'null');
-    if(c&&c.code&&!pre){CLIENT=c;openApp();return;}
+    const c=JSON.parse(localStorage.getItem(SESSION_KEY)||'null');
+    if(c&&c.client&&c.client.code&&!pre){
+      SESSION=c.session||null;CLIENT=c.client;LOCAL_ONLY=!!c.local;openApp();return;
+    }
   }catch(e){}
   if(pre)$('gate-btn').click();
 })();
+async function chargeOne(){
+  if(!CLIENT)return {ok:true};
+  if(LOCAL_ONLY){
+    setUsed(CLIENT.code,usedOf(CLIENT.code)+1);
+    CLIENT.remaining=Math.max(0,(CLIENT.credits||0)-usedOf(CLIENT.code));
+    return {ok:true,remaining:CLIENT.remaining};
+  }
+  const op='op-'+Date.now()+'-'+Math.random().toString(36).slice(2,8);
+  try{
+    const j=await bget('action=usepattern&session='+encodeURIComponent(SESSION||'')+'&op='+encodeURIComponent(op));
+    if(j&&j.ok){CLIENT.remaining=(j.remaining!=null?j.remaining:Math.max(0,remaining()-1));return {ok:true,remaining:CLIENT.remaining};}
+    return {ok:false,reason:reasonOf(j&&j.reason)};
+  }catch(e){
+    return {ok:false,reason:'مش قادر أوصل للجسر — النقطة ماتخصمتش. جرب تاني.'};
+  }
+}
 renderGarments();renderOpts();renderTable();renderManual();renderReview();
 })();
 </script>
