@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>باترون — من الصورة لملف قص</title>
 <meta name="theme-color" content="#04182C">
-<meta name="app-version" content="2026-12-23.6">
+<meta name="app-version" content="2026-12-23.7">
 <meta name="description" content="باترون إنتاجي بمقاسات: تيشيرت، هودي، ترينج، بالطو، قميص، بنطال — تصدير PLT و DXF و PDF.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23D8B24A'/%3E%3Cpath d='M8 22V10h6a4 4 0 0 1 0 8H8' stroke='%2304182C' stroke-width='2.4' fill='none'/%3E%3C/svg%3E">
 <style>
@@ -226,6 +226,7 @@ html.owner #gate{display:none!important}
       <button class="btn" id="dl-pdf-half">PDF ١:٢<small>للعرض فقط — مش للقص</small></button>
       <button class="btn" id="dl-svg">SVG<small>معاينة متجهة</small></button>
       <button class="btn" id="dl-vit">Valentina .vit<small>مقاسات للبرنامج</small></button>
+      <p class="err hide" id="audit-note" style="grid-column:1/-1"></p>
     </div>
     <p class="note" id="out-note"></p>
   </div>
@@ -706,6 +707,100 @@ function layout(pieces,rowW,gap){
   });
   return {items:items,W:rowW,H:y+rowH};
 }
+/* ---------- export audit (independent of the drafter's own checks) ---------- */
+function segCross(a,b,c,d){
+  const d1=(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
+  const d2=(b.x-a.x)*(d.y-a.y)-(b.y-a.y)*(d.x-a.x);
+  const d3=(d.x-c.x)*(a.y-c.y)-(d.y-c.y)*(a.x-c.x);
+  const d4=(d.x-c.x)*(b.y-c.y)-(d.y-c.y)*(b.x-c.x);
+  return ((d1>0&&d2<0)||(d1<0&&d2>0))&&((d3>0&&d4<0)||(d3<0&&d4>0));
+}
+function polySelfX(pts){
+  const n=pts.length;
+  for(let i=0;i<n;i++){
+    for(let j=i+2;j<n;j++){
+      if(i===0&&j===n-1)continue;
+      if(segCross(pts[i],pts[(i+1)%n],pts[j],pts[(j+1)%n]))return true;
+    }
+  }
+  return false;
+}
+function inPoly(q,pts){
+  let c=false;
+  for(let i=0,j=pts.length-1;i<pts.length;j=i++){
+    if(((pts[i].y>q.y)!==(pts[j].y>q.y))&&(q.x<(pts[j].x-pts[i].x)*(q.y-pts[i].y)/(pts[j].y-pts[i].y)+pts[i].x))c=!c;
+  }
+  return c;
+}
+function distToPoly(q,pts){
+  let m=1e9;
+  for(let i=0;i<pts.length;i++){
+    const a=pts[i],b=pts[(i+1)%pts.length],L=D(a,b)||1;
+    const t=Math.max(0,Math.min(1,((q.x-a.x)*(b.x-a.x)+(q.y-a.y)*(b.y-a.y))/(L*L)));
+    m=Math.min(m,D(q,P(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t)));
+  }
+  return m;
+}
+function notchFrac(p,segName){
+  const sg=(p.segs||[]).filter(function(x){return x.name===segName;})[0];
+  if(!sg)return null;
+  const total=plen(sg.pts);
+  let best=null,bestD=1e9;
+  (p.notches||[]).forEach(function(n){
+    const m=P((n.a.x+n.b.x)/2,(n.a.y+n.b.y)/2);
+    let acc=0;
+    for(let i=1;i<sg.pts.length;i++){
+      const a=sg.pts[i-1],b=sg.pts[i],L=D(a,b)||1;
+      const t=Math.max(0,Math.min(1,((m.x-a.x)*(b.x-a.x)+(m.y-a.y)*(b.y-a.y))/(L*L)));
+      const q=P(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t);
+      const dd=D(m,q);
+      if(dd<bestD){bestD=dd;best=(acc+L*t)/total;}
+      acc+=L;
+    }
+  });
+  return bestD<1.2?best:null;
+}
+function auditPieces(pieces){
+  const out=[];
+  const add=function(ok,label,detail){out.push({ok:!!ok,label:label,detail:detail||''});};
+  pieces.forEach(function(p){
+    const pts=p.pts||[];
+    const closed=pts.length>2&&D(pts[0],pts[pts.length-1])<0.45;
+    add(closed,'حدود مقفولة · '+p.name,closed?'':'الحد الأخير مش راجع لنقطة البداية');
+    add(!polySelfX(pts),'مفيش تقاطع ذاتي · '+p.name);
+    add((p.lines||[]).some(function(l){return l.type==='grain';}),'خط نسيج موجود · '+p.name);
+    const bad=(p.lines||[]).filter(function(l){return l.type!=='grain'&&l.type!=='fold';}).filter(function(l){
+      return l.pts.some(function(q){return !inPoly(q,pts)&&distToPoly(q,pts)>0.35;});
+    }).length;
+    add(bad===0,'الخطوط الداخلية جوّه الحدود · '+p.name,bad?bad+' خط بره الحدود':'');
+  });
+  const by=function(k){return pieces.filter(function(p){return p.key===k;})[0];};
+  const f=by('front'),b=by('back'),sl=by('sleeve');
+  if(f&&b){
+    const d=Math.abs(segLen(f,'side')-segLen(b,'side'));
+    add(d<0.6,'درزة الجنب: أمام = خلف',d.toFixed(1)+' سم فرق');
+    const sh=Math.abs(segLen(f,'shoulder')-segLen(b,'shoulder'));
+    add(sh<0.6,'حرف الكتف: أمام = خلف',sh.toFixed(1)+' سم فرق');
+  }
+  if(f&&sl){
+    const d1=Math.abs(segLen(sl,'capFront')-segLen(f,'armhole'));
+    const d2=Math.abs(segLen(sl,'capBack')-segLen(b?b:'','armhole')||0);
+    const tol=2.2;
+    add(d1<tol,'كاب الكم الأمامي = حردة الكم',d1.toFixed(1)+' سم فرق');
+    if(b)add(d2<tol,'كاب الكم الخلفي = حردة الكم',d2.toFixed(1)+' سم فرق');
+    const nf=notchFrac(f,'armhole'),ns=notchFrac(sl,'capFront');
+    if(nf!=null&&ns!=null)add(Math.abs(nf-ns)<0.12,'موضع notch الكم = موضع notch الحردة',Math.round(nf*100)+'% مقابل '+Math.round(ns*100)+'%');
+    else add(false,'notch على حردة الكم والكاب','ناقص على واحد منهم');
+  }
+  const band=by('waistband');
+  if(f&&band){
+    const d=Math.abs(segLen(band,'length')-segLen(f,'waist')*2);
+    add(d<1.6,'باند الوسط = حرف الوسط × ٢',d.toFixed(1)+' سم فرق');
+  }
+  const foldPieces=pieces.filter(function(p){return (p.lines||[]).some(function(l){return l.type==='fold'||l.name==='cf';});});
+  add(true,'قطع على الثنية: '+(foldPieces.length?foldPieces.map(function(p){return p.name;}).join('، '):'مفيش'),'');
+  return out;
+}
 /* ---------- technical flats (garment views built from the drafted pieces) ---------- */
 function flatViews(pieces,design){
   design=design||{};
@@ -1067,7 +1162,7 @@ function applySA(pieces,sa){
 }
 /* ---------- exports ---------- */
 global.BatronEngine={
-  SIZES:SIZES,GARMENTS:GARMENTS,draft:draft,outline:outline,segLen:segLen,bbox:bbox,flatViews:flatViews,ensureGrain:ensureGrain,
+  SIZES:SIZES,GARMENTS:GARMENTS,draft:draft,outline:outline,segLen:segLen,bbox:bbox,flatViews:flatViews,ensureGrain:ensureGrain,auditPieces:auditPieces,
   toPLT:toPLT,toDXF:toDXF,toPDF:toPDF,toSVG:toSVG,layout:layout,applySA:applySA
 };
 })(typeof window!=='undefined'?window:globalThis);
@@ -1366,6 +1461,23 @@ function renderOut(res){
     d.innerHTML='<span>'+k.label+'</span><span class="badge '+(k.ok?'ok':'bad')+'">'+(k.ok?'مطابق':'فرق '+k.diff+' سم')+'</span>';
     c.appendChild(d);
   });
+  try{
+    const aud=E.auditPieces(res.pieces);
+    const fails=aud.filter(function(a){return !a.ok;});
+    const card=document.createElement('div');card.className='piece';
+    card.innerHTML='<h3><span>فحص قبل التصدير</span><span class="tag">'+(fails.length?fails.length+' مشكلة':'سليم')+'</span></h3>'
+      +aud.map(function(a){return '<div class="c"><span>'+(a.ok?'✓ ':'✗ ')+a.label+'</span><span class="badge '+(a.ok?'ok':'bad')+'">'+(a.ok?'مطابق':(a.detail||'خطأ'))+'</span></div>';}).join('');
+    box.appendChild(card);
+    window.__AUDIT=fails.length;
+    ['dl-plt','dl-dxf','dl-pdf','dl-pdf-half','dl-svg','dl-vit'].forEach(function(id){
+      const b=document.getElementById(id);if(!b)return;
+      b.disabled=!!fails.length;
+      b.style.opacity=fails.length?'.45':'';
+      b.title=fails.length?'في مشاكل في الفحص — اتصلحت الأول':'';
+    });
+    const note=document.getElementById('audit-note');
+    if(note){note.textContent=fails.length?('التصدير مقفول: '+fails.length+' مشكلة في الفحص فوق. اتصلح الأول.'):'';note.classList.toggle('hide',!fails.length);}
+  }catch(e){}
   if(res.bom&&res.bom.length){
     const b=document.createElement('div');b.className='piece';b.style.marginTop='10px';
     b.innerHTML='<h3><span>الخامات</span></h3><div class="muted">'+res.bom.map(function(x){return '• '+x;}).join('<br>')+'</div>';
