@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>باترون — لوحة الإنتاج</title>
 <meta name="theme-color" content="#04182C">
-<meta name="app-version" content="2026-12-23.1">
+<meta name="app-version" content="2026-12-23.2">
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23D8B24A'/%3E%3Cpath d='M8 22V10h6a4 4 0 0 1 0 8H8' stroke='%2304182C' stroke-width='2.4' fill='none'/%3E%3C/svg%3E">
 <style>
@@ -68,6 +68,16 @@ footer{color:var(--dim);font-size:11px;text-align:center;padding:20px 14px;line-
 
 <main class="wrap hide" id="app">
   <div class="card">
+    <h2>وضع الورشة</h2>
+    <p class="muted" id="owner-state" style="margin:0 0 10px">—</p>
+    <div class="grid2">
+      <button class="btn gold" id="owner-on">دخّلني كصاحب الورشة</button>
+      <button class="btn" id="owner-off">اطلع من وضع الورشة</button>
+    </div>
+    <p class="note">وضع الورشة بيفتح صفحة البرنامج على المتصفح ده على طول: من غير كود عميل ومن غير أي خصم نقط. العميل العادي بيفضل يشوف شاشة الكود زي ما هي. العلم محفوظ في المتصفح ده بس — لو مسحت بيانات المتصفح يتطلب تاني.</p>
+  </div>
+
+  <div class="card">
     <h2>عميل جديد</h2>
     <div class="grid2">
       <label class="field"><span>اسم العميل / المصنع</span><input id="c-name" placeholder="مثال: مصنع النور"></label>
@@ -109,6 +119,10 @@ footer{color:var(--dim);font-size:11px;text-align:center;padding:20px 14px;line-
 'use strict';
 const $=id=>document.getElementById(id);
 const LS={pin:'batron-admin-pin',token:'batron-gh-token',repo:'batron-gh-repo',clients:'batron-clients'};
+const OWNER_KEY='batron_owner';
+function ownerOn(){try{return localStorage.getItem(OWNER_KEY)==='1';}catch(e){return false;}}
+function setOwner(v){try{if(v){localStorage.setItem(OWNER_KEY,'1');}else{localStorage.removeItem(OWNER_KEY);}}catch(e){}paintOwner();}
+function paintOwner(){const el=$('owner-state');if(!el)return;el.innerHTML=ownerOn()?'<span class="badge ok">وضع الورشة شغال</span> — صفحة البرنامج بتفتح من غير كود ومن غير خصم.':'<span class="badge">مقفول</span> — صفحة البرنامج بتطلب كود العميل.';}
 const CLIENT_URL='https://aifashionsolutions.github.io/batron/';
 let clients=[];
 let sha=null;
@@ -180,6 +194,8 @@ $('pin-btn').onclick=async function(){
 };
 function open(){
   $('pin-box').classList.add('hide');$('app').classList.remove('hide');
+  setOwner(true);
+  paintOwner();
   loadLocal();render();
   try{$('gh-repo').value=adminKey();$('gh-token').value=(localStorage.getItem('batron-bridge')||'');}catch(e){}
   $('ver').textContent='إصدار '+(document.querySelector('meta[name=app-version]')||{}).content;
@@ -197,8 +213,12 @@ $('c-add').onclick=function(){
   $('c-name').value='';$('c-ok').textContent='اتضاف: '+c.name+' — الكود '+c.code+'. انشر عشان يفتح.';$('c-ok').classList.remove('hide');
 };
 /* publish / bridge */
-const BRIDGE_DEFAULT='https://script.google.com/macros/s/AKfycbylo-eiIiCl825eyEeH8pUEx6WTSwHr3AvDzmMAFZXNET_qM98T-pzJ-i7kiAnLjTz_/exec';
+const BRIDGE_DEFAULT='https://script.google.com/macros/s/AKfycbz-C36GNuMI10e5QCIBLrRlWOs1JVeIgYqPJQZZ2udngzlginobwWs8HMaN_9ZYNmoy/exec';
 function bridge(){try{return localStorage.getItem('batron-bridge')||BRIDGE_DEFAULT;}catch(e){return BRIDGE_DEFAULT;}}
+try{fetch('bridge.json?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
+  if(j&&j.exec&&/^https:\/\/script\.google\.com\//.test(j.exec)&&!localStorage.getItem('batron-bridge')){
+    try{localStorage.setItem('batron-bridge',j.exec);}catch(e){}
+  }}).catch(function(){});}catch(e){}
 function adminKey(){try{return localStorage.getItem('batron-admin-key')||'';}catch(e){return '';}}
 async function bget(qs){
   const r=await fetch(bridge()+'?'+qs+'&_t='+Date.now(),{cache:'no-store'});
@@ -251,6 +271,9 @@ if(bs)bs.onclick=async function(){
     else throw new Error((j&&j.reason)||'رد غير متوقع');
   }catch(e){$('pub-note').innerHTML='<span class="err">فشل التزامن: '+e.message+'</span>';}
 };
+$('owner-on').onclick=function(){setOwner(true);};
+$('owner-off').onclick=function(){setOwner(false);};
+paintOwner();
 if(getPinHash()){$('pin-hint').textContent='اكتب الرقم السري.';}
 })();
 </script>
