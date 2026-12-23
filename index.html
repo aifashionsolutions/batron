@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>باترون — من الصورة لملف قص</title>
 <meta name="theme-color" content="#04182C">
-<meta name="app-version" content="2026-12-23.5">
+<meta name="app-version" content="2026-12-23.6">
 <meta name="description" content="باترون إنتاجي بمقاسات: تيشيرت، هودي، ترينج، بالطو، قميص، بنطال — تصدير PLT و DXF و PDF.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23D8B24A'/%3E%3Cpath d='M8 22V10h6a4 4 0 0 1 0 8H8' stroke='%2304182C' stroke-width='2.4' fill='none'/%3E%3C/svg%3E">
 <style>
@@ -225,6 +225,7 @@ html.owner #gate{display:none!important}
       <button class="btn" id="dl-pdf">PDF<small>A4 بمقياس ١:١</small></button>
       <button class="btn" id="dl-pdf-half">PDF ١:٢<small>للعرض فقط — مش للقص</small></button>
       <button class="btn" id="dl-svg">SVG<small>معاينة متجهة</small></button>
+      <button class="btn" id="dl-vit">Valentina .vit<small>مقاسات للبرنامج</small></button>
     </div>
     <p class="note" id="out-note"></p>
   </div>
@@ -1442,6 +1443,16 @@ function base(){const m=meas();return 'patron-'+st.garment+'-'+String(m.label).r
 $('dl-plt').onclick=function(){if(!st.out)return;save(base()+'.plt',E.toPLT(st.out.pieces,{label:base(),notes:st.out.notes}),'application/octet-stream');};
 $('dl-dxf').onclick=function(){if(!st.out)return;save(base()+'.dxf',E.toDXF(st.out.pieces,{label:base(),notes:st.out.notes}),'application/dxf');};
 $('dl-svg').onclick=function(){if(!st.out)return;save(base()+'.svg',E.toSVG(st.out.pieces,{label:base(),notes:st.out.notes}),'image/svg+xml');};
+function vitXML(){
+  const m=meas();
+  const g=st.group==='women'?'female':(st.group==='men'?'male':'female');
+  const rows=[['height',m.H],['bust_circ',m.B],['waist_circ',m.W],['hip_circ',m.Hip],['arm_shoulder_tip_to_wrist',m.SL]];
+  let x='<?xml version="1.0" encoding="UTF-8"?>\n<vit>\n  <!--Measurements exported from باترون-->\n  <version>0.3.3</version>\n  <read-only>false</read-only>\n  <notes/>\n  <unit>cm</unit>\n  <pm_system>998</pm_system>\n  <personal>\n    <family-name>'+st.garment+'</family-name>\n    <given-name>'+String(m.label).replace(/[<&>]/g,'')+'</given-name>\n    <birth-date>1970-01-01</birth-date>\n    <gender>'+g+'</gender>\n    <email/>\n  </personal>\n  <body-measurements>\n';
+  rows.forEach(function(r){x+='    <m value="'+r[1]+'" name="'+r[0]+'"/>\n';});
+  x+='  </body-measurements>\n</vit>\n';
+  return x;
+}
+$('dl-vit').onclick=function(){save(base()+'.vit',vitXML(),'application/xml');};
 $('dl-pdf').onclick=function(){
   if(!st.out)return;
   save(base()+'.pdf',E.toPDF(st.out.pieces,{label:base(),notes:st.out.notes}),'application/pdf');
