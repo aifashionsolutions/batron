@@ -3139,7 +3139,7 @@ function confBadge(c){
   if(!(c>0))return '<span class="badge bad">مش مقروء — اختاره</span>';
   if(c>=0.6)return '<span class="badge ok">مقروء</span>';
   if(c>=0.4)return '<span class="badge">محتمل</span>';
-  return '<span class="badge bad">تخمين — راجعه</span>';
+  return '<span class="badge bad">غير مؤكد — راجعه</span>';
 }
 function readRow(key,label,opts,val,conf){
   return '<div class="r'+(conf<0.4?' guess':'')+'"><span>'+label+' '+confBadge(conf)+'</span><b>'
