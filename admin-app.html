@@ -78,6 +78,25 @@ footer{text-align:center;font-size:11px;color:rgba(255,255,255,.5);margin-top:16
       <button class="b2" id="claimBtn" style="margin-top:12px">استحوذ على التالي</button>
       <div class="err" id="qErr"></div>
     </div>
+    <div class="card" id="newClientCard">
+      <h2>عميل جديد</h2>
+      <p class="mut">اكتب الاسم والورشة وعدد النقط، والنظام يعمل الكود ويكتب الصف.</p>
+      <label for="ncName">اسم العميل</label>
+      <input id="ncName" placeholder="مثال: ورشة النور">
+      <label for="ncWs">الورشة</label>
+      <input id="ncWs" class="ltr" readonly>
+      <label for="ncPoints">عدد النقط</label>
+      <input id="ncPoints" class="ltr" inputmode="numeric" value="10">
+      <button class="b2" id="ncBtn" style="margin-top:11px">أنشئ العميل والكود</button>
+      <div class="err" id="ncErr"></div>
+      <div id="ncOut" hidden style="margin-top:12px;border-top:1px solid var(--line);padding-top:12px">
+        <div class="mut">الكود</div>
+        <div id="ncCode" style="font-size:26px;font-weight:800;letter-spacing:4px;direction:ltr;text-align:center;margin:6px 0 10px"></div>
+        <div class="mut" id="ncLink" style="direction:ltr;text-align:center;font-size:11px"></div>
+        <button class="b1" id="ncCopy" style="margin-top:11px">انسخ رسالة واتساب</button>
+        <div class="mut" id="ncCopyMsg" style="margin-top:8px"></div>
+      </div>
+    </div>
     <div class="card" id="deliverCard" hidden>
       <h2>تسليم الباترون</h2>
       <p class="mut" id="dReq">—</p>
@@ -149,6 +168,7 @@ footer{text-align:center;font-size:11px;color:rgba(255,255,255,.5);margin-top:16
   function signedIn(){
     $('signin').hidden=true; $('app').hidden=false;
     $('who').textContent=W.id; $('whoSub').textContent='ورشة: '+(localStorage.getItem(LS+'.ws')||'—');
+    $('ncWs').value=(localStorage.getItem(LS+'.ws')||'');
     loadQueue();
   }
 
@@ -173,6 +193,32 @@ footer{text-align:center;font-size:11px;color:rgba(255,255,255,.5);margin-top:16
     $('app').hidden=true; $('signin').hidden=false; $('wkey').value='';
   });
 
+  var CLIENT_LINK='https://aifashionsolutions.github.io/batron/client.html';
+  var LAST=null;
+  $('ncBtn').addEventListener('click',function(){
+    var name=($('ncName').value||'').trim();
+    var pts=($('ncPoints').value||'').trim();
+    $('ncErr').textContent='';
+    if(!name){ $('ncErr').textContent='اكتب اسم العميل.'; return; }
+    var b=$('ncBtn'); b.disabled=true; b.innerHTML='<span class="spin" style="border-top-color:#0B1F3A"></span>جارٍ الإنشاء';
+    call({type:'create_client',name:name,points:pts,worker_id:W.id,worker_key:W.key}).then(function(o){
+      b.disabled=false; b.textContent='أنشئ العميل والكود';
+      if(!o||!o.ok){ $('ncErr').textContent='ما اتعملش ('+((o&&o.reason)||'?')+').'; return; }
+      LAST=o;
+      $('ncOut').hidden=false;
+      $('ncCode').textContent=o.code;
+      $('ncLink').textContent=CLIENT_LINK;
+      $('ncCopyMsg').textContent='';
+      $('ncName').value='';
+    }).catch(function(e){ b.disabled=false; b.textContent='أنشئ العميل والكود'; $('ncErr').textContent=String(e.message||e); });
+  });
+  $('ncCopy').addEventListener('click',function(){
+    if(!LAST) return;
+    var msg='أهلًا '+LAST.name+' 👋\nكودك في باترون: '+LAST.code+'\nافتح اللينك ده واكتب الكود:\n'+CLIENT_LINK+'\nعندك '+LAST.balance+' نقطة.';
+    var done=function(){ $('ncCopyMsg').textContent='اتنسخت — الصقها في واتساب.'; };
+    if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(msg).then(done).catch(function(){ $('ncCopyMsg').textContent=msg; }); }
+    else { $('ncCopyMsg').textContent=msg; }
+  });
   var LEASE=null;
   $('claimBtn').addEventListener('click',function(){
     var b=$('claimBtn'); b.disabled=true; b.innerHTML='<span class="spin" style="border-top-color:#0B1F3A"></span>جارٍ';
