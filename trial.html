@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>باترون — من الصورة لملف قص</title>
 <meta name="theme-color" content="#04182C">
-<meta name="app-version" content="2026-12-24.33-trial">
+<meta name="app-version" content="2026-12-24.34-trial">
 <meta name="description" content="باترون إنتاجي بمقاسات: تيشيرت، هودي، ترينج، بالطو، قميص، بنطال — تصدير PLT و DXF و PDF.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23D8B24A'/%3E%3Cpath d='M8 22V10h6a4 4 0 0 1 0 8H8' stroke='%2304182C' stroke-width='2.4' fill='none'/%3E%3C/svg%3E">
 <style>
@@ -996,13 +996,23 @@ function draft(key,m,design){
   const r=draftTop(C,key,design);stampCodes(r.pieces);applySA(r.pieces,1.0);return r;
 }
 /* ---------- layout ---------- */
+/* the sheet packs the CUT outlines, not the seam outlines: a piece is spaced by the shape that
+   the machine will actually cut, and the allowance therefore cannot reach into its neighbour or
+   off the sheet. dx/dy put the piece's own origin where its cut box belongs. */
+function cutBoxOf(p){
+  const pts=(p&&p.cut&&p.cut.length)?p.cut:((p&&p.pts)||[]);
+  if(!pts.length)return {x0:0,y0:0,w:(p&&p.box)?p.box.w:1,h:(p&&p.box)?p.box.h:1};
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  pts.forEach(function(q){if(q.x<x0)x0=q.x;if(q.x>x1)x1=q.x;if(q.y<y0)y0=q.y;if(q.y>y1)y1=q.y;});
+  return {x0:x0,y0:y0,w:x1-x0,h:y1-y0};
+}
 function layout(pieces,rowW,gap){
-  rowW=rowW||1450;gap=gap||25;
+  rowW=rowW||140;gap=(gap==null?3:gap);
   let x=0,y=0,rowH=0;const items=[];
   pieces.forEach(function(p){
-    const b=p.box;
+    const b=cutBoxOf(p);
     if(x+b.w>rowW&&x>0){x=0;y+=rowH+gap;rowH=0;}
-    items.push({p:p,dx:x,dy:y,w:b.w,h:b.h});
+    items.push({p:p,dx:x-b.x0,dy:y-b.y0,w:b.w,h:b.h});
     x+=b.w+gap;rowH=Math.max(rowH,b.h);
   });
   return {items:items,W:rowW,H:y+rowH};
