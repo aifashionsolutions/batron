@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>باترون — من الصورة لملف قص</title>
 <meta name="theme-color" content="#04182C">
-<meta name="app-version" content="2026-12-24.7">
+<meta name="app-version" content="2026-12-24.8">
 <meta name="description" content="باترون إنتاجي بمقاسات: تيشيرت، هودي، ترينج، بالطو، قميص، بنطال — تصدير PLT و DXF و PDF.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23D8B24A'/%3E%3Cpath d='M8 22V10h6a4 4 0 0 1 0 8H8' stroke='%2304182C' stroke-width='2.4' fill='none'/%3E%3C/svg%3E">
 <style>
@@ -532,17 +532,17 @@ function draftTop(C,key,design){
     pieces.push(hood);
     checks.push(mkCheck('فتحة الكابوشون (قطعتين) = حردة الرقبة',segLen(hood,'neckEdge')*2,neckTotal*2,2.0));
   } else if(design.neck==='stand'){
-    const len=neckTotal*2+2.0;
+    const len=neckTotal/2+1.0;
     const stand=bandPiece('stand','ياقة واقفة',len,9,'قص ٢ — ياقة واقفة (ثنية ٤٫٥ سم)',true);
     pieces.push(stand);
-    checks.push({label:'الياقة الواقفة = حردة الرقبة + تراكب',a:R2(len),b:R2(neckTotal*2),diff:R2(len-neckTotal*2),tol:2.6,mode:'eq',ok:(len-neckTotal*2)<=2.6});
+    checks.push({label:'الياقة الواقفة ×٢ = حردة الرقبة + تراكب',a:R2(len*2),b:R2(neckTotal),diff:R2(len*2-neckTotal),tol:2.6,mode:'eq',ok:Math.abs(len*2-neckTotal)<=2.6});
   } else {
     const isCollar=(design.neck==='collar');
     if(isCollar){
-      const len=neckTotal*2+2.0, h=key==='coat'?8:7;
+      const len=neckTotal/2+1.0, h=key==='coat'?8:7;
       const collar=bandPiece('collar','ياقة',len,h,'قص ٢ — خيّط منتصف الخلف',true);
       pieces.push(collar);
-      checks.push({label:'الياقة = حردة الرقبة + تراكب',a:R2(len),b:R2(neckTotal*2),diff:R2(len-neckTotal*2),tol:2.6,mode:'eq',ok:(len-neckTotal*2)<=2.6});
+      checks.push({label:'الياقة ×٢ = حردة الرقبة + تراكب',a:R2(len*2),b:R2(neckTotal),diff:R2(len*2-neckTotal),tol:2.6,mode:'eq',ok:Math.abs(len*2-neckTotal)<=2.6});
     } else {
       const band=bandPiece('neckband','باند رقبة',neckTotal*2*0.90+1.0,4,'قص ١ — خيّط حلقة',true);
       pieces.push(band);
@@ -571,7 +571,17 @@ function draftTop(C,key,design){
   if(key==='shirt'){
     pieces.push(patchPocket(11,12));
     const yokeY=C.L-0.20*C.L;
-    back.lines.push({type:'internal',name:'yoke',pts:[P(0,yokeY),P(d.HB,yokeY)]});
+    /* the yoke line must end on the outline at that height (armhole, shoulder or side) */
+    let yokeX=d.HB;
+    const op=back.pts||[];
+    for(let i=0;i<op.length;i++){
+      const a=op[i],b=op[(i+1)%op.length];
+      if((a.y-yokeY)*(b.y-yokeY)<=0&&Math.abs(b.y-a.y)>1e-6){
+        const x=a.x+(b.x-a.x)*((yokeY-a.y)/(b.y-a.y));
+        if(x>0&&x<yokeX+0.001)yokeX=Math.max(yokeX===d.HB?0:yokeX,x);
+      }
+    }
+    back.lines.push({type:'internal',name:'yoke',pts:[P(0,yokeY),P(yokeX,yokeY)]});
   }
   if(zipOn||placket>0){
     const fac=bandPiece('facing','واجهة أمام',Math.max(20,C.L-3),6,'قص ٢ — واجهة أمام (من القماش أو البطانة)',false);
@@ -679,12 +689,32 @@ function draftPants(C,design){
     });
   }
   if(design.pockets==='cargo'){
-    const pw=panel*0.52,ph=legLen*0.18;
+    const ph=legLen*0.18;
+    const boundsAt=function(poly,y){
+      let lo=1e9,hi=-1e9;
+      for(let i=0;i<poly.length;i++){
+        const a=poly[i],b=poly[(i+1)%poly.length];
+        if((a.y-y)*(b.y-y)<=0&&Math.abs(b.y-a.y)>1e-6){
+          const x=a.x+(b.x-a.x)*((y-a.y)/(b.y-a.y));
+          if(x<lo)lo=x;if(x>hi)hi=x;
+        }
+      }
+      return {lo:lo,hi:hi};
+    };
+    /* the pocket mark is placed from the piece's own width at that height, never by eye */
+    let pw=panel*0.44;
+    [front,back].forEach(function(p){
+      const poly=p.pts||outline(p);
+      const cy=legLen*0.50;
+      const b1=boundsAt(poly,cy),b2=boundsAt(poly,cy+ph);
+      const lo=Math.max(b1.lo,b2.lo),hi=Math.min(b1.hi,b2.hi);
+      const w=Math.max(3,Math.min((hi-lo)*0.46,Math.max(3,(hi-lo)-1.6)));
+      const cx=lo+(hi-lo)*0.24;
+      pw=w;
+      p.lines.push({type:'placement',name:'pocketPlace',pts:[P(cx,cy),P(cx+w,cy),P(cx+w,cy+ph),P(cx,cy+ph),P(cx,cy)]});
+    });
     pieces.push(cargoPocket(pw,ph));
     pieces.push(cargoFlap(pw*1.06,ph*0.30));
-    const cy=legLen*0.50,cx=panel*0.22;
-    front.lines.push({type:'placement',name:'pocketPlace',pts:[P(cx,cy),P(cx+pw,cy),P(cx+pw,cy+ph),P(cx,cy+ph),P(cx,cy)]});
-    back.lines.push({type:'placement',name:'pocketPlace',pts:[P(cx,cy),P(cx+pw,cy),P(cx+pw,cy+ph),P(cx,cy+ph),P(cx,cy)]});
   }
   const bom=[
     'قماش أساسي: '+(Math.round(legLen*panel*4/150/0.62)/100).toFixed(2)+' م تقريبًا (عرض ١٥٠)',
@@ -787,7 +817,7 @@ function notchFrac(p,segName){
       acc+=L;
     }
   });
-  return bestD<1.2?best:null;
+  return bestD<Math.max(1.2,saAllowanceFor(segName,p.sa||1.0,null)+0.8)?best:null;
 }
 function auditPieces(pieces){
   const out=[];
@@ -834,9 +864,13 @@ function auditPieces(pieces){
     else add(false,'notch على حردة الكم والكاب','ناقص على واحد منهم');
   }
   const band=by('waistband');
-  if(f&&band){
-    const d=Math.abs(segLen(band,'length')-segLen(f,'waist')*2);
-    add(d<1.6,'باند الوسط = حرف الوسط × ٢',d.toFixed(1)+' سم فرق');
+  if(band){
+    /* a rib band always gathers: it must sit between 85% and 102% of the edge it joins */
+    const L=segLen(band,'length');
+    const fits=pieces.filter(function(p){return p.key==='front';}).some(function(p){
+      return [segLen(p,'waist')*2,segLen(p,'hem')*2].some(function(E0){return E0>0&&L>=0.85*E0&&L<=1.02*E0;});
+    });
+    add(fits,'باند الوسط بين ٨٥٪ و١٠٢٪ من الوسط أو الذيل',L.toFixed(1)+' سم');
   }
   const foldPieces=pieces.filter(function(p){return (p.lines||[]).some(function(l){return l.type==='fold'||l.name==='cf';});});
   add(true,'قطع على الثنية: '+(foldPieces.length?foldPieces.map(function(p){return p.name;}).join('، '):'مفيش'),'');
@@ -1162,6 +1196,17 @@ function toPDF(pieces,meta){
       pages.push(cs);
     }
   }
+  /* page 1 = the technical sheet (rendered from the same sheet the app shows) */
+  if(meta&&meta.sheet&&meta.sheet.jpeg&&meta.sheet.jpeg.length){
+    const im=meta.sheet;im.name='ImS';imgs.push(im);
+    const availW=PW-2*MAR, availH=PH-2*MAR-24;
+    const scl=Math.min(availW/(im.mmW*k),availH/(im.mmH*k));
+    const w=im.mmW*k*scl, h=im.mmH*k*scl;
+    const x=(PW-w)/2, y=PH-MAR-14-h;
+    let sc='BT /F1 9 Tf 1 0 0 1 '+MAR.toFixed(2)+' '+(PH-MAR-8).toFixed(2)+' Tm (Technical sheet - '+esc((meta&&meta.label)||'pattern')+' - '+esc(String(meta.sizeLine||''))+') Tj ET\n';
+    sc+='q '+w.toFixed(2)+' 0 0 '+h.toFixed(2)+' '+x.toFixed(2)+' '+y.toFixed(2)+' cm /ImS Do Q\n';
+    pages.unshift(sc);
+  }
   const pageBase=4, imgBase=pageBase+pages.length*2;
   const xobj=imgs.map(function(im,i){return '/'+im.name+' '+(imgBase+i)+' 0 R';}).join(' ');
   const objs=[];
@@ -1235,7 +1280,7 @@ function pointAtFraction(pts,f){
   }
   return {p:pts[pts.length-1],dir:P(1,0)};
 }
-const NOTCH_AT={armhole:0.55,capFront:0.5,capBack:0.5,side:0.5,inseam:0.45,waist:0.5,neck:0.5,hem:0.5,crotch:0.5,length:0.5,edge:0.5,shoulder:0.5};
+const NOTCH_AT={armhole:0.5,capFront:0.5,capBack:0.5,side:0.5,inseam:0.5,waist:0.5,neck:0.5,hem:0.5,crotch:0.5,length:0.5,edge:0.5,shoulder:0.5,cuff:0.5};
 function ensureGrain(p){
   const has=(p.lines||[]).some(function(l){return l.type==='grain';});
   if(has)return p;
@@ -1245,16 +1290,230 @@ function ensureGrain(p){
   p.lines.push({type:'grain',name:'grain',pts:[P(b.x0+b.w/2,b.y0+b.h*0.12),P(b.x0+b.w/2,b.y0+b.h*0.88)]});
   return p;
 }
-function applySA(pieces,sa){
+/* ================= seam allowance: corner engine =================
+   The drawn outline is the STITCHING line. The allowance is added outside it:
+   one allowance per piece, overridable per segment (on fold = 0, standard, hem),
+   re-derived after every edit. Every corner is resolved by one rule from a fixed
+   taxonomy and the rule used is recorded, so the sheet can print it. */
+const SA_RULES={fold:0,standard:1.0,hem:4.0,miterLimit:4};
+const CORNER_NAMES={miter:'miter',cut:'miter cut square',boxed:'boxed',bevel:'bevel',turnback:'turn-back (fold)',cutout:'cut-out',none:'none'};
+function saAllowanceFor(name,base,ov){
+  if(ov&&ov[name]!=null)return ov[name];
+  if(name==='center'||name==='fold'||name==='cf')return SA_RULES.fold;
+  if(name==='hem')return SA_RULES.hem;
+  return base;
+}
+function saOutline(p,base,ov){
+  /* edges, not vertices: a segment's allowance belongs to its edge, so a segment whose
+     endpoints are shared with its neighbours still gets its own allowance */
+  const edges=[];
+  p.segs.forEach(function(sg){
+    for(let i=1;i<sg.pts.length;i++){
+      if(D(sg.pts[i-1],sg.pts[i])>1e-7)edges.push({a:sg.pts[i-1],b:sg.pts[i],name:sg.name});
+    }
+  });
+  const n=edges.length;
+  if(!n)return {pts:[],corners:[],allow:{}};
+  const segD={};
+  p.segs.forEach(function(sg){segD[sg.name]=saAllowanceFor(sg.name,base,ov);});
+  function nz(v){const l=Math.hypot(v.x,v.y)||1;return {x:v.x/l,y:v.y/l};}
+  function isect(p1,v1,p2,v2){
+    const den=v1.x*v2.y-v1.y*v2.x;
+    if(Math.abs(den)<1e-9)return null;
+    const t=((p2.x-p1.x)*v2.y-(p2.y-p1.y)*v2.x)/den;
+    return {x:p1.x+v1.x*t,y:p1.y+v1.y*t};
+  }
+  const out=[],corners=[];
+  for(let i=0;i<n;i++){
+    const e1=edges[(i-1+n)%n],e2=edges[i];
+    const cur=e2.a;
+    const d1=segD[e1.name],d2=segD[e2.name];
+    const v1=nz({x:e1.b.x-e1.a.x,y:e1.b.y-e1.a.y});
+    const v2=nz({x:e2.b.x-e2.a.x,y:e2.b.y-e2.a.y});
+    const n1={x:v1.y,y:-v1.x},n2={x:v2.y,y:-v2.x};
+    const A={x:cur.x+n1.x*d1,y:cur.y+n1.y*d1};
+    const B={x:cur.x+n2.x*d2,y:cur.y+n2.y*d2};
+    const cross=v1.x*v2.y-v1.y*v2.x;
+    const dot=v1.x*v2.x+v1.y*v2.y;
+    const turn=Math.abs(Math.atan2(cross,dot));
+    let rule='miter',pts=[],miterMm=0;
+    if(d1===0&&d2===0){rule='none';pts=[{x:cur.x,y:cur.y}];}
+    else if(d1===0||d2===0){
+      rule='turnback';
+      let Q=null;
+      if(d1===0&&d2>0){
+        Q=isect({x:cur.x,y:cur.y},v1,B,v2);
+        if(!Q||D(Q,cur)>8*Math.max(d1,d2)){const k=(B.x-cur.x)*v1.x+(B.y-cur.y)*v1.y;Q={x:cur.x+v1.x*k,y:cur.y+v1.y*k};}
+      }else if(d2===0&&d1>0){
+        Q=isect(A,v1,{x:cur.x,y:cur.y},v2);
+        if(!Q||D(Q,cur)>8*Math.max(d1,d2)){const k=(A.x-cur.x)*v2.x+(A.y-cur.y)*v2.y;Q={x:cur.x+v2.x*k,y:cur.y+v2.y*k};}
+      }
+      pts=Q?[Q]:[A,B];
+    }
+    else if(turn<0.35){
+      rule='smooth';
+      const M0=isect(A,v1,B,v2);
+      pts=(M0&&D(M0,cur)<2*Math.max(d1,d2))?[M0]:[{x:(A.x+B.x)/2,y:(A.y+B.y)/2}];
+    }
+    else if(cross<-0.02){rule='cutout';pts=[A,B];}
+    else{
+      const M=isect(A,v1,B,v2);
+      const maxd=Math.max(d1,d2),lim=SA_RULES.miterLimit*maxd;
+      if(M)miterMm=D(M,cur)*10;
+      if(M&&D(M,cur)<=lim){rule='miter';pts=[M];}
+      else if(Math.abs(cross)>0.9){
+        const Q=isect(A,v2,B,v1);
+        rule='boxed';
+        pts=Q?[A,Q,B]:[A,B];
+      }else{
+        rule='cut';
+        const bis=nz({x:n1.x+n2.x,y:n1.y+n2.y});
+        const P0={x:cur.x+bis.x*lim,y:cur.y+bis.y*lim};
+        const perp={x:-bis.y,y:bis.x};
+        const c1=isect(A,v1,P0,perp),c2=isect(B,v2,P0,perp);
+        pts=(c1&&c2)?[c1,c2]:[A,B];
+      }
+    }
+    pts.forEach(function(q){out.push(q);});
+    corners.push({i:i,segs:[e1.name,e2.name],d1:d1,d2:d2,rule:rule,miterMm:miterMm});
+  }
+  /* trim the allowance at a fold line: a piece cut on the fold must not carry allowance
+     across the fold, so any cut point past the fold line is pulled back onto it */
+  const foldSeg=p.segs.filter(function(s){return s.name==='center'||s.name==='fold';})[0];
+  if(foldSeg&&foldSeg.pts.length>1){
+    const a=foldSeg.pts[0],b=foldSeg.pts[foldSeg.pts.length-1];
+    let dx=b.x-a.x,dy=b.y-a.y;const L=Math.hypot(dx,dy)||1;dx/=L;dy/=L;
+    let cx=0,cy=0;edges.forEach(function(e){cx+=e.a.x;cy+=e.a.y;});
+    cx/=n;cy/=n;
+    const side=Math.sign((cx-a.x)*(-dy)+(cy-a.y)*dx)||1;
+    out.forEach(function(q){
+      const sd=((q.x-a.x)*(-dy)+(q.y-a.y)*dx)*side;
+      if(sd<0){
+        const t=(q.x-a.x)*dx+(q.y-a.y)*dy;
+        q.x=a.x+dx*t;q.y=a.y+dy*t;
+      }
+    });
+  }
+  return {pts:out,corners:corners,allow:segD};
+}
+/* ---- walk / match / split: measure both edges of a seam, then fix it ---- */
+const SEAM_PAIRS=[
+  {id:'armF',label:'حردة الكم الأمامية ↔ كاب الكم الأمامي',a:['front','armhole'],b:['sleeve','capFront'],easeMax:0.05},
+  {id:'armB',label:'حردة الكم الخلفية ↔ كاب الكم الخلفي',a:['back','armhole'],b:['sleeve','capBack'],easeMax:0.05},
+  {id:'side',label:'الخياطة الجانبية: أمام ↔ خلف',a:['front','side'],b:['back','side'],easeMax:0.005},
+  {id:'shoulder',label:'خط الكتف: أمام ↔ خلف',a:['front','shoulder'],b:['back','shoulder'],easeMax:0.005},
+  {id:'waist',label:'الوسط: أمام ×٢ ↔ الحزام (٩٠٪ + ١ سم)',a:['front','waist'],b:['waistband','length'],factor:2,expected:0.9,offsetCm:1.0,easeMax:0.03},
+  {id:'neck',label:'الرقبة: أمام + خلف ↔ الياقة ×٢ (+٢ سم تراكب)',a:['front','neck'],plus:['back','neck'],b:['stand','length'],bFactor:2,offsetCm:2.0,easeMax:0.03},
+  {id:'cuff',label:'الأساور: الكم ↔ الباند (٩٠٪ + ١ سم خياطة)',a:['sleeve','cuff'],b:['cuff','length'],expected:0.9,offsetCm:1.0,easeMax:0.03},
+  {id:'pSide',label:'البنطال: جانبي أمام ↔ خلف',a:['front','side'],b:['back','side'],easeMax:0.005},
+  {id:'pInseam',label:'البنطال: درز داخلي أمام ↔ خلف',a:['front','inseam'],b:['back','inseam'],easeMax:0.005},
+  {id:'pWaist',label:'البنطال: الوسط ×٢ ↔ الحزام (٩٠٪ + ١ سم)',a:['front','waist'],b:['waistband','length'],factor:2,expected:0.9,offsetCm:1.0,easeMax:0.03}
+];
+const SEAM_MATCH_MM=0.5;
+function byKey(pieces,k){return pieces.filter(function(p){return p.key===k;})[0];}
+function walkSeams(pieces){
+  const out=[];
+  SEAM_PAIRS.forEach(function(sp){
+    const pa=byKey(pieces,sp.a[0]),pb=byKey(pieces,sp.b[0]);
+    if(!pa||!pb)return;
+    let la=segLen(pa,sp.a[1]);
+    if(sp.plus){const pp=byKey(pieces,sp.plus[0]);if(pp)la+=segLen(pp,sp.plus[1]);}
+    la=la*(sp.factor||1);
+    const lb=segLen(pb,sp.b[1])*(sp.bFactor||1);
+    if(!la||!lb)return;
+    const exp=sp.expected||1;
+    const diff=lb-la*exp-(sp.offsetCm||0),dmm=diff*10,pct=diff/(la*exp);
+    let status='mismatch';
+    if(Math.abs(dmm)<SEAM_MATCH_MM)status='match';
+    else if(sp.easeMax&&Math.abs(pct)<=sp.easeMax)status='ease';
+    out.push({id:sp.id,label:sp.label,aLen:la,bLen:lb,diffMm:dmm,pct:pct,status:status,
+              a:sp.a,b:sp.b,factor:sp.factor||1,expected:exp,offsetCm:sp.offsetCm||0,bFactor:sp.bFactor||1,easeMax:sp.easeMax||0});
+  });
+  return out;
+}
+function polyLen(pts){let L=0;for(let i=1;i<pts.length;i++)L+=D(pts[i-1],pts[i]);return L;}
+function easeEdgeTo(p,name,target){
+  const sg=p.segs.filter(function(s){return s.name===name;})[0];
+  if(!sg||sg.pts.length<3)return null;
+  const pts=sg.pts,L=polyLen(pts);
+  const nrm=pts.map(function(q,i){
+    const a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)];
+    const tx=b.x-a.x,ty=b.y-a.y,l=Math.hypot(tx,ty)||1;
+    return {x:ty/l,y:-tx/l};
+  });
+  const shape=pts.map(function(q,i){return Math.sin(Math.PI*(i/(pts.length-1)));});
+  function build(A){return pts.map(function(q,i){return {x:q.x+nrm[i].x*A*shape[i],y:q.y+nrm[i].y*A*shape[i]};});}
+  let best=null;
+  const grid=[];
+  for(let A=-2.0;A<=2.0001;A+=0.1)grid.push({A:A,L:polyLen(build(A))});
+  for(let i=1;i<grid.length;i++){
+    const g0=grid[i-1],g1=grid[i];
+    if((g0.L-target)*(g1.L-target)<=0){
+      let lo=g0.A,hi=g1.A;
+      for(let k=0;k<60;k++){
+        const mid=(lo+hi)/2,lm=polyLen(build(mid));
+        if((polyLen(build(lo))-target)*(lm-target)<=0)hi=mid;else lo=mid;
+      }
+      const A=(lo+hi)/2,res=build(A);
+      if(!best||Math.abs(A)<Math.abs(best.A))best={A:A,pts:res};
+    }
+  }
+  if(!best)return {changed:false,len:L};
+  sg.pts=best.pts;
+  return {changed:true,len:polyLen(best.pts),before:L};
+}
+function fixSeam(pieces,id,verb){
+  const sp=SEAM_PAIRS.filter(function(x){return x.id===id;})[0];
+  if(!sp)return {ok:false,why:'unknown seam'};
+  const pa=byKey(pieces,sp.a[0]),pb=byKey(pieces,sp.b[0]);
+  if(!pa||!pb)return {ok:false,why:'missing piece'};
+  const la=segLen(pa,sp.a[1])*(sp.factor||1),lb=segLen(pb,sp.b[1]);
+  let r=null;
+  if(verb==='matchB'){                 // make the second edge equal the first
+    r=easeEdgeTo(pb,sp.b[1],la/(sp.factor&&sp.factor>1?1:1));
+  }else if(verb==='matchA'){           // make the first edge equal the second
+    const tgt=lb/(sp.factor||1);
+    r=easeEdgeTo(pa,sp.a[1],tgt);
+  }else if(verb==='split'){            // half the difference on each edge
+    const mid=(la+lb)/2;
+    const r1=easeEdgeTo(pa,sp.a[1],mid/(sp.factor||1));
+    const r2=easeEdgeTo(pb,sp.b[1],mid);
+    r={changed:!(r1&&r1.changed)||!(r2&&r2.changed),both:[r1,r2]};
+  }
+  [pa,pb].forEach(function(p){p.pts=outlineInfo(p).pts;p.box=bbox(p.pts);});
+  return {ok:true,id:id,verb:verb,result:r,after:walkSeams(pieces).filter(function(x){return x.id===id;})[0]};
+}
+function matchNotches(pieces,id,fracs){
+  const sp=SEAM_PAIRS.filter(function(x){return x.id===id;})[0];
+  if(!sp)return null;
+  const pa=byKey(pieces,sp.a[0]),pb=byKey(pieces,sp.b[0]);
+  if(!pa||!pb)return null;
+  const sa=pa.sa||1.0;
+  const rows=[];
+  (fracs||[0.5]).forEach(function(f){
+    [ [pa,sp.a[1]], [pb,sp.b[1]] ].forEach(function(it){
+      const p=it[0],nm=it[1];
+      const sg=p.segs.filter(function(s){return s.name===nm;})[0];
+      if(!sg)return;
+      const at=pointAtFraction(sg.pts,f);
+      const nx=-at.dir.y,ny=at.dir.x;
+      p.notches=p.notches||[];
+      p.notches.push({a:P(at.p.x+nx*(sa+0.6),at.p.y+ny*(sa+0.6)),b:P(at.p.x+nx*(sa-0.1),at.p.y+ny*(sa-0.1)),matched:true});
+      rows.push({piece:p.key,seg:nm,frac:f,at:{x:at.p.x,y:at.p.y}});
+    });
+  });
+  return rows;
+}
+function applySA(pieces,sa,opts){
+  opts=opts||{};
   pieces.forEach(function(p){
     p.sa=sa;
-    const inf=outlineInfo(p);
-    const dists=inf.segs.map(function(nm){
-      if(nm==='center')return 0;
-      if(nm==='hem')return sa+1.2;
-      return sa;
-    });
-    p.cut=offsetPoly(inf.pts,dists);
+    const ov=opts.override||p.saOverride||null;
+    const r=saOutline(p,sa,ov);
+    p.cut=r.pts;
+    p.saCorners=r.corners;
+    p.saAllow=r.allow;
+    p.saUsed=sa;
     p.notches=[];
     ensureGrain(p);
     p.segs.forEach(function(sg){
@@ -1262,8 +1521,8 @@ function applySA(pieces,sa){
       if(f==null)return;
       const at=pointAtFraction(sg.pts,f);
       const nx=-at.dir.y,ny=at.dir.x;
-      const o=at.p;
-      p.notches.push({a:P(o.x+nx*sa,o.y+ny*sa),b:P(o.x+nx*(sa-0.7),o.y+ny*(sa-0.7))});
+      const o=at.p,off=saAllowanceFor(sg.name,sa,ov);
+      p.notches.push({a:P(o.x+nx*off,o.y+ny*off),b:P(o.x+nx*Math.max(0.2,off-0.7),o.y+ny*Math.max(0.2,off-0.7))});
     });
   });
   return pieces;
@@ -1271,7 +1530,7 @@ function applySA(pieces,sa){
 /* ---------- exports ---------- */
 global.BatronEngine={
   SIZES:SIZES,GARMENTS:GARMENTS,draft:draft,outline:outline,segLen:segLen,bbox:bbox,flatViews:flatViews,ensureGrain:ensureGrain,auditPieces:auditPieces,
-  toPLT:toPLT,toDXF:toDXF,toPDF:toPDF,toSVG:toSVG,layout:layout,applySA:applySA
+  toPLT:toPLT,toDXF:toDXF,toPDF:toPDF,toSVG:toSVG,layout:layout,applySA:applySA,saOutline:saOutline,walkSeams:walkSeams,fixSeam:fixSeam,matchNotches:matchNotches,SA_RULES:SA_RULES,SEAM_PAIRS:SEAM_PAIRS,SEAM_MATCH_MM:SEAM_MATCH_MM,CORNER_NAMES:CORNER_NAMES
 };
 })(typeof window!=='undefined'?window:globalThis);
 /*ENGINE_END*/
@@ -1698,13 +1957,50 @@ function vitXML(){
   return x;
 }
 $('dl-vit').onclick=function(){save(base()+'.vit',vitXML(),'application/xml');};
+function svgRaster(svg,pxW){
+  return new Promise(function(res){
+    try{
+      const m=svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/);
+      const vbW=m?parseFloat(m[1]):360, vbH=m?parseFloat(m[2]):800;
+      const fixed=svg.replace(/style="width:100%;height:auto"/,'width="'+Math.round(vbW)+'" height="'+Math.round(vbH)+'"');
+      const blob=new Blob([fixed],{type:'image/svg+xml;charset=utf-8'});
+      const url=URL.createObjectURL(blob);
+      const img=new Image();
+      img.onload=function(){
+        try{
+          const W=pxW,H=Math.max(1,Math.round(pxW*(vbH/vbW)));
+          const cv=document.createElement('canvas');cv.width=W;cv.height=H;
+          const cx=cv.getContext('2d');
+          cx.fillStyle='#071A2C';cx.fillRect(0,0,W,H);
+          cx.drawImage(img,0,0,W,H);
+          URL.revokeObjectURL(url);
+          const d=cv.toDataURL('image/jpeg',0.92);
+          const b64=d.slice(d.indexOf(',')+1);const bin=atob(b64);
+          const u=new Uint8Array(bin.length);
+          for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+          res({jpeg:u,w:W,h:H,mmW:210,mmH:210*(vbH/vbW)});
+        }catch(e){res(null);}
+      };
+      img.onerror=function(){URL.revokeObjectURL(url);res(null);};
+      img.src=url;
+    }catch(e){res(null);}
+  });
+}
+async function pdfWithSheet(half){
+  if(!st.out)return null;
+  let sheet=null;
+  try{sheet=await svgRaster(sheetSVG(st.out,st.design,meas()),900);}catch(e){sheet=null;}
+  const mm=meas();
+  return E.toPDF(st.out.pieces,{label:base(),notes:st.out.notes,half:!!half,sheet:sheet,
+    sizeLine:(mm.label||'')+'  H'+mm.H+' B'+mm.B+' W'+mm.W+' Hip'+mm.Hip+' SL'+mm.SL+' L'+mm.L});
+}
 $('dl-pdf').onclick=function(){
   if(!st.out)return;
-  save(base()+'.pdf',E.toPDF(st.out.pieces,{label:base(),notes:st.out.notes}),'application/pdf');
+  pdfWithSheet(false).then(function(buf){ if(buf) save(base()+'.pdf',buf,'application/pdf'); });
 };
 $('dl-pdf-half').onclick=function(){
   if(!st.out)return;
-  save(base()+'-view-1to2.pdf',E.toPDF(st.out.pieces,{label:base()+' (1:2 VIEW ONLY)',notes:st.out.notes,half:true}),'application/pdf');
+  pdfWithSheet(true).then(function(buf){ if(buf) save(base()+'-view-1to2.pdf',buf,'application/pdf'); });
 };
 $('photo').onchange=function(e){
   const f=e.target.files&&e.target.files[0];if(!f)return;
