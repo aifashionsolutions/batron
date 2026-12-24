@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>باترون — من الصورة لملف قص</title>
 <meta name="theme-color" content="#04182C">
-<meta name="app-version" content="2026-12-23.8">
+<meta name="app-version" content="2026-12-24.1">
 <meta name="description" content="باترون إنتاجي بمقاسات: تيشيرت، هودي، ترينج، بالطو، قميص، بنطال — تصدير PLT و DXF و PDF.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23D8B24A'/%3E%3Cpath d='M8 22V10h6a4 4 0 0 1 0 8H8' stroke='%2304182C' stroke-width='2.4' fill='none'/%3E%3C/svg%3E">
 <style>
@@ -811,36 +811,47 @@ function auditPieces(pieces){
 function flatViews(pieces,design){
   design=design||{};
   const find=function(k){return pieces.filter(function(p){return p.key===k;})[0];};
-  const sl=find('sleeve');
+  function bezP(a,c1,c2,b,n){
+    const o=[];
+    for(let i=0;i<=n;i++){
+      const t=i/n,u=1-t;
+      o.push(P(u*u*u*a.x+3*u*u*t*c1.x+3*u*t*t*c2.x+t*t*t*b.x,
+               u*u*u*a.y+3*u*u*t*c1.y+3*u*t*t*c2.y+t*t*t*b.y));
+    }
+    return o;
+  }
+  function sleeveFrom(S,U){
+    const ang=15*Math.PI/180,d=P(Math.sin(ang),-Math.cos(ang)),pp=P(-d.y,d.x);
+    const M=P((S.x+U.x)/2,(S.y+U.y)/2);
+    const len=Math.max(20,(S.y-U.y)*3.4),hw=Math.max(5.5,(S.y-U.y)*0.42);
+    const C=P(M.x+d.x*len,M.y+d.y*len);
+    const cA=P(C.x-pp.x*hw,C.y-pp.y*hw),cB=P(C.x+pp.x*hw,C.y+pp.y*hw);
+    const cap=bezP(S,P(S.x+2.2,S.y-1.4),P(U.x+2.6,U.y+1.2),U,14);
+    const outer=bezP(S,P(S.x+3.5,S.y-len*0.35),P(cB.x+2.2,cB.y+len*0.2),cB,12);
+    return cap.concat([cA,cB],outer.slice().reverse());
+  }
   function mk(pc,en,ar){
     if(!pc)return null;
     const half=outline(pc).map(function(q){return P(q.x,q.y);});
-    const lines=[];
-    (pc.lines||[]).forEach(function(l){
-      if(l.type==='grain')return;
-      lines.push({type:l.type,name:l.name,pts:l.pts.map(function(q){return P(q.x,q.y);})});
-    });
-    let sleeve=null,armMid=null;
-    if(sl&&pc.segs){
-      const arm=pc.segs.filter(function(x){return x.name==='armhole';})[0];
-      if(arm&&arm.pts.length>1){
-        let sh=arm.pts[0];
-        arm.pts.forEach(function(q){if(q.y>sh.y)sh=q;});
-        armMid=sh;
-        const bb=bbox(sl.pts),capY=bb.y1,W=bb.w||1;
-        const th=18*Math.PI/180,ct=Math.cos(th),st=Math.sin(th);
-        sleeve=sl.pts.map(function(q){
-          const lx=(q.x-bb.x0)-W/2, ly=capY-q.y;
-          const X=lx*ct+ly*st, Y=-lx*st+ly*ct;
-          return P(sh.x+X,sh.y-Y);
-        });
-      }
+    const arm=(pc.segs||[]).filter(function(x){return x.name==='armhole';})[0];
+    let sleeve=null,collar=null;
+    if(arm&&arm.pts.length>1){
+      const S=arm.pts[arm.pts.length-1],U=arm.pts[0];
+      sleeve=sleeveFrom(S,U);
     }
-    const all=half.concat(sleeve||[]);
+    const neck=(pc.segs||[]).filter(function(x){return x.name==='neck';})[0];
+    if(neck&&neck.pts.length>2&&design.neck!=='hood'){
+      const np=neck.pts,hcol=(design.neck==='stand')?5.2:4.2;
+      const top=np.map(function(q,i){
+        const k=i/(np.length-1);
+        return P(q.x*(1+0.10*(1-k))+0.5,q.y+hcol*(1-0.25*k));
+      });
+      collar=np.concat(top.slice().reverse());
+    }
+    const all=half.concat(sleeve||[]).concat(collar||[]);
     const raw=bbox(all);
     const mx=Math.max(Math.abs(raw.x0),Math.abs(raw.x1));
-    const box={x0:-mx,x1:mx,y0:raw.y0,y1:raw.y1,w:2*mx,h:raw.h};
-    return {key:pc.key,en:en,ar:ar,half:half,sleeve:sleeve,lines:lines,box:box,armMid:armMid,piece:pc};
+    return {key:pc.key,en:en,ar:ar,half:half,sleeve:sleeve,collar:collar,lines:[],box:{x0:-mx,x1:mx,y0:raw.y0,y1:raw.y1,w:2*mx,h:raw.h},piece:pc};
   }
   const out=[];
   const vf=mk(find('front'),'FRONT','أمام');
@@ -1330,8 +1341,9 @@ function sheetSVG(res,design,m){
     const T=function(q){return [cx+q.x*k,by-(q.y-b.y0)*k];};
     const poly=function(pts,cls){return '<polygon points="'+pts.map(function(q){const t=T(q);return t[0].toFixed(1)+','+t[1].toFixed(1);}).join(' ')+'" class="'+cls+'"/>';};
     const mir=function(pts){return pts.map(function(q){return {x:-q.x,y:q.y};});};
-    g+=poly(v.half,'flat-cut')+poly(mir(v.half),'flat-cut');
     if(v.sleeve){g+=poly(v.sleeve,'flat-cut')+poly(mir(v.sleeve),'flat-cut');}
+    g+=poly(v.half,'flat-cut')+poly(mir(v.half),'flat-cut');
+    if(v.collar){g+=poly(v.collar,'flat-cut')+poly(mir(v.collar),'flat-cut');}
     // centre line
     const c0=T({x:0,y:b.y0}),c1=T({x:0,y:b.y1});
     g+='<line x1="'+c0[0].toFixed(1)+'" y1="'+c0[1].toFixed(1)+'" x2="'+c1[0].toFixed(1)+'" y2="'+c1[1].toFixed(1)+'" class="flat-cf"/>';
