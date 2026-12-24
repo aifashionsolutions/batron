@@ -109,6 +109,10 @@ footer{text-align:center;font-size:11px;color:rgba(255,255,255,.5);margin-top:au
     <div class="card" id="deliverCard" hidden>
       <h2>تسليم الباترون</h2>
       <p class="mut" id="dReq">—</p>
+      <label for="genPhoto">صورة القطعة (اختياري — بتحدد النوع والقصّة فقط، المقاسات من الجدول)</label>
+      <input type="file" id="genPhoto" accept="image/*">
+      <div class="mut" id="photoMsg" style="margin-top:6px"></div>
+      <canvas id="photoMask" style="max-width:120px;border-radius:8px;margin-top:6px" hidden></canvas>
       <label for="genType">نوع القطعة</label>
       <select id="genType"></select>
       <label for="genSize">المقاس</label>
@@ -136,7 +140,7 @@ footer{text-align:center;font-size:11px;color:rgba(255,255,255,.5);margin-top:au
 </div>
 <script>
 (function(){
-  var BUILD='2026-12-24.4';
+  var BUILD='2026-12-24.5';
   var $=function(i){return document.getElementById(i)};
   /* Never let him sit on an older build: compare with the build stamp the server has. */
   function buildCheck(){
@@ -335,7 +339,7 @@ footer{text-align:center;font-size:11px;color:rgba(255,255,255,.5);margin-top:au
   /* ---- the one engine: this page does not carry a copy. It loads index.html (the same file the
      workshop app runs) and calls global.BatronEngine from it, so a pattern generated here is the
      same geometry, seam gate and allowance engine as everywhere else. ---- */
-  var ENGINE=null, ENGP=null;
+  var ENGINE=null, ENGWIN=null, ENGP=null, PHOTO=null;
   function withEngine(){
     if(ENGINE) return Promise.resolve(ENGINE);
     if(ENGP) return ENGP;
@@ -347,7 +351,7 @@ footer{text-align:center;font-size:11px;color:rgba(255,255,255,.5);margin-top:au
         try{
           var E=f.contentWindow&&f.contentWindow.BatronEngine;
           if(!E) throw new Error('المحرك ما صدّر BatronEngine');
-          ENGINE=E; res(E);
+          ENGINE=E; ENGWIN=f.contentWindow; res(E);
         }catch(e){ ENGP=null; rej(e); }
       };
       document.body.appendChild(f);
@@ -366,6 +370,44 @@ footer{text-align:center;font-size:11px;color:rgba(255,255,255,.5);margin-top:au
       });
     });
   }
+  /* The photo is design input only: it names the construction, never a measurement. The numbers
+     still come from the size table, exactly as the workshop app does it. */
+  $('genPhoto').addEventListener('change',function(ev){
+    var f=ev.target.files&&ev.target.files[0];
+    if(!f) return;
+    $('photoMsg').textContent='جارٍ قراءة الصورة…';
+    var img=new Image();
+    img.onload=function(){
+      try{
+        var maxW=520, sc=Math.min(1,maxW/img.width);
+        var W=Math.max(8,Math.round(img.width*sc)), H=Math.max(8,Math.round(img.height*sc));
+        var c=document.createElement('canvas'); c.width=W; c.height=H;
+        var g=c.getContext('2d'); g.drawImage(img,0,0,W,H);
+        var data=g.getImageData(0,0,W,H);
+        withEngine().then(function(E){
+          var P=ENGWIN.BatronPhoto;
+          if(!P) throw new Error('قارئ الصورة مش موجود في المحرك');
+          var r=P.read(data.data,W,H);
+          PHOTO=r;
+          if(r&&r.ok){
+            if(E.GARMENTS[r.type]) $('genType').value=r.type;
+            var cv=P.maskCanvas(r,120);
+            var box=$('photoMask');
+            if(cv&&box){ box.hidden=false; box.width=cv.width; box.height=cv.height;
+              var bg=box.getContext('2d'); bg.clearRect(0,0,box.width,box.height); bg.drawImage(cv,0,0); }
+            $('photoMsg').textContent='الصورة: '+((E.GARMENTS[r.type]||{}).name||r.type)
+              +' · كم '+(r.sleeve||'—')+' · رقبة '+(r.neck||'—')
+              +' · ثقة النوع '+Math.round(((r.conf&&r.conf.type)||0)*100)+'% — المقاسات من الجدول مش من الصورة.';
+          } else {
+            $('photoMsg').textContent='الصورة ما اتقرأتش ('+((r&&r.why)||'?')+') — اختار النوع والمقاس يدويًا.';
+          }
+        }).catch(function(e){ $('photoMsg').textContent='خطأ: '+String(e.message||e); });
+      }catch(e){ $('photoMsg').textContent='خطأ: '+String(e.message||e); }
+    };
+    img.onerror=function(){ $('photoMsg').textContent='الصورة ما اتحمّلتش.'; };
+    img.src=URL.createObjectURL(f);
+  });
+
   $('genBtn').addEventListener('click',function(){
     if(!LEASE){ $('genMsg').textContent='استحوذ على طلب أولًا.'; return; }
     var b=$('genBtn'); b.disabled=true; b.innerHTML='<span class="spin" style="border-top-color:#0B1F3A"></span>جارٍ التوليد';
