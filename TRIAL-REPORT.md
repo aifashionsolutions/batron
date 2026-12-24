@@ -1,4 +1,4 @@
-# Batron — trial build 2026-12-24.33 (verification build)
+# Batron — trial build 2026-12-24.34 (verification build)
 
 Trial page: https://aifashionsolutions.github.io/batron/trial.html
 Production page (unchanged): https://aifashionsolutions.github.io/batron/ — version 2026-12-24.32
@@ -36,8 +36,15 @@ corners that touch the fold line.
   here). Pen 1 = cut, one closed path; pen 2 = seam, markings, notches and the piece label.
 - PDF: PyMuPDF (page box and the calibration square) and pdftoppm at 72 dpi (raster measurement).
 
+## Layout (fixed in .34)
+The sheet now packs the CUT outlines instead of the seam outlines, and the page margin is added after
+packing. Over 220 garment/size combinations: 0 overlapping cut boxes (was 56), 0 cut paths inside the
+2 cm margin (lowest coordinate exactly 2.00 cm), smallest gap between neighbouring cut boxes exactly
+3.00 cm. Exports re-measured after the change: PLT 0.0012 cm, DXF 0.0000 cm, SVG 0.0005 cm worst
+error against the engine cut line; PDF still 210.00 x 297.00 mm with a 100.0 x 100.0 mm square.
+
 ## Still open
-Layout spacing still uses the seam bounding box (56 of 220 combinations overlap in the export layout);
+
 PLT pen assignment for text and the calibration square; cut-only / full-drawing export modes; the audit
 does not yet check the cut line; fixed tolerances; the printed drafting step 3 disagrees with the
 constants table on the front crotch formula; DXF header and AAMA conformance are unverified.
