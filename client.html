@@ -78,6 +78,27 @@ footer{text-align:center;font-size:11px;color:rgba(255,255,255,.5);margin-top:au
 .pat .dlrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
 .pat .dlrow button{flex:1 1 auto;border:0;border-radius:9px;padding:9px 10px;font-size:12px;font-weight:700;background:var(--navy);color:#fff;font-family:inherit}
 .pat .dlrow button.gh{background:#e8edf3;color:var(--navy)}
+
+.stepH{display:flex;align-items:center;gap:8px;font-size:15px;margin:18px 0 8px;padding-top:14px;border-top:1px solid var(--line)}
+.stepH .n{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--navy);color:#fff;font-size:13px;font-weight:800;flex:0 0 auto}
+.segrow{display:flex;gap:8px;margin:6px 0}
+.segrow>button{flex:1;padding:9px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--navy);font-family:inherit;font-size:13px;cursor:pointer}
+.segrow>button[aria-pressed="true"]{background:var(--navy);color:#fff;border-color:var(--navy)}
+.scroll{overflow:auto;max-height:260px;margin-top:6px;border:1px solid var(--line);border-radius:10px}
+table.sizes{width:100%;border-collapse:collapse;font-size:12px}
+table.sizes th{position:sticky;top:0;background:#EFEBE1;color:var(--navy);font-weight:700;padding:7px 6px;white-space:nowrap;text-align:center}
+table.sizes td{padding:6px;text-align:center;border-top:1px solid var(--line);color:var(--navy)}
+table.sizes tbody tr{cursor:pointer}
+table.sizes tbody tr[aria-selected="true"]{background:rgba(201,162,39,.18)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.grid2 label{font-size:12px;color:var(--muted);display:block}
+.grid2 input{letter-spacing:0;text-align:right;font-size:15px;padding:9px;margin-top:4px}
+details#quickPick{margin-top:10px}
+details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);padding:6px 0}
+#review .r{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:7px 0;border-bottom:1px dashed var(--line);align-items:baseline}
+#review .r:last-child{border-bottom:0}
+#review .r>span{color:var(--muted);flex:0 0 auto}
+#review .r>b{font-weight:700;text-align:left;flex:1}
 </style>
 </head>
 <body>
@@ -108,9 +129,10 @@ footer{text-align:center;font-size:11px;color:rgba(255,255,255,.5);margin-top:au
 
     <div class="card" id="newCard">
       <h2>طلب باترون جديد</h2>
-      <p class="mut">ارفع صورة القطعة، صحّح نوعها، اختار المقاس، واضغط ولّد. الباترون يتعمل هنا في الصفحة، وينحفظ في مجلد الورشة باسمك — والنقط تخصم مرة واحدة بس.</p>
+      <p class="mut">نفس خطوات صفحة المحرك: صورة (اختياري) ← النوع والخيارات والموديل ← المقاسات ← راجع ← ارسم. النقط تخصم مرة واحدة وقت الرسم.</p>
 
-      <label>صورة القطعة</label>
+      <h3 class="stepH"><span class="n">١</span> صورة القطعة <span class="tag">اختياري</span></h3>
+      <p class="mut">الصورة بتوصف التصميم بس. المقاسات بتيجي من الجدول أو منك.</p>
       <input type="file" id="photo" accept="image/*" hidden>
       <label class="upbtn" for="photo" id="photoBtn">ارفع صورة القطعة</label>
       <img id="photoPrev" alt="صورة القطعة" hidden>
@@ -122,6 +144,7 @@ footer{text-align:center;font-size:11px;color:rgba(255,255,255,.5);margin-top:au
         <div>دي <b>خمّنة</b> من الصورة — مش مؤكدة. صحّح النوع بالضغط على النوع الصح تحت، والتوليد مقفول لحد ما تأكّد.</div>
       </div>
 
+      <h3 class="stepH"><span class="n">٢</span> نوع القطعة والخيارات</h3>
       <label>نوع القطعة — اضغط على النوع الصح</label>
       <div class="chips" id="typeChips"></div>
       <div class="typeState bad" id="typeState">النوع مش مؤكد — اضغط على النوع الصح فوق.</div>
@@ -129,13 +152,48 @@ footer{text-align:center;font-size:11px;color:rgba(255,255,255,.5);margin-top:au
       <label>خيارات القطعة <span class="mut" style="font-weight:400">(كلها اختيارية — الافتراضي جاهز)</span></label>
       <div id="designOpts" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"></div>
 
-      <label>المقاس</label>
-      <div class="pickrow">
-        <div><select id="grp"><option value="men">رجالي</option><option value="women">نسائي</option><option value="kids">أطفال</option></select></div>
-        <div><select id="size"></select></div>
-      </div>
+      <label for="modelName">اسم الموديل <span class="mut" style="font-weight:400">(اختياري — بيتطبع في رأس الملفات)</span></label>
+      <input id="modelName" type="text" maxlength="40" placeholder="مثال: موديل ربيع ٢٦ — دفعة أولى" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);font-family:inherit;font-size:14px">
 
-      <button class="b2" id="genBtn" disabled>ولّد الباترون (نقطة واحدة)</button>
+      <h3 class="stepH"><span class="n">٣</span> المقاسات</h3>
+      <div class="segrow" id="szMode">
+        <button type="button" data-mode="table" aria-pressed="true">جدول مقاسات</button>
+        <button type="button" data-mode="manual" aria-pressed="false">مقاساتي يدوي</button>
+      </div>
+      <div id="tableMode">
+        <div class="segrow" id="szGroup">
+          <button type="button" data-group="kids" aria-pressed="true">أطفال</button>
+          <button type="button" data-group="women" aria-pressed="false">نساء</button>
+          <button type="button" data-group="men" aria-pressed="false">رجال</button>
+        </div>
+        <div class="segrow" id="szSystem">
+          <button type="button" data-system="eu" aria-pressed="true">أوروبي</button>
+          <button type="button" data-system="ar" aria-pressed="false">عربي (مصري/شامي)</button>
+        </div>
+        <div class="scroll"><table class="sizes" id="sizeTable"></table></div>
+      </div>
+      <div id="manualMode" hidden>
+        <div class="grid2">
+          <label>الطول (سم)<input id="m-H" type="number" inputmode="decimal" step="0.5" value="128"></label>
+          <label>الصدر (سم)<input id="m-B" type="number" inputmode="decimal" step="0.5" value="63"></label>
+          <label>الوسط (سم)<input id="m-W" type="number" inputmode="decimal" step="0.5" value="56"></label>
+          <label>الأرداف (سم)<input id="m-Hip" type="number" inputmode="decimal" step="0.5" value="68"></label>
+          <label>طول الكم (سم)<input id="m-SL" type="number" inputmode="decimal" step="0.5" value="42"></label>
+          <label>طول القطعة (سم)<input id="m-L" type="number" inputmode="decimal" step="0.5" value="50"></label>
+        </div>
+      </div>
+      <details id="quickPick"><summary>اختيار سريع بالمقاس (الطريقة القديمة)</summary>
+        <div class="pickrow">
+          <div><select id="grp"><option value="men">رجالي</option><option value="women">نسائي</option><option value="kids">أطفال</option></select></div>
+          <div><select id="size"></select></div>
+        </div>
+      </details>
+      <p class="mut" id="sizeNote"></p>
+
+      <h3 class="stepH"><span class="n">٤</span> راجع قبل الرسم</h3>
+      <div id="review"></div>
+
+      <button class="b2" id="genBtn" disabled>ارسم الباترون (نقطة واحدة)</button>
       <div class="err" id="genErr"></div>
       <div class="mut" id="genMsg"></div>
     </div>
@@ -160,7 +218,7 @@ footer{text-align:center;font-size:11px;color:rgba(255,255,255,.5);margin-top:au
     </div>
 
     <div class="card" id="outCard" hidden>
-      <h2>الباترون جاهز</h2>
+      <h2><span class="n">٥</span> الباترون</h2>
       <div class="mut" id="outInfo"></div>
       <div class="det" id="outDet" hidden></div>
       <button class="b1" id="dlPlt">تنزيل PLT (بلوتر / ماكينة قص)</button>
@@ -271,6 +329,7 @@ footer{text-align:center;font-size:11px;color:rgba(255,255,255,.5);margin-top:au
     });
   }
   function fillSizes(E){
+    try{ if(window.__szRefresh) window.__szRefresh(); }catch(e){}
     setTimeout(function(){ try{ if(window.__renderDesignOpts) window.__renderDesignOpts(SELTYPE||'tee'); }catch(e){} },60);
     var g=$('grp').value,sel=$('size'),list=(E.SIZES[g]||[]);
     sel.innerHTML='';
@@ -434,9 +493,10 @@ footer{text-align:center;font-size:11px;color:rgba(255,255,255,.5);margin-top:au
     if(!TYPE_OK){$('genErr').textContent='أكّد نوع القطعة الأول — اضغط على النوع الصح.';return;}
     if(C&&Number(C.balance)<1){$('genErr').textContent='مفيش نقط كافية على الكود ('+C.balance+'). كلّم الورشة تجددلك.';return;}
     if(!ENGINE){$('genErr').textContent='المحرك لسه بيحمّل — استنى لحظة وجرّب.';return;}
-    var E=ENGINE,g=$('grp').value,idx=Number($('size').value);
-    var m=(E.SIZES[g]||[])[idx];
-    if(!m){$('genErr').textContent='اختر المقاس.';return;}
+    var E=ENGINE;
+    var m=(window.__meas&&window.__meas())||null;
+    if(!m){$('genErr').textContent='اختار مقاس من الجدول أو اكتب مقاساتك.';return;}
+    var MODELNAME=(($('modelName')&&$('modelName').value)||'').trim();
     var type=SELTYPE||'tee';
     var b=$('genBtn');BUSY=true;b.disabled=true;
     b.innerHTML='<span class="spin dark"></span>جارٍ التوليد';
@@ -449,8 +509,9 @@ footer{text-align:center;font-size:11px;color:rgba(255,255,255,.5);margin-top:au
       var r=E.draft(type,m,DESIGN[type]||{});
       pieces=r.pieces.length;
       pcs=pieceRows(E,r); meas={B:m.B,W:m.W,Hip:m.Hip,SL:m.SL,L:m.L};
-      plt=E.toPLT(r.pieces,{notes:'Batron '+type+' '+m.eu});
-      dxf=E.toDXF(r.pieces,{notes:'Batron '+type+' '+m.eu});
+      var NOTES='Batron '+type+' '+m.eu+(MODELNAME?(' — '+MODELNAME):'');
+      plt=E.toPLT(r.pieces,{notes:NOTES});
+      dxf=E.toDXF(r.pieces,{notes:NOTES});
       label=((E.GARMENTS[type]||{}).name||type)+' '+m.eu;
       ver='a2-'+type+'-'+m.eu;
     }catch(e){
@@ -479,6 +540,104 @@ footer{text-align:center;font-size:11px;color:rgba(255,255,255,.5);margin-top:au
     });
   }
   $('genBtn').addEventListener('click',generate);
+  /* ---- steps ٣ و٤: جدول المقاسات / مقاساتي، والمراجعة قبل الرسم ----
+     نفس جدول المحرك ونفس منطق المقاسات، بس جوّه صفحة العميل. */
+  var SZ={mode:'table',group:'kids',row:3,system:'eu',manual:{H:128,B:63,W:56,Hip:68,SL:42,L:50}};
+  var LBL={tee:'تيشيرت',hoodie:'هودي',sweat:'سويت شيرت',jacket:'جاكيت بسحاب',tracksuit:'ترينج (جاكيت + بنطال)',coat:'بالطو',shirt:'قميص',pants:'بنطال',nightdress:'قميص نوم',camisole:'كميزول'};
+  var FIT={slim:'ضيقة',regular:'عادية',oversize:'واسعة'};
+  var SLV={short:'قصير',long:'طويل',none:'بدون'};
+  var NCK={crew:'دائري',v:'V',collar:'ياقة',hood:'كابوشون',stand:'واقفة',none:'—'};
+  var PKT={none:'بدون',patch:'مربع',kangaroo:'كانغر',cargo:'كارجو'};
+  function numv(v,d){var n=parseFloat(v);return isFinite(n)&&n>0?n:d;}
+  function sizeRows(){ return (ENGINE&&ENGINE.SIZES&&ENGINE.SIZES[SZ.group])||[]; }
+  window.__meas=function(){
+    if(SZ.mode==='manual'){
+      var mm={H:numv(SZ.manual.H,128),B:numv(SZ.manual.B,63),W:numv(SZ.manual.W,56),
+              Hip:numv(SZ.manual.Hip,68),SL:numv(SZ.manual.SL,42),L:numv(SZ.manual.L,50)};
+      mm.eu='CUSTOM'; mm.ar='مقاساتي'; mm.label='مقاساتي'; return mm;
+    }
+    var rows=sizeRows(); if(!rows.length) return null;
+    var r=rows[Math.min(SZ.row,rows.length-1)]; if(!r) return null;
+    var c=Object.assign({},r);
+    c.label=(SZ.system==='eu'?'EU ':'')+(SZ.system==='eu'?r.eu:r.ar);
+    return c;
+  };
+  function renderSizeTable(){
+    var t=$('sizeTable'); if(!t) return;
+    var rows=sizeRows(); if(!rows.length){ t.innerHTML=''; return; }
+    var hasCat=rows.some(function(r){return !!r.cat;});
+    var h='<thead><tr><th>'+(SZ.system==='eu'?'EU':'عربي')+'</th>'+(hasCat?'<th>كتالوج</th>':'')+'<th>طول</th><th>صدر</th><th>وسط</th><th>أرداف</th><th>كم</th><th>قطعة</th></tr></thead><tbody>';
+    rows.forEach(function(r,i){
+      h+='<tr data-i="'+i+'" aria-selected="'+(i===SZ.row)+'"><td><b>'+(SZ.system==='eu'?r.eu:r.ar)+'</b></td>'+(hasCat?'<td>'+(r.cat||'—')+'</td>':'')+'<td>'+r.H+'</td><td>'+r.B+'</td><td>'+r.W+'</td><td>'+r.Hip+'</td><td>'+r.SL+'</td><td>'+r.L+'</td></tr>';
+    });
+    t.innerHTML=h+'</tbody>';
+    [].slice.call(t.querySelectorAll('tbody tr')).forEach(function(tr){
+      tr.addEventListener('click',function(){ SZ.row=parseInt(tr.getAttribute('data-i'),10); renderSizeTable(); renderReview(); });
+    });
+  }
+  function renderManual(){
+    ['H','B','W','Hip','SL','L'].forEach(function(k){
+      var el=$('m-'+k); if(!el) return;
+      el.value=SZ.manual[k];
+      el.oninput=function(){ SZ.manual[k]=el.value; renderReview(); };
+    });
+  }
+  function designNow(){ try{ return DESIGN[SELTYPE||'tee']||{}; }catch(e){ return {}; } }
+  function renderReview(){
+    var box=$('review'); if(!box) return;
+    var type=SELTYPE||'tee', d=designNow(), m=window.__meas();
+    var model=(($('modelName')&&$('modelName').value)||'').trim();
+    if(!m){ box.innerHTML='<div class="mut">المحرك لسه بيحمّل — الجدول هيظهر بعد لحظة.</div>'; return; }
+    var rows=[
+      ['نوع القطعة',LBL[type]||type,''],
+      ['القصة',FIT[d.fit]||'عادية',''],
+      ['الكم',SLV[d.sleeve]||'—',''],
+      ['الرقبة',NCK[d.neck]||'—',''],
+      ['الجيوب',PKT[d.pockets]||'—',''],
+      ['الموديل',model||'—',''],
+      ['المقاس',m.label+(m.cat?(' · '+m.cat):''),SZ.mode==='table'?'من الجدول':'يدوي'],
+      ['طول / صدر / وسط / أرداف',m.H+' / '+m.B+' / '+m.W+' / '+m.Hip+' سم',''],
+      ['طول الكم / طول القطعة',m.SL+' / '+m.L+' سم','']
+    ];
+    box.innerHTML=rows.map(function(r){
+      return '<div class="r"><span>'+r[0]+'</span><b>'+r[1]+(r[2]?(' <span class="tag">'+r[2]+'</span>'):'')+'</b></div>';
+    }).join('');
+    var note=$('sizeNote');
+    if(note) note.textContent=(SZ.mode==='table')
+      ? 'الجدول ده مقاسات جسم — المحرك بيضيف الراحة حسب نوع القطعة.'
+      : 'المقاسات اللي بتدخلها هي مقاسات الجسم بالسنتيمتر.';
+  }
+  window.__review=renderReview;
+  window.__szRefresh=function(){ renderSizeTable(); renderReview(); };
+  (function(){
+    [].slice.call(document.querySelectorAll('#szMode button')).forEach(function(b){
+      b.addEventListener('click',function(){
+        SZ.mode=b.getAttribute('data-mode');
+        [].slice.call(document.querySelectorAll('#szMode button')).forEach(function(x){x.setAttribute('aria-pressed',String(x===b));});
+        var tm=$('tableMode'), mm=$('manualMode');
+        if(tm) tm.hidden=(SZ.mode!=='table');
+        if(mm) mm.hidden=(SZ.mode!=='manual');
+        renderReview();
+      });
+    });
+    [].slice.call(document.querySelectorAll('#szGroup button')).forEach(function(b){
+      b.addEventListener('click',function(){
+        SZ.group=b.getAttribute('data-group'); SZ.row=Math.min(SZ.row,Math.max(0,sizeRows().length-1));
+        [].slice.call(document.querySelectorAll('#szGroup button')).forEach(function(x){x.setAttribute('aria-pressed',String(x===b));});
+        var g=$('grp'); if(g) g.value=SZ.group;
+        fillSizes(ENGINE); renderSizeTable(); renderReview();
+      });
+    });
+    [].slice.call(document.querySelectorAll('#szSystem button')).forEach(function(b){
+      b.addEventListener('click',function(){
+        SZ.system=b.getAttribute('data-system');
+        [].slice.call(document.querySelectorAll('#szSystem button')).forEach(function(x){x.setAttribute('aria-pressed',String(x===b));});
+        renderSizeTable(); renderReview();
+      });
+    });
+    var mn=$('modelName'); if(mn) mn.addEventListener('input',renderReview);
+    renderManual(); renderSizeTable(); renderReview();
+  })();
   $('grp').addEventListener('change',function(){if(ENGINE)fillSizes(ENGINE);});
   /* ---- the same design choices the engine page offers, on the client's page ----
      Every control starts on the engine's default for that garment, so nothing is required:
@@ -530,7 +689,7 @@ footer{text-align:center;font-size:11px;color:rgba(255,255,255,.5);margin-top:au
         if(String(d[k])===v) o.selected=true;
         sel.appendChild(o);
       });
-      sel.addEventListener('change',function(){ d[k]=sel.value; });
+      sel.addEventListener('change',function(){ d[k]=sel.value; try{ if(window.__review) window.__review(); }catch(e){} });
       wrap.appendChild(lab); wrap.appendChild(sel);
       box.appendChild(wrap);
     });
