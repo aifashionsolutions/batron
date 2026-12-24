@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>باترون — من الصورة لملف قص</title>
 <meta name="theme-color" content="#04182C">
-<meta name="app-version" content="2026-12-24.12">
+<meta name="app-version" content="2026-12-24.13">
 <meta name="description" content="باترون إنتاجي بمقاسات: تيشيرت، هودي، ترينج، بالطو، قميص، بنطال — تصدير PLT و DXF و PDF.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23D8B24A'/%3E%3Cpath d='M8 22V10h6a4 4 0 0 1 0 8H8' stroke='%2304182C' stroke-width='2.4' fill='none'/%3E%3C/svg%3E">
 <style>
@@ -963,16 +963,19 @@ function flatViews(pieces,design){
   const Wb=slp?slp.box.w:0, Wc=slp?segLen(slp,'cuff'):0;
   const bandH=cuffPc?cuffPc.box.h:0.25*Wc;
   const collarH=colPc?0.5*colPc.box.h:4.4;
-  function sleeveFrom(S,U,hemY){
+  function sleeveFrom(S,U,hemY,slp,overlap){
     const cuffY=hemY;                                   // R3: cuff at hem level
     const L=Math.max(20,S.y-cuffY);
-    const gap=R.gap*Wb;
+    const gap=overlap?-(0.55*Wb):R.gap*Wb;
     const inC=P(U.x+gap,cuffY);
     const outC=P(inC.x+Wc,cuffY);
     const yb=U.y-R.bicep*L;                             // widest point (bicep)
     const outB=P(inC.x+Wb,yb);
+    /* the outer edge runs almost straight from the shoulder point to the widest point, so the
+       sleeve reads as a tapering shape hanging beside the body, not a dome on top of it */
     const run=outB.x-S.x,drop=Math.max(1,S.y-yb);
-    const cap=bezP(S,P(S.x+R.cap1[0]*run,S.y-R.cap1[1]*drop),P(outB.x-R.cap2[0]*run,outB.y+R.cap2[1]*drop),outB,18);
+    const bow=Math.min(1.6,0.09*run);
+    const cap=bezP(S,P(S.x+run*0.34,S.y-drop*0.34+bow),P(S.x+run*0.68,S.y-drop*0.68+bow),outB,18);
     const d2=Math.max(1,outB.y-cuffY),r2=outB.x-outC.x;
     const outer=bezP(outB,P(outB.x+0.06*r2,outB.y-0.34*d2),P(outC.x+0.03*r2,cuffY+0.32*d2),outC,12);
     const up=Math.max(1,U.y-cuffY);
@@ -993,7 +996,7 @@ function flatViews(pieces,design){
     let sleeve=null,collar=null,cuff=null,cuffEdge=null,grain=null;
     if(arm&&arm.pts.length>1&&Wb>0){
       const S=arm.pts[arm.pts.length-1],U=arm.pts[0];
-      const sh=sleeveFrom(S,U,pc.box?pc.box.y0:0);
+      const sh=sleeveFrom(S,U,pc.box?pc.box.y0:0,find('sleeve'),!!design.flatOverlap);
       sleeve=sh.poly;cuff=sh.cuff;cuffEdge=sh.cuffEdge;grain=sh.grain;
     }
     const neck=(pc.segs||[]).filter(function(x){return x.name==='neck';})[0];
