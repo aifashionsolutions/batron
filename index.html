@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>باترون — من الصورة لملف قص</title>
 <meta name="theme-color" content="#04182C">
-<meta name="app-version" content="2026-12-24.14">
+<meta name="app-version" content="2026-12-24.15">
 <meta name="description" content="باترون إنتاجي بمقاسات: تيشيرت، هودي، ترينج، بالطو، قميص، بنطال — تصدير PLT و DXF و PDF.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23D8B24A'/%3E%3Cpath d='M8 22V10h6a4 4 0 0 1 0 8H8' stroke='%2304182C' stroke-width='2.4' fill='none'/%3E%3C/svg%3E">
 <style>
@@ -790,6 +790,11 @@ function draftPants(C,design){
              labels:{waist:'محيط الوسط',length:'الطول من الوسط للذيل',hem:'عرض فتحة الرجل (محيط)'}};
   return {pieces:pieces,checks:checks,bom:bom,cmp:cmp,dims:{panel:panel,legLen:legLen,rise:riseAvg}};
 }
+const PIECE_CODE={front:'FRONT',back:'BACK',sleeve:'SLEEVE',neckband:'NECKBAND',hood:'HOOD',collar:'COLLAR',stand:'STAND',cuff:'CUFF',waistband:'WAISTBAND',pocket:'POCKET',belt:'BELT',cargo:'CARGO',flap:'FLAP',zipband:'ZIPBAND',facing:'FACING',beltloop:'BELTLOOP',innerpocket:'INNERPOCKET',linfront:'LIN-FRONT',linback:'LIN-BACK',linsleeve:'LIN-SLEEVE'};
+function stampCodes(pieces){
+  (pieces||[]).forEach(function(p){if(!p.code)p.code=PIECE_CODE[p.key]||String(p.key||'').toUpperCase();});
+  return pieces;
+}
 function draft(key,m,design){
   const C={H:m.H,B:m.B,W:m.W,Hip:m.Hip,SL:m.SL,L:m.L};
   if(GARMENTS[key].kind==='combo'){
@@ -801,12 +806,13 @@ function draft(key,m,design){
     bot.pieces.forEach(function(p){p.part='PNT';p.name='بنطال · '+p.name;});
     const bom=[].concat(top.bom||[],bot.bom||[]);
     const checks=top.checks.concat(bot.checks);
+    stampCodes(top.pieces);stampCodes(bot.pieces);
     return {pieces:top.pieces.concat(bot.pieces),checks:checks,bom:bom,
             parts:[{name:'الجاكيت',key:'JKT',pieces:top.pieces},{name:'البنطال',key:'PNT',pieces:bot.pieces}],
             cmp:top.cmp,zipLen:top.zipLen||0,dims:{}};
   }
-  if(GARMENTS[key].kind==='bottom')return draftPants(C,design);
-  return draftTop(C,key,design);
+  if(GARMENTS[key].kind==='bottom'){const r=draftPants(C,design);stampCodes(r.pieces);return r;}
+  const r=draftTop(C,key,design);stampCodes(r.pieces);return r;
 }
 /* ---------- layout ---------- */
 function layout(pieces,rowW,gap){
@@ -1739,7 +1745,7 @@ function sheetSVG(res,design,m){
   let g='';
   let y=pad;
   // title
-  const title=(LBL[st.garment]||'')+' — '+m.label+(m.cat?' ('+m.cat+')':'');
+  const title=(LBL[st.garment]||'')+' — مقاس '+m.label+(m.cat&&m.cat!==m.label?' ('+m.cat+')':'');
   g+='<text x="'+(W/2)+'" y="'+(y+13)+'" text-anchor="middle" font-size="13" font-weight="700" fill="#F2D891">'+title+'</text>';
   g+='<text x="'+(W/2)+'" y="'+(y+24)+'" text-anchor="middle" font-size="8" fill="#93AAC3">الرسم الفني توضيحي ومش بمقاس — المقاسات الحقيقية في الجدول وهندسة القطع</text>';
   y+=22;
@@ -1811,72 +1817,103 @@ function sheetSVG(res,design,m){
     g+='<text x="'+cx+'" y="'+(by+14)+'" text-anchor="middle" font-size="11" fill="#E9F0F8">'+(v.ar||v.en)+'</text>';
     y+=flatH;
   });
+  // ---- RTL tables: every row is anchored to the right edge (anchor=end) so nothing can run off
+  // the right side, and long labels wrap instead of being clipped. Sheet width is fixed, so the
+  // same layout holds from 360 px up.
+  const R=W-pad, Lft=pad, MID=W/2;
+  const tx=function(txt,x,yy,size,fill,anchor,weight){
+    return '<text x="'+x.toFixed(1)+'" y="'+yy.toFixed(1)+'" text-anchor="'+(anchor||'end')+'" font-size="'+size+'" fill="'+fill+'"'+(weight?' font-weight="'+weight+'"':'')+'>'+String(txt)+'</text>';
+  };
+  const WRAP=function(txt,max){
+    const words=String(txt).split(' '),out=[];let cur='';
+    words.forEach(function(w){
+      const t=cur?cur+' '+w:w;
+      if(t.length>max&&cur){out.push(cur);cur=w;}else cur=t;
+    });
+    if(cur)out.push(cur);
+    return out;
+  };
+  const head=function(txt,yy){return tx(txt,R,yy+12,11,'#F2D891','end','700');};
   // legend
   y+=6;
   const LG=[['#F2D891','خط القص (CUT)','solid'],['#5FB8E8','خط الخياطة (SEAM)','dash'],['#4FC08D','اتجاه النسيج (GRAIN)','arrow'],['#E2685F','ثقب علامة (DRILL)','dot'],['#E8C15A','خط علامة (PLACEMENT)','dash']];
-  g+='<rect x="'+pad+'" y="'+y+'" width="'+(W-pad*2)+'" height="'+(LG.length*16+22)+'" rx="8" fill="rgba(216,178,74,.06)" stroke="rgba(216,178,74,.35)"/>';
-  g+='<text x="'+(W-pad-8)+'" y="'+(y+15)+'" text-anchor="start" font-size="11" font-weight="700" fill="#F2D891">مربع المفاتيح</text>';
+  g+='<rect x="'+Lft+'" y="'+y+'" width="'+(W-pad*2)+'" height="'+(LG.length*16+22)+'" rx="8" fill="rgba(216,178,74,.06)" stroke="rgba(216,178,74,.35)"/>';
+  g+=head('مربع المفاتيح',y);
   LG.forEach(function(row,i){
-    const ly=y+26+i*16, lx0=W-pad-10, lx1=lx0-34;
+    const ly=y+26+i*16, sx1=R-8, sx0=sx1-30, lx=sx0-8;
     const dash=row[2]==='dash'?'stroke-dasharray="4 2"':'';
     if(row[2]==='arrow'){
-      g+='<line x1="'+lx1+'" y1="'+ly+'" x2="'+lx0+'" y2="'+ly+'" stroke="'+row[0]+'" stroke-width="1.4"/><path d="M'+lx0+' '+ly+'l-4 -2.4l0 4.8z" fill="'+row[0]+'"/>';
+      g+='<line x1="'+sx1+'" y1="'+ly+'" x2="'+sx0+'" y2="'+ly+'" stroke="'+row[0]+'" stroke-width="1.4"/><path d="M'+sx1+' '+ly+'l-4 -2.4l0 4.8z" fill="'+row[0]+'"/>';
     }else if(row[2]==='dot'){
-      g+='<circle cx="'+((lx0+lx1)/2)+'" cy="'+ly+'" r="2.6" fill="'+row[0]+'"/>';
+      g+='<circle cx="'+((sx0+sx1)/2)+'" cy="'+ly+'" r="2.6" fill="'+row[0]+'"/>';
     }else{
-      g+='<line x1="'+lx1+'" y1="'+ly+'" x2="'+lx0+'" y2="'+ly+'" stroke="'+row[0]+'" stroke-width="1.2" '+dash+'/>';
+      g+='<line x1="'+sx1+'" y1="'+ly+'" x2="'+sx0+'" y2="'+ly+'" stroke="'+row[0]+'" stroke-width="1.2" '+dash+'/>';
     }
-    g+='<text x="'+(lx1-6)+'" y="'+(ly+4)+'" text-anchor="start" font-size="10" fill="#E9F0F8">'+row[1]+'</text>';
+    g+=tx(row[1],lx,ly+4,10,'#E9F0F8','end');
   });
   y+=LG.length*16+30;
   // measurements
   const cm=res.cmp||{};
-  const rows=[['الصدر (محيط)',Math.round((m.B+(GARMENTS_EASE(st.garment,design)))*10)/10],['الوسط (محيط)',Math.round(m.W*10)/10],['الأرداف (محيط)',Math.round(m.Hip*10)/10],['طول القطعة',Math.round((cm.length||m.L)*10)/10]];
-  if(res.zipLen)rows.push(['طول السحاب',res.zipLen]);
-  g+='<text x="'+(W-pad-8)+'" y="'+(y+12)+'" text-anchor="start" font-size="11" font-weight="700" fill="#F2D891">قياسات مرجعية (سم)</text>';
+  const kind=(E.GARMENTS[st.garment]||{}).kind;
+  const isBottom=(kind==='bottom');
+  const rows=isBottom
+    ? [['الوسط (محيط)',Math.round(m.W*10)/10],['الأرداف (محيط)',Math.round(m.Hip*10)/10],['طول القطعة',Math.round((cm.length||m.L)*10)/10]]
+    : [['الصدر (محيط)',Math.round((m.B+(GARMENTS_EASE(st.garment,design)))*10)/10],['الوسط (محيط)',Math.round(m.W*10)/10],['الأرداف (محيط)',Math.round(m.Hip*10)/10],['طول القطعة',Math.round((cm.length||m.L)*10)/10]];
+  /* the zip length is only its own row when it is shorter than the piece; otherwise it repeats the length */
+  const pieceLen=Math.round((cm.length||m.L)*10)/10;
+  if(res.zipLen&&Math.abs(res.zipLen-pieceLen)>1)rows.push(['طول السحاب',res.zipLen]);
+  g+=head('قياسات مرجعية (سم)',y);
   rows.forEach(function(r,i){
     const ry=y+26+i*15;
-    g+='<text x="'+(W-pad-8)+'" y="'+ry+'" text-anchor="start" font-size="10" fill="#E9F0F8">'+r[0]+'</text>';
-    g+='<text x="'+(W-pad-8)+'" y="'+ry+'" text-anchor="end" font-size="10" fill="#F2D891" dx="-150">'+r[1]+'</text>';
+    g+=tx(r[0],R,ry,10,'#E9F0F8','end');
+    g+=tx(r[1],MID+30,ry,10,'#F2D891','end');
   });
   y+=26+rows.length*15+8;
-  // qty table
-  g+='<text x="'+(W-pad-8)+'" y="'+(y+12)+'" text-anchor="start" font-size="11" font-weight="700" fill="#F2D891">جدول الكميات</text>';
+  // qty table: name (right) | code (middle) | quantity (left)
+  g+=head('جدول الكميات',y);
   y+=20;
   res.pieces.forEach(function(pc){
     const cut=(pc.note||'').indexOf('الثنية')>=0||(pc.note||'').indexOf('FOLD')>=0?'قص ١ على الثنية':'قص '+(pc.qty||1);
-    g+='<text x="'+(W-pad-8)+'" y="'+(y+10)+'" text-anchor="start" font-size="10" fill="#E9F0F8">'+pc.name+'</text>';
-    g+='<text x="'+(W-pad-8)+'" y="'+(y+10)+'" text-anchor="start" font-size="10" fill="#93AAC3" dx="-190">'+cut+'</text>';
-    g+='<text x="'+(W-pad-8)+'" y="'+(y+10)+'" text-anchor="start" font-size="9" fill="#5C7A99" dx="-115">'+(pc.code||'')+'</text>';
+    g+=tx(pc.name,R,y+10,10,'#E9F0F8','end');
+    g+=tx(pc.code||'',MID+6,y+10,9,'#5C7A99','end');
+    g+=tx(cut,Lft,y+10,10,'#93AAC3','start');
     y+=16;
   });
   // seam walk (per size) - the first thing a factory checks
   y+=12;
   const seams=(res.seams&&res.seams.length)?res.seams:E.walkSeams(res.pieces);
   if(seams.length){
-    g+='<text x="'+(W-pad-8)+'" y="'+(y+12)+'" text-anchor="start" font-size="11" font-weight="700" fill="#F2D891">مطابقة الدرزات (Walk) — الفرق بالمليمتر</text>';
+    g+=head('مطابقة الدرزات (Walk) — الفرق بالمليمتر',y);
     y+=22;
     seams.forEach(function(sm){
       const col=sm.status==='match'?'#4FC08D':(sm.status==='ease'?'#E8C15A':'#E2685F');
-      g+='<text x="'+(W-pad-8)+'" y="'+(y+10)+'" text-anchor="start" font-size="9.5" fill="#E9F0F8">'+sm.label+'</text>';
-      g+='<text x="'+(W-pad-8)+'" y="'+(y+10)+'" text-anchor="end" font-size="9.5" fill="'+col+'" dx="-8">'+(sm.diffMm>0?'+':'')+sm.diffMm.toFixed(1)+' مم</text>';
-      g+='<text x="'+(W-pad-8)+'" y="'+(y+10)+'" text-anchor="end" font-size="8.5" fill="#93AAC3" dx="-64">'+sm.aLen.toFixed(1)+' ↔ '+sm.bLen.toFixed(1)+'</text>';
-      y+=15;
+      const lines=WRAP(sm.label,24);
+      lines.forEach(function(ln,i){
+        g+=tx(ln,R,y+10+i*12,9.5,'#E9F0F8','end');
+      });
+      g+=tx((sm.diffMm>0?'+':'')+sm.diffMm.toFixed(1)+' مم',MID+14,y+10,9.5,col,'end');
+      g+=tx(sm.aLen.toFixed(1)+' ↔ '+sm.bLen.toFixed(1),Lft,y+10,8.5,'#93AAC3','start');
+      y+=15+(lines.length-1)*12;
     });
     y+=4;
   }
-  // allowance + corner taxonomy actually used on the pieces
+  // allowance + corner taxonomy actually used on the pieces (rules wrap under the piece name)
   if(res.pieces&&res.pieces.length&&res.pieces[0].saCorners){
-    g+='<text x="'+(W-pad-8)+'" y="'+(y+12)+'" text-anchor="start" font-size="11" font-weight="700" fill="#F2D891">بدل الخياطة وزواياها</text>';
+    g+=head('بدل الخياطة وزواياها',y);
     y+=22;
     res.pieces.slice(0,6).forEach(function(pc){
       if(!pc.saCorners)return;
       const cnt={};pc.saCorners.forEach(function(c){if(c.rule!=='smooth')cnt[c.rule]=(cnt[c.rule]||0)+1;});
       const rules=Object.keys(cnt).map(function(k){return (E.CORNER_NAMES[k]||k)+'×'+cnt[k];}).join(' · ')||'—';
       const mx=Math.max.apply(null,pc.saCorners.map(function(c){return c.miterMm||0;}));
-      g+='<text x="'+(W-pad-8)+'" y="'+(y+10)+'" text-anchor="start" font-size="9.5" fill="#E9F0F8">'+pc.name+'</text>';
-      g+='<text x="'+(W-pad-8)+'" y="'+(y+10)+'" text-anchor="end" font-size="8.5" fill="#93AAC3" dx="-8">'+rules+' · أطول miter '+mx.toFixed(0)+' مم</text>';
-      y+=14;
+      g+=tx(pc.name,R,y+10,9.5,'#E9F0F8','end');
+      g+=tx('أطول miter '+mx.toFixed(0)+' مم',Lft,y+10,8.5,'#93AAC3','start');
+      y+=13;
+      WRAP(rules,46).forEach(function(ln){
+        g+=tx(ln,R,y+10,8.5,'#93AAC3','end');
+        y+=12;
+      });
+      y+=3;
     });
     y+=4;
   }
