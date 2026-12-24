@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>باترون — من الصورة لملف قص</title>
 <meta name="theme-color" content="#04182C">
-<meta name="app-version" content="2026-12-24.2">
+<meta name="app-version" content="2026-12-24.3">
 <meta name="description" content="باترون إنتاجي بمقاسات: تيشيرت، هودي، ترينج، بالطو، قميص، بنطال — تصدير PLT و DXF و PDF.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23D8B24A'/%3E%3Cpath d='M8 22V10h6a4 4 0 0 1 0 8H8' stroke='%2304182C' stroke-width='2.4' fill='none'/%3E%3C/svg%3E">
 <style>
@@ -573,6 +573,13 @@ function draftTop(C,key,design){
     const yokeY=C.L-0.20*C.L;
     back.lines.push({type:'internal',name:'yoke',pts:[P(0,yokeY),P(d.HB,yokeY)]});
   }
+  if(zipOn||placket>0){
+    pieces.push(bandPiece('facing','واجهة أمام',Math.max(20,C.L-3),6,'قص ٢ — واجهة أمام (من القماش أو البطانة)',false));
+  }
+  if(key==='jacket'||key==='coat'||key==='tracksuit'){
+    pieces.push(bandPiece('beltloop','حلقة حزام',12,1.2,'قص ٤ — حلقات حزام',false));
+    pieces.push(rectPiece('innerpocket','جيب داخلي',14,15,'قص ٢ — جيب داخلي'));
+  }
   let zipLen=0;
   if(zipOn){
     const neckDrop=d.neckHalf*1.32;
@@ -765,8 +772,14 @@ function auditPieces(pieces){
   const add=function(ok,label,detail){out.push({ok:!!ok,label:label,detail:detail||''});};
   pieces.forEach(function(p){
     const pts=p.pts||[];
-    const closed=pts.length>2&&D(pts[0],pts[pts.length-1])<0.45;
-    add(closed,'حدود مقفولة · '+p.name,closed?'':'الحد الأخير مش راجع لنقطة البداية');
+    const sg=p.segs||[];
+    let gapBad=0;
+    for(let i=1;i<sg.length;i++){
+      const a=sg[i-1].pts[sg[i-1].pts.length-1],b=sg[i].pts[0];
+      if(D(a,b)>0.25)gapBad++;
+    }
+    const okShape=sg.length>1||(sg.length===1&&(sg[0].pts||[]).length>=3);
+    add(okShape&&gapBad===0,'حدود مقفولة · '+p.name,gapBad?gapBad+' وصلة مقطوعة بين الحروف':'');
     add(!polySelfX(pts),'مفيش تقاطع ذاتي · '+p.name);
     add((p.lines||[]).some(function(l){return l.type==='grain';}),'خط نسيج موجود · '+p.name);
     const bad=(p.lines||[]).filter(function(l){return l.type!=='grain'&&l.type!=='fold';}).filter(function(l){
@@ -1193,7 +1206,7 @@ global.BatronEngine={
 'use strict';
 const E=window.BatronEngine;
 const $=function(id){return document.getElementById(id);};
-const CODES={front:'FRONT',back:'BACK',sleeve:'SLEEVE',neckband:'NECKBAND',hood:'HOOD',collar:'COLLAR',stand:'STAND',cuff:'CUFF',waistband:'WAISTBAND',pocket:'POCKET',belt:'BELT',cargo:'CARGO',flap:'FLAP',zipband:'ZIPBAND'};
+const CODES={front:'FRONT',back:'BACK',sleeve:'SLEEVE',neckband:'NECKBAND',hood:'HOOD',collar:'COLLAR',stand:'STAND',cuff:'CUFF',waistband:'WAISTBAND',pocket:'POCKET',belt:'BELT',cargo:'CARGO',flap:'FLAP',zipband:'ZIPBAND',facing:'FACING',beltloop:'BELTLOOP',innerpocket:'INNERPOCKET'};
 const OPTS={
   tee:[{k:'sleeve',label:'الكم',v:[['short','قصير'],['long','طويل'],['none','بدون']]},
        {k:'fit',label:'القصة',v:[['slim','ضيقة'],['regular','عادية'],['oversize','واسعة']]}],
