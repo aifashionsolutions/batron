@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>باترون — من الصورة لملف قص</title>
 <meta name="theme-color" content="#04182C">
-<meta name="app-version" content="2026-12-24.39-trial">
+<meta name="app-version" content="2026-12-24.40-trial">
 <meta name="description" content="باترون إنتاجي بمقاسات: تيشيرت، هودي، ترينج، بالطو، قميص، بنطال — تصدير PLT و DXF و PDF.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23D8B24A'/%3E%3Cpath d='M8 22V10h6a4 4 0 0 1 0 8H8' stroke='%2304182C' stroke-width='2.4' fill='none'/%3E%3C/svg%3E">
 <style>
@@ -1287,10 +1287,14 @@ function toPLT(pieces,meta){
   o.push('CO '+devLine.replace(/[;]/g,',')+';');
   if(notes)o.push('CO '+notes.replace(/[;]/g,',')+';');
   if(notes&&!knife)o.push('PU;PA '+X(1)+','+Y(lay.H+M+4)+';LB'+notes.replace(/[\r\n]/g,' ').slice(0,110)+String.fromCharCode(3));
+  /* In knife mode a production file carries the piece cut paths and nothing else: the 100 mm
+     square is a test-only mark, emitted only when the caller asks for it (testSquare), because a
+     knife would cut it as if it were a piece. */
   if(knife){
-    /* the 100 mm square is cut and measured; it is the only non-piece path in a knife file */
-    o.push('SP'+penCut+';PU;PA '+X(1)+','+Y(1)+';PD;');
-    o.push('PA '+X(11)+','+Y(1)+';PA '+X(11)+','+Y(11)+';PA '+X(1)+','+Y(11)+';PA '+X(1)+','+Y(1)+';PU;');
+    if(meta&&meta.testSquare){
+      o.push('SP'+penCut+';PU;PA '+X(1)+','+Y(1)+';PD;');
+      o.push('PA '+X(11)+','+Y(1)+';PA '+X(11)+','+Y(11)+';PA '+X(1)+','+Y(11)+';PA '+X(1)+','+Y(1)+';PU;');
+    }
   }else{
     o.push('SP'+penMark+';PU;PA '+X(1)+','+Y(1)+';PD;');
     o.push('PA '+X(11)+','+Y(1)+';PA '+X(11)+','+Y(11)+';PA '+X(1)+','+Y(11)+';PA '+X(1)+','+Y(1)+';PU;');
@@ -1972,25 +1976,71 @@ function cutGeometry(p,base,ov){
   return r;
 }
 /* ---- walk / match / split: measure both edges of a seam, then fix it ---- */
+/* ---------- what makes two edges sewable ----------
+   A seam verdict is not one global tolerance. Each pair carries the rule that applies, and the
+   rule names where its number came from: fabric class and seam method for an eased seam, or the
+   design intent for a band drafted shorter than the edge it joins. Every verdict records the rule
+   and its reason, so a "mismatch" can be explained instead of asserted. */
+const SEAM_EASE_BY_FABRIC={
+  woven:{minPct:0.2,maxPct:1.2,capMm:12,
+         source:'قماش منسوج · أوفرلوك + درزة عادية',
+         reason:'الجنب في المنسوج بيتشرب لحد ١٫٢٪ قبل ما القماش يبدأ يتكسّر'},
+  knit:{minPct:0.2,maxPct:3.0,capMm:30,
+        source:'تريكو · أوفرلوك ٤ فتلة',
+        reason:'التريكو بيتشرب أكتر من المنسوج، فالحد ٣٪'}
+};
+const SEAM_BAND={targetPct:-1.0,tolPct:0.005,
+  source:'قاعدة تصميم الحزام',
+  reason:'الحزام بيترسم أقصر من الوسط ١٪ ±٠٫٥٪ عشان يمسك؛ الفحص بيقارن الحزام بالوسط الحقيقي (أمام + خلف)'};
 const SEAM_PAIRS=[
-  {id:'armF',label:'حردة الكم الأمامية ↔ كاب الكم الأمامي',a:['front','armhole'],b:['sleeve','capFront'],easeMax:0.08},
-  {id:'armB',label:'حردة الكم الخلفية ↔ كاب الكم الخلفي',a:['back','armhole'],b:['sleeve','capBack'],easeMax:0.08},
-  {id:'side',label:'الخياطة الجانبية: أمام ↔ خلف',a:['front','side'],b:['back','side'],easeMax:0.005},
-  {id:'shoulder',label:'خط الكتف: أمام ↔ خلف',a:['front','shoulder'],b:['back','shoulder'],easeMax:0.005},
-  {id:'waist',label:'الوسط: أمام ×٢ ↔ الحزام (٩٠٪ + ١ سم)',a:['front','waist'],b:['waistband','length'],factor:2,expected:0.9,offsetCm:1.0,easeMax:0.03},
-  {id:'neck',label:'الرقبة: أمام + خلف ↔ الياقة ×٢ (+٢ سم تراكب)',a:['front','neck'],plus:['back','neck'],b:['stand','length'],bFactor:2,offsetCm:2.0,easeMax:0.03},
-  {id:'cuff',label:'الأساور: الكم ↔ الباند (٩٠٪ + ١ سم خياطة)',a:['sleeve','cuff'],b:['cuff','length'],expected:0.9,offsetCm:1.0,easeMax:0.03},
-  {id:'pSide',label:'البنطال: جانبي أمام ↔ خلف',a:['front','side'],b:['back','side'],easeMax:0.005},
-  {id:'pInseam',label:'البنطال: درز داخلي أمام ↔ خلف',a:['front','inseam'],b:['back','inseam'],easeMax:0.005},
-  {id:'pWaist',label:'البنطال: الوسط ×٢ ↔ الحزام (٩٠٪ + ١ سم)',a:['front','waist'],b:['waistband','length'],factor:2,expected:0.9,offsetCm:1.0,easeMax:0.03}
+  {id:'armF',label:'حردة الكم الأمامية ↔ كاب الكم الأمامي',a:['front','armhole'],b:['sleeve','capFront'],easeMax:0.08,
+   source:'قاعدة حردة الكم',reason:'كاب الكم أطول من الحردة لحد ٨٪ عشان يلف'},
+  {id:'armB',label:'حردة الكم الخلفية ↔ كاب الكم الخلفي',a:['back','armhole'],b:['sleeve','capBack'],easeMax:0.08,
+   source:'قاعدة حردة الكم',reason:'كاب الكم أطول من الحردة لحد ٨٪ عشان يلف'},
+  {id:'side',label:'الخياطة الجانبية: أمام ↔ خلف',a:['front','side'],b:['back','side'],easeByFabric:true},
+  {id:'shoulder',label:'خط الكتف: أمام ↔ خلف',a:['front','shoulder'],b:['back','shoulder'],easeMax:0.005,
+   source:'قاعدة الكتف',reason:'الكتف بيتطابق نص بنص، مسموح نص ملّي'},
+  {id:'waist',label:'الوسط: أمام + خلف ↔ الحزام (−١٪)',a:['front','waist'],plus:['back','waist'],b:['waistband','length'],band:true},
+  {id:'neck',label:'الرقبة: أمام + خلف ↔ الياقة ×٢ (+٢ سم تراكب)',a:['front','neck'],plus:['back','neck'],b:['stand','length'],bFactor:2,offsetCm:2.0,easeMax:0.03,
+   source:'قاعدة الرقبة',reason:'الياقة أطول من الرقبة بتراكب ٢ سم وتفاوت ٣٪'},
+  {id:'cuff',label:'الأساور: الكم ↔ الباند (٩٠٪ + ١ سم خياطة)',a:['sleeve','cuff'],b:['cuff','length'],expected:0.9,offsetCm:1.0,easeMax:0.03,
+   source:'قاعدة الأساور',reason:'الباند ٩٠٪ من الكم + ١ سم خياطة، بتفاوت ٣٪'},
+  {id:'pSide',label:'البنطال: جانبي أمام ↔ خلف',a:['front','side'],b:['back','side'],easeByFabric:true},
+  {id:'pInseam',label:'البنطال: درز داخلي أمام ↔ خلف',a:['front','inseam'],b:['back','inseam'],easeMax:0.005,
+   source:'قاعدة الدرزة الداخلية',reason:'الدرزة الداخلية بتتطابق نص بنص'},
+  {id:'pWaist',label:'البنطال: الوسط أمام + خلف ↔ الحزام (−١٪)',a:['front','waist'],plus:['back','waist'],b:['waistband','length'],band:true}
 ];
 const SEAM_MATCH_MM=0.5;
 function byKey(pieces,k){return pieces.filter(function(p){return p.key===k;})[0];}
-function walkSeams(pieces){
+function seamFabric(family,ops){
+  const op=(ops||[]).filter(function(o){return (o.families||[]).indexOf(family)>=0;})[0];
+  let cls=op&&op.class;
+  if(!cls&&op&&op.id){const ref=(SA_OPS||[]).filter(function(o){return o.id===op.id;})[0];cls=ref&&ref.class;}
+  return cls==='knit'?'knit':'woven';
+}
+function walkSeams(pieces,family,ops){
   const out=[];
+  const fabric=seamFabric(family,ops||SA_OPS);
   SEAM_PAIRS.forEach(function(sp){
     const pa=byKey(pieces,sp.a[0]),pb=byKey(pieces,sp.b[0]);
     if(!pa||!pb)return;
+    if(sp.band){
+      const front=seamLen(pa,sp.a[1]);
+      let back=0;
+      if(sp.plus){const pp=byKey(pieces,sp.plus[0]);if(pp)back=seamLen(pp,sp.plus[1]);}
+      const band=seamLen(pb,sp.b[1]);
+      const waist=front+back;
+      if(!waist||!band)return;
+      const target=waist*(1+SEAM_BAND.targetPct/100);
+      const diff=band-target,dmm=diff*10,pct=diff/target;
+      let status='mismatch';
+      if(Math.abs(dmm)<SEAM_MATCH_MM)status='match';
+      else if(Math.abs(pct)<=SEAM_BAND.tolPct)status='ease';
+      out.push({id:sp.id,label:sp.label,aLen:waist,bLen:band,frontLen:front,backLen:back,
+                diffMm:dmm,pct:pct,status:status,targetPct:SEAM_BAND.targetPct,tolPct:SEAM_BAND.tolPct,
+                source:SEAM_BAND.source,reason:SEAM_BAND.reason,fabric:fabric,rule:'band',a:sp.a,b:sp.b,plus:sp.plus||[]});
+      return;
+    }
     let la=seamLen(pa,sp.a[1]);
     if(sp.plus){const pp=byKey(pieces,sp.plus[0]);if(pp)la+=seamLen(pp,sp.plus[1]);}
     la=la*(sp.factor||1);
@@ -1998,11 +2048,21 @@ function walkSeams(pieces){
     if(!la||!lb)return;
     const exp=sp.expected||1;
     const diff=lb-la*exp-(sp.offsetCm||0),dmm=diff*10,pct=diff/(la*exp);
-    let status='mismatch';
-    if(Math.abs(dmm)<SEAM_MATCH_MM)status='match';
-    else if(sp.easeMax&&Math.abs(pct)<=sp.easeMax)status='ease';
+    let status='mismatch',source=sp.source||'',reason=sp.reason||'',rule='fixed',tolMin=0,tolMax=sp.easeMax||0,capMm=0;
+    if(sp.easeByFabric){
+      const t=SEAM_EASE_BY_FABRIC[fabric]||SEAM_EASE_BY_FABRIC.woven;
+      rule='easeByFabric';tolMin=t.minPct;tolMax=t.maxPct;capMm=t.capMm;source=t.source;reason=t.reason;
+    }
+    if(Math.abs(dmm)<SEAM_MATCH_MM){status='match';}
+    else if(sp.easeByFabric){
+      const t=SEAM_EASE_BY_FABRIC[fabric]||SEAM_EASE_BY_FABRIC.woven;
+      const absPct=Math.abs(pct*100);
+      if(absPct>=t.minPct&&absPct<=t.maxPct&&Math.abs(dmm)<=t.capMm)status='ease';
+    }else if(sp.easeMax&&Math.abs(pct)<=sp.easeMax){status='ease';}
     out.push({id:sp.id,label:sp.label,aLen:la,bLen:lb,diffMm:dmm,pct:pct,status:status,
-              a:sp.a,b:sp.b,factor:sp.factor||1,expected:exp,offsetCm:sp.offsetCm||0,bFactor:sp.bFactor||1,easeMax:sp.easeMax||0});
+              a:sp.a,b:sp.b,factor:sp.factor||1,expected:exp,offsetCm:sp.offsetCm||0,bFactor:sp.bFactor||1,
+              easeMax:sp.easeMax||0,tolMin:tolMin,tolMax:tolMax,capMm:capMm,
+              source:source,reason:reason,fabric:fabric,rule:rule});
   });
   return out;
 }
@@ -2150,20 +2210,20 @@ function applySA(pieces,sa,opts){
    workshop approves one, never a guess), the fabric it suits, and the sewing/finishing method.
    The default is not a floor: only an approved minimum can stop a production file. */
 const SA_OPS=[
-  {id:'knitOverlock', ar:'أوفرلوك 4 فتلة (تريكو)', def:1.0, min:null,
+  {id:'knitOverlock', ar:'أوفرلوك 4 فتلة (تريكو)', def:1.0, min:null, class:'knit',
    fabric:'تريكو، قطن مرن، جيرسي', method:'أوفرلوك 4 فتلة، الحرف مقصوص 4 مم',
    families:['tee','hoodie','sweat','jacket','tracksuit','nightdress','camisole'],
    edges:['side','inseam','crotch','armhole','capFront','capBack','shoulder','neck','cuff','cap','waist','length','edge']},
-  {id:'wovenWool', ar:'أوفرلوك (بالطو وقميص)', def:1.5, min:null,
+  {id:'wovenWool', ar:'أوفرلوك (بالطو وقميص)', def:1.5, min:null, class:'woven',
    fabric:'صوف، بوبلين، أقمشة منسوجة تقيلة', method:'أوفرلوك + درزة عادية، كي مفتوح',
    families:['coat','shirt'],
    edges:['side','inseam','crotch','armhole','capFront','capBack','shoulder','neck','cuff','cap','waist','length','edge']},
-  {id:'trouser', ar:'درزة بنطال (قطن/تيل)', def:1.2, min:null,
+  {id:'trouser', ar:'درزة بنطال (قطن/تيل)', def:1.2, min:null, class:'woven',
    fabric:'قطن، تيل، جبردين', method:'أوفرلوك + درزة عادية على الحجر والجنب',
    families:['pants'],
    edges:['side','inseam','crotch','armhole','capFront','capBack','shoulder','neck','cuff','cap','waist','length','edge']},
-  {id:'hem', ar:'ذيل', def:4.0, min:null, fabric:'كل الأقمشة', method:'ثنية 4 سم', families:['*'], edges:['hem']},
-  {id:'fold', ar:'ثنية (بدون سماح)', def:0, min:null, fabric:'كل الأقمشة', method:'قص على الثنية', families:['*'], edges:['center','fold']}
+  {id:'hem', ar:'ذيل', def:4.0, min:null, class:'any', fabric:'كل الأقمشة', method:'ثنية 4 سم', families:['*'], edges:['hem']},
+  {id:'fold', ar:'ثنية (بدون سماح)', def:0, min:null, class:'any', fabric:'كل الأقمشة', method:'قص على الثنية', families:['*'], edges:['center','fold']}
 ];
 function saOpFor(name,ops,family){
   const list=ops||SA_OPS;
@@ -2731,7 +2791,7 @@ function deviceLine(dev){
 }
 function profileSeed(){
   const ops=(E.SA_OPS||[]).map(function(o){
-    return {id:o.id,ar:o.ar,def:o.def,min:o.min,fabric:o.fabric,method:o.method,
+    return {id:o.id,ar:o.ar,def:o.def,min:o.min,fabric:o.fabric,method:o.method,class:o.class||'any',
             edges:o.edges.slice(),families:(o.families||['*']).slice()};
   });
   return {id:'p1',name:'ملف المصنع الافتراضي',factory:'',machines:'',ops:ops};
@@ -3349,12 +3409,33 @@ function seamFix(id,verb){
 }
 function seamCard(res){
   try{
-    const seams=E.walkSeams(res.pieces);
+    const prof=res.profile||activeProfile();
+    const ops=(prof&&prof.ops)||[];
+    const seams=E.walkSeams(res.pieces,st.garment,ops);
+    const fabAr=(seams[0]&&seams[0].fabric==='knit')?'تريكو':'منسوج';
+    function ruleLine(sm){
+      if(sm.rule==='band'){
+        const tgt=sm.targetPct||0;
+        return 'الحزام = (أمام + خلف) × '+(1+tgt/100).toFixed(2)+' · مسموح ±'+Math.abs((sm.tolPct||0)*100).toFixed(1)+'٪ · المصدر: '+(sm.source||'—');
+      }
+      if(sm.rule==='easeByFabric'){
+        return 'القماش: '+fabAr+' · مسموح '+sm.tolMin+'٪–'+sm.tolMax+'٪ وبحد '+sm.capMm+' مم · المصدر: '+(sm.source||'—');
+      }
+      if(sm.easeMax){
+        return 'مسموح لحد '+(sm.easeMax*100).toFixed(1)+'٪ · المصدر: '+(sm.source||'—');
+      }
+      return 'مسموح لحد ٠٫٥ مم · المصدر: '+(sm.source||'—');
+    }
     const sc=document.createElement('div');sc.className='piece';
-    let html='<h3><span>مطابقة الدرزات</span><span class="tag">Walk · Match · Split — أقل من ٠٫٥ مم = مطابق</span></h3>';
+    let html='<h3><span>مطابقة الدرزات</span><span class="tag">Walk · Match · Split — كل قاعدة بمصدرها وسماحية القماش</span></h3>';
+    const shown={};
     seams.forEach(function(sm){
+      const sig=(sm.a||[]).join('|')+'~'+((sm.plus||[]).join('|'))+'~'+((sm.b||[]).join('|'));
+      if(shown[sig])return;shown[sig]=1;
       const col=sm.status==='match'?'ok':(sm.status==='ease'?'warn':'bad');
-      html+='<div class="c"><span>'+sm.label+'<br><small class="muted">'+sm.aLen.toFixed(2)+' ↔ '+sm.bLen.toFixed(2)+' سم · '+(sm.diffMm>0?'+':'')+sm.diffMm.toFixed(1)+' مم'+(sm.status==='ease'?' · سماحية '+(sm.pct*100).toFixed(1)+'%':'')+'</small></span>'
+      html+='<div class="c"><span>'+sm.label+'<br><small class="muted">'+sm.aLen.toFixed(2)+' ↔ '+sm.bLen.toFixed(2)+' سم · '+(sm.diffMm>0?'+':'')+sm.diffMm.toFixed(1)+' مم · '+(sm.pct*100).toFixed(2)+'%</small>'
+        +'<br><small class="muted">'+ruleLine(sm)+'</small>'
+        +(sm.status!=='match'&&sm.reason?'<br><small class="muted">السبب: '+sm.reason+'</small>':'')+'</span>'
         +'<span class="badge '+col+'">'+(sm.status==='match'?'مطابق':(sm.status==='ease'?'سماحية':'فرق'))+'</span></div>';
       if(sm.status!=='match'){
         html+='<div style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px">'

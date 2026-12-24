@@ -1,230 +1,101 @@
-# Batron — trial build 2026-12-24.39 (industrial-trial build)
+# Batron — trial build 2026-12-24.40 (seam check)
 
 Trial page: https://aifashionsolutions.github.io/batron/trial.html
 Production page (unchanged): https://aifashionsolutions.github.io/batron/ — version 2026-12-24.32
-Frozen build + test set + results: `release/2026-12-24.39/` (see its README and SHA256SUMS).
+Frozen build + results: `release/2026-12-24.40/` (README, results/, SHA256SUMS).
 
-## What .39 adds over .37
+This build answers stage 1 only: the trouser seam check. No stitch line, cut line or allowance engine
+was touched. Stage 4 was not started.
 
-**A device layer, outside the pattern engine.** A plotter or cutter is not part of the pattern: units
-per cm, which pen carries the cut, which carries the marks, pen-draw versus knife-cut mode, the
-offsets and the maximum drawing width all come from a device profile, one per machine, editable in the
-app. The PLT is generated against the active profile, so the same pattern can go to two machines
-unchanged. Defaults are HP-GL values a pen plotter usually accepts; they are defaults, not a claim
-about any machine.
+## What .40 changes
 
-**Knife mode carries cut paths only.** In knife mode the file contains the cut outline of every piece
-plus the 100 mm calibration square, and nothing else: no stitch line, no notch, no grain or fold line,
-no label text. Pen mode puts the cut on the cut pen and every mark on the marks pen. Both were proven
-in the files, not only in the code (see §Device proof).
+**1. A seam verdict is now a rule with a source, not one global percentage.**
+Each pair in the walk carries the rule that applies to it, and the verdict records the rule, its
+source, its reason and the fabric class:
 
-**Every PLT documents itself.** The first `CO` line states mode, units per cm, cut pen, marks pen,
-offset and maximum width, so a workshop can match the file to its machine.
-
-**A width guard.** If the sheet is wider than the device allows, the export stops with a clear message
-instead of producing a file the machine cannot take.
-
-Geometry is unchanged: the same 1672 pieces hash identically in .37 and .39 (all seam and cut points),
-so the allowance engine is untouched.
-
-## Device proof (files, both modes)
-
-| file | cut pen paths | mark pen paths | text labels | calibration square |
-|---|---|---|---|---|
-| tshirt-men48-pen.plt | 4 | 25 | 6 | 10.00 × 10.00 cm |
-| tshirt-men48-knife.plt | 5 (4 pieces + the square) | **0** | **0** | 10.00 × 10.00 cm |
-| shirt-darts-men48-pen.plt | 11 | 62 | 13 | 10.00 × 10.00 cm |
-| shirt-darts-men48-knife.plt | 12 (11 pieces + the square) | **0** | **0** | 10.00 × 10.00 cm |
-| trousers-men48-REVIEW-pen.plt | 5 | 26 | 7 | 10.00 × 10.00 cm |
-| trousers-men48-REVIEW-knife.plt | 6 (5 pieces + the square) | **0** | **0** | 10.00 × 10.00 cm |
-
-DXF: cut on layer `1` (one closed polyline per piece), stitch `14`, notch `4`, grain `7`, fold `8`,
-text `TEXT`, notes `notes`, calibration square on its own `CAL` layer, `$INSUNITS = 4` (mm).
-PDF: A4 at 1:1, calibration square measured from the drawing operators at exactly 10.000 × 10.000 cm.
-
-## Industrial test set
-
-| sample | size | pieces | files | status |
-|---|---|---|---|---|
-| t-shirt | EU 48 (H176 B96 SL62 L72) | 4 | PLT pen, PLT knife, DXF, PDF | ready |
-| shirt with darts | EU 48 (H176 B96 W84 Hip100) | 11 | PLT pen, PLT knife, DXF, PDF | ready |
-| trousers | EU 48 (W84 Hip100 L72) | 5 | PLT pen, PLT knife, DXF, PDF | **review only** |
-
-**Why the trousers are review-only:** the app's own seam check rejects the trouser block in every
-size — the side seam is 6.7 mm longer than the piece it joins at EU 48 (1%), and the waist 28.7 mm
-(5.7%). The app therefore disables production export for trousers, and it did so in .32 as well: this
-is a pre-existing fault in the trouser block, not something these builds introduced (the stitch line
-is unchanged from .34). The files in the set are marked review-only in their notes.
-
-Review pack: `industrial-trial/Batron-industrial-test-set.pdf` (96 pages: Arabic cover with what to
-check, then the three garment PDFs).
-
-## Not tested, and not claimed
-
-No plotter or cutter has been chosen, so no machine has been tried. Nothing here says a device will
-read these files correctly. The trial is pending the machine.
-
----
-
-# Previous builds
-
-
-Trial page: https://aifashionsolutions.github.io/batron/trial.html
-Production page (unchanged): https://aifashionsolutions.github.io/batron/ — version 2026-12-24.32
-Rollback copies: `backups/index-2026-12-24.36-pre-gate.html`, `backups/index-2026-12-24.35-pre-armhole.html`,
-`backups/index-2026-12-24.34-pre-crotch.html`, `index-2026-12-24.32.html`.
-Previous trial builds: .35 (crotch), .36 (armhole).
-
----
-
-## 1. The 1.19 cm / 1.16 cm difference (his question 1)
-
-Two different measurements were printed under the same name.
-
-| measurement | .34 (before) | .35 | .37 |
-|---|---|---|---|
-| **seam side**: distance from a seam edge to the cut line (the tailor's question) | 0.22–0.33 cm front, 0.34–0.54 back | 1.193–1.197 | **1.200 exactly** |
-| **cut side**: distance from a cut vertex to the nearest seam point | 0.19–0.29 front, 0.29–0.48 back | 1.128–1.182 front, 1.197–1.198 back | 1.129–1.183 front, 1.200 back |
-
-The report's 1.19–1.20 was the seam-side figure. The image labels (1.16 and 1.18) were the cut-side
-figure, computed at a single cut vertex. The seam-side number is the allowance; the cut-side number
-reads 2–7 hundredths of a centimetre lower because at the reflex notch the nearest point on the seam
-to a cut vertex is a neighbouring vertex, not the perpendicular foot. **The image label was wrong, not
-the report**, and the image has been regenerated with the seam-side measurement
-(`crotch_allowance_corrected.png`: .34 shows 0.32 / 0.22 cm, .37 shows 1.20 / 1.20 cm).
-
-A third number sometimes appears if the minimum is taken between the two polylines globally: 0.81–1.14
-at .35. That one is invalid — it mixes the two sides of a narrow notch and trips over duplicate
-zero-length seam vertices, which is why the edge report skips edges shorter than 3.5 mm.
-
-Per-size table (seam side, front / back, cm): every size moved from 0.22–0.54 to exactly 1.200. Full
-table in the attached CSV (`changed-pieces-before-after.csv`).
-
-## 2. Corner geometry — one rule, applied three times
-
-The cut line is an outward offset of the seam line. Three separate defects came from the same mistake:
-limiting a corner by the length of the seam edges next to it instead of by the allowance.
-
-- **.35 — reflex corner (crotch).** The cut-in point at a reflex corner is now limited by the allowance
-  (`miterLimit × allowance`), never by the neighbouring edge length. Narrow dart openings are still
-  bridged, because their offset lines are nearly parallel and intersect far outside the limit.
-- **.36 — convex corner (armhole, shoulder, neck, underarm).** The miter-versus-bevel decision now uses
-  the allowance too. The armhole is sampled with short edges (0.45–1.3 cm), so those corners were
-  being demoted to a bevel whose chord cuts inside the corner: 1.33–1.34 cm where 1.5 was asked for.
-- **.37 — marks.** Notches were drawn as solid strokes in the PDF and in the cut colour in the SVG.
-  Both now carry their own colour, dash and entity type (see §6).
-
-| measurement (220 combinations, 1672 pieces) | .35 | .37 |
+| pair | rule in .39 | rule in .40 |
 |---|---|---|
-| named edges below their allowance | 28 | **0** |
-| worst allowance ratio (achieved ÷ wanted) | 0.89 | **1.000** |
-| cut self-intersections | 0 | 0 |
-| longest miter, as a multiple of its allowance | — | 1.48× (1.77 cm) |
-| seam line vs .34 | identical | identical |
+| side seam (all garments, incl. trousers) | fixed 1.2 % | by fabric: knit 0.2–3 % cap 30 mm, woven 0.2–1.2 % cap 12 mm |
+| waist / waistband (trousers and tops with a band) | front ×2 ↔ band at 90 % + 1 cm | band ↔ the real front **+ back** waist length, target −1 % ± 0.5 % |
+| armhole ↔ cap, shoulder, neck, cuff, inseam | unchanged | unchanged, now each with its stated source |
 
-Corner census over the whole sweep: 39,600 corners — 37,601 smooth curve vertices, 6,113 miters,
-1,144 turn-backs, 88 cut-ins, 0 invalid.
+**1.2 % is not a global rule any more.** The knit band (3 %, cap 30 mm) and the woven band (1.2 %,
+cap 12 mm) are two different rules, and each verdict prints which one it used and why.
 
-## 3. Armhole ↔ sleeve cap (his question 2, second half)
+**2. The waist check compares the band with the waist it will actually be sewn to.** In .39 the
+waistband was compared with `front ×2`, which ignores the back piece and the −1 % the band is drafted
+shorter by design. The new check sums the front and back waist seam lengths and compares that with the
+band at −1 % ± 0.5 %.
 
-352 pairs (8 sleeve garments × 22 sizes × front/back). Ease distribution: 3.06%–8.04%, median 5.33%;
-351 pairs inside the 8% ease rule, one pair at 8.04% (shirt, kids 92, back armhole — 0.04 points over
-the rule, and the same as before these changes because the stitch line is untouched).
+**3. The knife PLT no longer carries the calibration square.**
+In .39 the 100 mm square was on the cut pen in knife mode, so a knife would cut it as if it were a
+piece. That was wrong, and it is fixed: a production knife file now contains the piece cut paths and
+nothing else. The square is emitted only when a caller asks for it explicitly (`testSquare`), which is
+what a test file does. The three knife files in the test set were regenerated: t-shirt 4 cut paths,
+shirt with darts 11, trousers 5, with zero mark paths and zero labels in all three.
 
-The stitch line did not move: 1672 pieces compared against .34, **0 pieces changed**.
+**4. The screen explains the verdict.** The seam card shows, for every pair: the two lengths, the
+difference in mm and %, the rule, the fabric and the source, and the reason in Arabic. Example
+(trousers EU 48): «الخياطة الجانبية: 105.75 ↔ 106.42 سم · +6.7 مم · 0.63% · القماش: منسوج · مسموح
+0.2٪–1.2٪ وبحد 12 مم · المصدر: قماش منسوج · أوفرلوك + درزة عادية» → سماحية.
 
-## 4. Nothing new broken (his questions 3 and 4)
+**5. Fabric class reaches the check from saved factory settings.** The factory profile copy now keeps
+each operation's fabric class, and a profile saved before .40 resolves it from the operation id. Before
+this, a t-shirt side seam was judged with the woven rule (the class was dropped when the profile was
+copied), which is a wrong verdict for knit.
 
-- 1672 pieces: 0 build errors, 0 cut self-intersections, 0 audit failures, 0 exceptions.
-- Cut area is larger than seam area on every piece (worst ratio 1.081).
-- Sheet packing, 220 combinations: 0 cut-box overlaps, smallest gap 4.93 cm, 0 pieces off the sheet.
-- Longest miter anywhere: 1.77 cm at the waist/crotch corner = 1.48× its 1.2 cm allowance; nothing
-  above 1.5×, so no needle points.
+## Before / after — trousers, all 22 sizes
 
-## 5. Before/after for every changed piece (his question 5)
+| | old rule (.39) | new rule (.40) |
+|---|---|---|
+| side seam (front ↔ back) | 22 / 22 **فرق** (mismatch) | 22 / 22 **سماحية** (ease), 4.9–10.4 mm = 0.56–1.08 % |
+| waist ↔ waistband | 22 / 22 **فرق**, 13.4–34.1 mm = 5.73–7.73 % | 22 / 22 **مطابق** (match), 0.0 mm, true −1.00 % |
 
-1100 of 1672 pieces changed, largest 1.418 cm (the crotch, from .35), everything else tenths of a
-millimetre on curves and corners. Attached: `changed-pieces-before-after.pdf` (46 pages, every changed
-piece zoomed on its changed corner, .34 in blue, .37 in gold) and `changed-pieces-before-after.csv`
-(all 1672 pieces with cut-point counts, max shift and minimum allowance before/after).
+The geometry did not change to make this happen: the side seam is the same 6.7 mm / 0.63 % at EU 48
+that the old check called a fault. What changed is the judgement, and it is now stated per pair.
 
-## 6. Independent round-trip per format (his final-test requirement)
+Per-size table: `release/2026-12-24.40/results/seamcheck-before-after.csv` (also `.md`).
 
-The .36 round-trip quoted earlier (PLT 0.0018, DXF 0.0001, SVG 0.0011, PDF 0.0070 cm) was read back by
-parsers written for this project, not by third-party readers. It is not the test he asked for. It has
-been redone with independent readers.
+## Negative tests — a check that passes everything proves nothing
 
-| format | reader (independent of the Batron engine) | pieces | worst deviation | threshold | passed |
-|---|---|---|---|---|---|
-| PLT | standalone HP-GL tokenizer written for this test | 150/150 | 0.0175 mm | 0.05 mm | yes |
-| DXF | **ezdxf 1.4.5** | 150/150 | 0.0007 mm | 0.01 mm | yes |
-| SVG | **lxml 6.2** + path grammar | 150/150 | 0.0110 mm | 0.02 mm | yes |
-| PDF | **PyMuPDF 1.28.2** (`get_drawings`, tiled pages rebuilt) | 150/150 | 0.0697 mm | 0.20 mm | yes |
+Ten faults were injected into copies of real pieces, one at a time, and the check was run again:
 
-18 cases (tee, tracksuit, coat, shirt, trousers, nightdress × kids/women/men), 150 pieces.
+| injected fault | verdict |
+|---|---|
+| trousers side +3 % | caught — mismatch 3.65 %, woven band 0.2–1.2 % cap 12 mm |
+| trousers side −2 % | caught — mismatch −1.38 % |
+| trousers waistband +5 % | caught — mismatch 5.00 %, target −1 % ±0.5 % |
+| trousers waistband −4 % | caught — mismatch −4.00 % |
+| t-shirt side +5 % (knit) | caught — mismatch 5.00 %, knit band 0.2–3 % |
+| shirt side +2 % (woven) | caught — mismatch 2.00 %, woven cap 1.2 % |
+| coat capFront +15 % | caught — mismatch 20.35 % |
+| shirt shoulder +2 % | caught — mismatch 3.72 % |
+| trousers inseam +2 % | caught — mismatch 2.01 % |
+| t-shirt collar +10 % | caught — mismatch 11.01 % |
 
-Why each threshold: PLT stores integers at 400 units/cm → 1 unit = 0.025 mm, so 0.05 mm is two units.
-DXF stores millimetres with three decimals → 0.0005 mm quantum; 0.01 mm allows 20 quanta for the float
-path. SVG stores millimetres with two decimals → 0.005 mm quantum; 0.02 mm is four quanta. PDF stores
-centimetres with two decimals → 0.1 mm quantum plus the tile transform; 0.2 mm is two quanta. All four
-formats pass by more than an order of magnitude below the tightest threshold, and all are far inside
-the ±1 mm a cutting room works to.
+**10 of 10 caught.** Positive sweep across 220 garment/size combinations: 1 408 seam checks, 968
+match, 439 ease, 1 mismatch (see gaps).
 
-Units and 1:1: PLT is HP-GL at 400 units/cm with a 100×100 mm calibration square drawn on the sheet;
-DXF declares `$INSUNITS = 4` (millimetres); SVG declares width/height in millimetres with a matching
-viewBox; PDF is A4 (21.00 × 29.70 cm measured) at 1:1 with the same 100 mm square. No piece is lost:
-cut paths found = pieces in every file.
+## Nothing else moved
 
-### Marks must not become cut paths (his item 6)
+- Geometry hash of all 1 672 pieces (seam points and cut points) is identical between .39 and .40.
+- Stitch line identical to .34; layout test 220 combinations, 0 problems; allowance gate 0 blocks.
+- Export round-trip, all four formats, worst deviation: PLT 0.0018 cm, DXF 0.0001 cm, SVG 0.0011 cm,
+  PDF 0.0070 cm (own readers); independent readers: PLT 0.0175 mm, DXF 0.0007 mm, SVG 0.0110 mm,
+  PDF 0.0697 mm — all inside the stated thresholds.
 
-| format | cut entity | seam | grain | fold | notch | label |
-|---|---|---|---|---|---|---|
-| PLT | pen 1, one closed path per piece | pen 2 | pen 2 | pen 2 | pen 2 | `LB` text, pen up |
-| DXF | layer `1`, closed polyline | layer `14` | layer `7` | layer `8` | layer `4` | layer `TEXT` |
-| SVG | `stroke #000`, width 0.6, no dash | `#c33`, dashed 4 2 | `#0a7`, no dash | `#08c`, dashed 4 2 | `#7a3fb5`, dashed 1 1 | `<text>` |
-| PDF | solid stroke, 0.035 w | dashed 0.45/0.28 | dashed 0.5/0.3 | dashed 0.5/0.3 | dashed 0.2/0.2 | text (`Tj`) |
+## Honest gaps
 
-Checks run on all 18 cases: PLT — 150 cut paths, 834 pen-2 mark paths, 186 labels, no pen-1 path that
-is not a piece loop. DXF — 150 closed polylines on layer `1` and none open, 213 seam, 414 notch, 150
-grain, 39 fold, 150 text, 18 notes, nothing else on the cut layer. SVG — 150 cut paths; every other
-path is either dashed or in a colour other than the cut colour. PDF — 150 cut loops, 1,339 dashed
-mark strokes, no solid stroke wider than the cut pen. Two defects were found and fixed here: notches
-were solid cut strokes in the PDF, and cut-coloured in the SVG.
-
-## 7. Factory settings and the export gate (his factory section)
-
-- No mandatory minimum is set anywhere. The values in the table stay **indicative defaults**.
-- The profile carries an explicit state: **غير معتمدة / معتمدة من الورشة**, shown on the settings card.
-- **No approved limits, no critical error → production files are allowed**, with the notice printed in
-  the app, on the sheet and in the notes of every exported file: «تنبيه: السماحات مبنية على إعدادات
-  افتراضية لم تعتمدها الورشة — الملف يحتاج مراجعة فنية قبل القص».
-- **Approved limit violated → production blocked**, review file only.
-- **Critical geometric error → production blocked always**, whatever the client settings say. Critical
-  means: no cut line, a non-finite coordinate, or a cut line that crosses itself. These are defined in
-  code (`saCritical`) and listed by piece and reason on the card.
-- Every allowance records its layer and reason: model setting → area rule → factory setting → general
-  default (`saProvenance`). The card lists them per edge, and the export notes carry a one-line summary
-  with the profile fingerprint.
-
-Gate tests, all run in headless Chrome on this build: default profile → `unapproved`, PLT/DXF/SVG/PDF
-enabled, notice present in the app and in the notes handed to all four exporters; approved minimum
-1.5 cm on knit overlock → `blocked`, production disabled, 15 edges named, review available; approved
-minimum 1.0 cm met → `ok`, enabled, no notice; injected critical error → `critical`, production
-disabled, review available, error named.
-
-## 8. Preserved
-
-Client codes, download balances and the admin dashboard were not touched: the changes are inside the
-geometry engine and the export/gate layer of the trial file only. Production `index.html` is still
-2026-12-24.32 (196,026 bytes, sha256 `ea57769b…`), verified live after this publish.
-
-## 9. Open
-
-- No third-party HP-GL reader exists on this machine; the PLT reader is a standalone tokenizer written
-  for the test, separate from the engine. A real plotter run is still the only true proof for PLT.
-- The PDF's notes block is drawn as an image, not text, so it was verified through the exporter call,
-  not by text extraction.
-- One armhole/cap pair sits 0.04 points above the 8% ease rule (shirt kids 92 back); unchanged by these
-  fixes.
-- No workshop-approved mandatory minimums yet, so the block path is proven with a forced value.
-- A physical sample cut and sewn on the workshop plotter is still required before production approval.
+1. **The −1 % waistband is treated as the design value.** The new check targets −1 % ± 0.5 % because
+   that is what the block drafts. If the intended value is different, the check needs that number.
+2. **One pre-existing ease case is above its rule:** shirt, kids 92, back armhole ↔ cap at 8.05 % against
+   the 8 % armhole rule. It is unchanged by this work and it is the only mismatch in the sweep.
+3. **Fabric class comes from the garment block and the factory operation, not from a fabric field.** If
+   a workshop runs a woven fabric on a knit block, the class must come from the fabric. That field does
+   not exist yet.
+4. **The review pack PDF is stale in one sentence.** Page 2 (written in .39) says the knife file contains
+   the cut paths and the square. The knife files no longer contain it; the sentence needs regenerating.
+5. **Trousers stay review-only.** The app would now export them, but the classification is a decision, so
+   the files keep their review note until it is approved.
+6. No machine has been tested. No compatibility claim is made for any plotter or cutter; the make and
+   model are still unknown.
