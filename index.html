@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>باترون — من الصورة لملف قص</title>
 <meta name="theme-color" content="#04182C">
-<meta name="app-version" content="2026-12-24.17">
+<meta name="app-version" content="2026-12-24.18">
 <meta name="description" content="باترون إنتاجي بمقاسات: تيشيرت، هودي، ترينج، بالطو، قميص، بنطال — تصدير PLT و DXF و PDF.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23D8B24A'/%3E%3Cpath d='M8 22V10h6a4 4 0 0 1 0 8H8' stroke='%2304182C' stroke-width='2.4' fill='none'/%3E%3C/svg%3E">
 <style>
@@ -415,7 +415,8 @@ const K={
   bustDart:{v:3.0,   src:'pick', ref:'2.1/12', ar:'فتحة بنصة الصدر',   f:'3.0 على الجنب'},
   bustDart_drop:{v:4.0,src:'pick',ref:'2.1/12',ar:'بنصة الصدر تحت الحردة',f:'4.0'},
   shDart_w:{v:1.0,   src:'std',  ref:'2.1/14', ar:'فتحة بنصة الكتف',   f:'1.0 (0.5 لكل جهة)'},
-  shDart_len:{v:6.0, src:'std',  ref:'2.1/14', ar:'طول بنصة الكتف',    f:'6.0'}
+  shDart_len:{v:6.0, src:'std',  ref:'2.1/14', ar:'طول بنصة الكتف',    f:'6.0'},
+  notchArm:{v:12.0,  src:'pick', ref:'3.4',    ar:'notch الحردة (سم من الإبط)', f:'12.0'}
 };
 function bodyDims(C,flare){
   const B=C.B,ease=C.ease;
@@ -453,7 +454,7 @@ function CONSTANTS(m,design){
     cap_div:null,cap_drop:null,cap_ease_mm:null,
     sa:K.sa.v,hem:K.hem.v,miterLimit:K.miterLimit.v
   };
-  const order=['neckW_div','neckW_add','backNeckDepth_div','frontNeckW_sub','frontNeckDepth_add','backW_div','backW_add','chestW_div','chestW_add','shHalf_a','shHalf_b','shSlope_deg','armDepth_a','armDepth_b','armDepth_ease','bustPt_half','bustPt_drop','bustDart','bustDart_drop','shDart_w','shDart_len','cap_div','cap_drop','cap_ease_mm','sa','hem','miterLimit'];
+  const order=['neckW_div','neckW_add','backNeckDepth_div','frontNeckW_sub','frontNeckDepth_add','backW_div','backW_add','chestW_div','chestW_add','shHalf_a','shHalf_b','shSlope_deg','armDepth_a','armDepth_b','armDepth_ease','bustPt_half','bustPt_drop','bustDart','bustDart_drop','shDart_w','shDart_len','notchArm','cap_div','cap_drop','cap_ease_mm','sa','hem','miterLimit'];
   const rows=order.map(function(id){
     const k=K[id];
     let v=k.v;
@@ -1030,8 +1031,8 @@ function auditPieces(pieces){
     const tol=2.2;
     add(d1<tol,'كاب الكم الأمامي = حردة الكم',d1.toFixed(1)+' سم فرق');
     if(b)add(d2<tol,'كاب الكم الخلفي = حردة الكم',d2.toFixed(1)+' سم فرق');
-    const nf=notchFrac(f,'armhole'),ns=notchFrac(sl,'capFront');
-    if(nf!=null&&ns!=null)add(Math.abs(nf-ns)<0.12,'موضع notch الكم = موضع notch الحردة',Math.round(nf*100)+'% مقابل '+Math.round(ns*100)+'%');
+    const df=notchDist(f,'armhole'),ds=notchDist(sl,'capFront');
+    if(df!=null&&ds!=null)add(Math.abs(df-ds)<0.5,'notch الكم = notch الحردة (بالمسافة)',df.toFixed(1)+' سم مقابل '+ds.toFixed(1)+' سم');
     else add(false,'notch على حردة الكم والكاب','ناقص على واحد منهم');
   }
   const band=by('waistband');
@@ -1457,6 +1458,41 @@ function pointAtFraction(pts,f){
   return {p:pts[pts.length-1],dir:P(1,0)};
 }
 const NOTCH_AT={armhole:0.5,capFront:0.5,capBack:0.5,side:0.5,inseam:0.5,waist:0.5,neck:0.5,hem:0.5,crotch:0.5,length:0.5,edge:0.5,shoulder:0.5,cuff:0.5};
+/* A notch on an armhole or a sleeve cap is placed by DISTANCE from the underarm, not by a bare
+   fraction: that is how it is read and measured at the machine. Everything else stays a fraction
+   of its seam. */
+const NOTCH_CM={armhole:K.notchArm.v,capFront:K.notchArm.v,capBack:K.notchArm.v};
+function pointAtDist(pts,cm){
+  const total=plen(pts)||1;
+  return pointAtFraction(pts,Math.max(0,Math.min(1,cm/total)));
+}
+function notchDist(p,segName){
+  /* distance in cm from the start of that seam to its notch */
+  const sg=(p.segs||[]).filter(function(x){return x.name===segName;})[0];
+  if(!sg)return null;
+  const list=(p.notches||[]);
+  const planned=function(){
+    const len=plen(sg.pts);
+    if(NOTCH_CM[segName]!=null)return Math.min(NOTCH_CM[segName],len);
+    if(NOTCH_AT[segName]!=null)return NOTCH_AT[segName]*len;
+    return null;
+  };
+  if(!list.length)return planned();
+  let best=null,bestD=1e9;
+  list.forEach(function(n){
+    const m=P((n.a.x+n.b.x)/2,(n.a.y+n.b.y)/2);
+    let acc=0;
+    for(let i=1;i<sg.pts.length;i++){
+      const a=sg.pts[i-1],b=sg.pts[i],L=D(a,b)||1;
+      const t=Math.max(0,Math.min(1,((m.x-a.x)*(b.x-a.x)+(m.y-a.y)*(b.y-a.y))/(L*L)));
+      const q=P(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t);
+      const dd=D(m,q);
+      if(dd<bestD){bestD=dd;best=acc+L*t;}
+      acc+=L;
+    }
+  });
+  return bestD<Math.max(1.2,(p.sa||1.0)+0.8)?best:null;
+}
 function ensureGrain(p){
   const has=(p.lines||[]).some(function(l){return l.type==='grain';});
   if(has)return p;
@@ -1694,8 +1730,9 @@ function applySA(pieces,sa,opts){
     ensureGrain(p);
     p.segs.forEach(function(sg){
       const f=NOTCH_AT[sg.name];
-      if(f==null)return;
-      const at=pointAtFraction(sg.pts,f);
+      const cm=NOTCH_CM[sg.name];
+      if(f==null&&cm==null)return;
+      const at=(cm!=null)?pointAtDist(sg.pts,cm):pointAtFraction(sg.pts,f);
       const nx=-at.dir.y,ny=at.dir.x;
       const o=at.p,off=saAllowanceFor(sg.name,sa,ov);
       p.notches.push({a:P(o.x+nx*off,o.y+ny*off),b:P(o.x+nx*Math.max(0.2,off-0.7),o.y+ny*Math.max(0.2,off-0.7))});
@@ -1706,7 +1743,7 @@ function applySA(pieces,sa,opts){
 /* ---------- exports ---------- */
 global.BatronEngine={
   SIZES:SIZES,GARMENTS:GARMENTS,draft:draft,K:K,CONSTANTS:CONSTANTS,outline:outline,segLen:segLen,bbox:bbox,flatViews:flatViews,ensureGrain:ensureGrain,auditPieces:auditPieces,
-  toPLT:toPLT,toDXF:toDXF,toPDF:toPDF,toSVG:toSVG,layout:layout,applySA:applySA,saOutline:saOutline,walkSeams:walkSeams,fixSeam:fixSeam,matchNotches:matchNotches,SA_RULES:SA_RULES,SEAM_PAIRS:SEAM_PAIRS,SEAM_MATCH_MM:SEAM_MATCH_MM,CORNER_NAMES:CORNER_NAMES
+  toPLT:toPLT,toDXF:toDXF,toPDF:toPDF,toSVG:toSVG,layout:layout,applySA:applySA,saOutline:saOutline,walkSeams:walkSeams,fixSeam:fixSeam,matchNotches:matchNotches,notchDist:notchDist,notchFrac:notchFrac,SA_RULES:SA_RULES,SEAM_PAIRS:SEAM_PAIRS,SEAM_MATCH_MM:SEAM_MATCH_MM,CORNER_NAMES:CORNER_NAMES
 };
 })(typeof window!=='undefined'?window:globalThis);
 /*ENGINE_END*/
@@ -1990,8 +2027,24 @@ function sheetSVG(res,design,m){
     g+=tx(cut,Lft,y+10,10,'#93AAC3','start');
     y+=16;
   });
+  // notch positions as distances along the armhole and the cap - how a factory reads them
+  const pcs=res.pieces||[];
+  const pF=pcs.filter(function(p){return p.key==='front';})[0],pB=pcs.filter(function(p){return p.key==='back';})[0],pS=pcs.filter(function(p){return p.key==='sleeve';})[0];
+  if(pF&&pS){
+    g+=head('علامات (notch) — المسافة من تحت الإبط',y);
+    y+=22;
+    const nd=function(pc,nm){const v=E.notchDist(pc,nm);return v==null?'—':v.toFixed(1)+' سم';};
+    const rows2=[['حردة أمام ↔ كاب أمام',nd(pF,'armhole')+' ↔ '+nd(pS,'capFront')],
+                 ['حردة خلف ↔ كاب خلف',nd(pB,'armhole')+' ↔ '+nd(pS,'capBack')]];
+    rows2.forEach(function(r){
+      g+=tx(r[0],R,y+10,9.5,'#E9F0F8','end');
+      g+=tx(r[1],Lft,y+10,9,'#F2D891','start');
+      y+=14;
+    });
+    y+=6;
+  }
   // seam walk (per size) - the first thing a factory checks
-  y+=12;
+  y+=6;
   const seams=(res.seams&&res.seams.length)?res.seams:E.walkSeams(res.pieces);
   if(seams.length){
     g+=head('مطابقة الدرزات (Walk) — الفرق بالمليمتر',y);
