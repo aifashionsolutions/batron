@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>باترون — من الصورة لملف قص</title>
 <meta name="theme-color" content="#04182C">
-<meta name="app-version" content="2026-12-24.21">
+<meta name="app-version" content="2026-12-24.22">
 <meta name="description" content="باترون إنتاجي بمقاسات: تيشيرت، هودي، ترينج، بالطو، قميص، بنطال — تصدير PLT و DXF و PDF.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23D8B24A'/%3E%3Cpath d='M8 22V10h6a4 4 0 0 1 0 8H8' stroke='%2304182C' stroke-width='2.4' fill='none'/%3E%3C/svg%3E">
 <style>
@@ -2013,30 +2013,14 @@ function sheetSVG(res,design,m){
   g+='<text x="'+(W/2)+'" y="'+(y+13)+'" text-anchor="middle" font-size="13" font-weight="700" fill="#1A1A1A">'+title+'</text>';
   g+='<text x="'+(W/2)+'" y="'+(y+24)+'" text-anchor="middle" font-size="8" fill="#5A6672">الرسم الفني توضيحي ومش بمقاس — المقاسات الحقيقية في الجدول وهندسة القطع</text>';
   y+=22;
-  // ---- PRIMARY: the pattern pieces, each on its own, drawn with its numbers
-  y+=22;
-  g+=head('القطع — رسم باترون بمقاساته (سم)',y);
-  y+=22;
-  (res.pieces||[]).slice(0,10).forEach(function(pc){
-    const bh=168;
-    g+='<rect x="'+Lft+'" y="'+y+'" width="'+(W-pad*2)+'" height="'+(bh+34)+'" rx="4" fill="#FFFFFF" stroke="#C9D2DA"/>';
-    const onFold=((pc.note||'').indexOf('الثنية')>=0);
-    const fab=(pc.key==='linfront'||pc.key==='linback'||pc.key==='linsleeve')?'LINING':((pc.key==='facing'||pc.key==='innerpocket')?'SELF':'MAIN FABRIC');
-    const cutTxt=onFold?'CUT 1 ON FOLD':'CUT '+((pc.qty||1));
-    g+=tx((pc.code||'')+' ('+fab+') — '+cutTxt,R-5,y+13,9,'#1A1A1A','end','700');
-    g+=tx((pc.name||''),R-5,y+25,8.5,'#5A6672','end');
-    g+='<g transform="translate('+Lft+','+(y+26)+')">'+pieceSVG(pc,W-pad*2,bh,m)+'</g>';
-    y+=bh+40;
-  });
-  y+=6;
-  // ---- SECONDARY: the garment flat
-  g+=head('الرسم التخطيطي للقطعة (توضيحي)',y);
+  // ---- PRIMARY: the technical flat, front and back, with callouts
+  g+=head('الرسم الفني — أمام وخلف',y);
   y+=20;
   const flatTop=y;
   views.forEach(function(v){
     const b=v.box;
     const STRETCH=1.30;   /* a tech-pack flat is a schematic: drawn taller than life */
-    const k=Math.min((W-pad*2-70)/Math.max(b.w,1),(flatH-26)/Math.max(b.h*STRETCH,1));
+    const k=Math.min((W-pad*2-150)/Math.max(b.w,1),(flatH-26)/Math.max(b.h*STRETCH,1));
     const ky=k*STRETCH;
     const cx=W/2;
     const by=y+flatH-26;
@@ -2099,8 +2083,48 @@ function sheetSVG(res,design,m){
     g+='<text x="'+(cx-14)+'" y="'+(fy-4)+'" text-anchor="start" font-size="8" fill="#5A6672">قص على الثنية</text>';
     // caption
     g+='<text x="'+cx+'" y="'+(by+14)+'" text-anchor="middle" font-size="11" fill="#1A1A1A">'+(v.ar||v.en)+'</text>';
+    /* callouts: a thin leader line from the label to the exact point on the drawing */
+    const callout=function(q,side,txt){
+      const t=T(q), lx=(side==='L')?pad:W-pad;
+      g+='<line x1="'+lx.toFixed(1)+'" y1="'+t[1].toFixed(1)+'" x2="'+t[0].toFixed(1)+'" y2="'+t[1].toFixed(1)+'" class="flat-lead"/>';
+      g+='<circle cx="'+t[0].toFixed(1)+'" cy="'+t[1].toFixed(1)+'" r="1.5" fill="#1A1A1A"/>';
+      g+='<text x="'+(side==='L'?lx+2:lx-2).toFixed(1)+'" y="'+(t[1]-2.5).toFixed(1)+'" text-anchor="'+(side==='L'?'start':'end')+'" font-size="6.6" fill="#1A1A1A">'+txt+'</text>';
+    };
+    const midY=(b.y0+b.y1)/2;
+    callout({x:0,y:b.y1-2},'L','COLLAR / الياقة');
+    if(v.piece&&v.piece.dart)callout(v.piece.dart.apex,'L','BUST DART / بنصة');
+    else callout({x:b.x1*0.45,y:midY},'L','CENTRE FRONT / منتصف');
+    if(v.cuffEdge)callout({x:(v.cuffEdge[0].x+v.cuffEdge[1].x)/2,y:v.cuffEdge[0].y},'R','CUFF / نهاية الكم');
+    callout({x:0,y:b.y0+0.5},'L','HEM / الذيل');
     y+=flatH;
   });
+  // ---- the pattern pieces, each on its own, drawn with its numbers
+  y+=22;
+  g+=head('القطع — رسم باترون بمقاساته (سم)',y);
+  y+=22;
+  const isSmall=function(pc){return pc.box&&pc.box.h<26;};
+  const drawPiece=function(pc,px,py,pw,bh){
+    g+='<rect x="'+px+'" y="'+py+'" width="'+pw+'" height="'+(bh+32)+'" rx="4" fill="#FFFFFF" stroke="#C9D2DA"/>';
+    const onFold=((pc.note||'').indexOf('الثنية')>=0);
+    const fab=(pc.key==='linfront'||pc.key==='linback'||pc.key==='linsleeve')?'LINING':((pc.key==='facing'||pc.key==='innerpocket')?'SELF':'MAIN FABRIC');
+    const cutTxt=onFold?'CUT 1 ON FOLD':'CUT '+((pc.qty||1));
+    g+='<text x="'+(px+pw-4)+'" y="'+(py+12)+'" text-anchor="end" font-size="7.6" font-weight="700" fill="#1A1A1A">'+(pc.code||'')+' ('+fab+') — '+cutTxt+'</text>';
+    g+='<text x="'+(px+pw-4)+'" y="'+(py+23)+'" text-anchor="end" font-size="7.4" fill="#5A6672">'+(pc.name||'')+'</text>';
+    g+='<g transform="translate('+px+','+(py+24)+')">'+pieceSVG(pc,pw,bh,m)+'</g>';
+  };
+  const list=(res.pieces||[]).slice(0,12);
+  for(let i=0;i<list.length;i++){
+    const pc=list[i],nx=list[i+1];
+    if(isSmall(pc)&&nx&&isSmall(nx)){
+      const pw=(W-pad*2-6)/2, bh=92;
+      drawPiece(pc,Lft,y,pw,bh); drawPiece(nx,Lft+pw+6,y,pw,bh);
+      y+=bh+36; i++;
+    }else{
+      drawPiece(pc,Lft,y,W-pad*2,168);
+      y+=168+38;
+    }
+  }
+  y+=6;
   // ---- RTL tables: every row is anchored to the right edge (anchor=end) so nothing can run off
   // the right side, and long labels wrap instead of being clipped. Sheet width is fixed, so the
   // same layout holds from 360 px up.
@@ -2252,7 +2276,7 @@ function sheetSVG(res,design,m){
   }catch(e){}
   const H=y+18;
   return '<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto" xmlns="http://www.w3.org/2000/svg">'
-    +'<style>.flat-cut{fill:#F4F4F4;stroke:#1A1A1A;stroke-width:1.1}.flat-cf{stroke:#8A949E;stroke-width:.8;stroke-dasharray:5 3}.flat-zip{fill:none;stroke:#C0392B;stroke-width:1.2;stroke-dasharray:4 2}.flat-place{fill:none;stroke:#C2185B;stroke-width:.9;stroke-dasharray:3 2}.flat-int{fill:none;stroke:#2E5FA3;stroke-width:.8}.flat-grain{fill:none;stroke:#27AE60;stroke-width:.9}.flat-seam{fill:none;stroke:#2E5FA3;stroke-width:.9;stroke-dasharray:4 2}.flat-cutline{stroke:#1A1A1A;stroke-width:1.1}.flat-sleeve{fill:#F4F4F4;stroke:#1A1A1A;stroke-width:1.1}.flat-dim{stroke:#5A6672;stroke-width:.7;stroke-dasharray:3 2}.pc-cut{fill:#F4F4F4;stroke:#C0392B;stroke-width:1.2}.pc-seam{fill:none;stroke:#2E5FA3;stroke-width:.7;stroke-dasharray:4 2.5}.pc-grain{stroke:#111111;stroke-width:.9}.pc-grainfill{fill:#111111}.pc-fold{stroke:#111111;stroke-width:.9;stroke-dasharray:7 3 2 3}.pc-int{stroke:#2E5FA3;stroke-width:.7}.pc-dim{stroke:#1A1A1A;stroke-width:.6}.pc-dimfill{fill:#1A1A1A}.pc-notch{stroke:#27AE60;stroke-width:1.8}</style>'
+    +'<style>.flat-cut{fill:#F4F4F4;stroke:#1A1A1A;stroke-width:1.1}.flat-cf{stroke:#8A949E;stroke-width:.8;stroke-dasharray:5 3}.flat-zip{fill:none;stroke:#C0392B;stroke-width:1.2;stroke-dasharray:4 2}.flat-place{fill:none;stroke:#C2185B;stroke-width:.9;stroke-dasharray:3 2}.flat-int{fill:none;stroke:#2E5FA3;stroke-width:.8}.flat-grain{fill:none;stroke:#27AE60;stroke-width:.9}.flat-seam{fill:none;stroke:#2E5FA3;stroke-width:.9;stroke-dasharray:4 2}.flat-cutline{stroke:#1A1A1A;stroke-width:1.1}.flat-sleeve{fill:#F4F4F4;stroke:#1A1A1A;stroke-width:1.1}.flat-dim{stroke:#5A6672;stroke-width:.7;stroke-dasharray:3 2}.flat-lead{stroke:#8A949E;stroke-width:.5}.pc-cut{fill:#F4F4F4;stroke:#C0392B;stroke-width:1.2}.pc-seam{fill:none;stroke:#2E5FA3;stroke-width:.7;stroke-dasharray:4 2.5}.pc-grain{stroke:#111111;stroke-width:.9}.pc-grainfill{fill:#111111}.pc-fold{stroke:#111111;stroke-width:.9;stroke-dasharray:7 3 2 3}.pc-int{stroke:#2E5FA3;stroke-width:.7}.pc-dim{stroke:#1A1A1A;stroke-width:.6}.pc-dimfill{fill:#1A1A1A}.pc-notch{stroke:#27AE60;stroke-width:1.8}</style>'
     +g+'</svg>';
 }
 function GARMENTS_EASE(key,design){
