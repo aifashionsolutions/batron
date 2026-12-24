@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B1F3A">
+<title>Batron — لوحة الورشة</title>
+<link rel="manifest" href="./admin-manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-afs-192.png">
+<link rel="shortcut icon" type="image/png" sizes="192x192" href="./icon-afs-192.png">
+<link rel="apple-touch-icon" sizes="192x192" href="./icon-afs-192.png">
+<style>
+:root{--navy:#0B1F3A;--gold:#C9A227;--paper:#F6F4EF;--line:rgba(11,31,58,.12);--muted:#5C6B80}
+*{box-sizing:border-box}html{height:100%}body{margin:0;font-family:"Segoe UI",Tahoma,system-ui,sans-serif;background:var(--navy);color:#fff;min-height:100dvh;display:flex;flex-direction:column}
+.wrap{width:100%;max-width:100%;margin:0;padding:12px 12px 16px;flex:1 1 auto;display:flex;flex-direction:column;min-height:100dvh}
+@media (min-width:900px){.wrap{max-width:860px;margin:0 auto}}
+footer{margin-top:auto}
+header{display:flex;align-items:center;gap:11px;padding:4px 0 14px}
+.mark{width:52px;height:52px;border-radius:0;object-fit:contain;background:transparent;display:block;flex:0 0 auto}
+.social{display:flex;justify-content:center;gap:10px;margin-bottom:10px}
+.social a{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:1px solid rgba(201,162,39,.38);background:rgba(201,162,39,.10);color:#E7C766;text-decoration:none;transition:background .15s}
+.social a:active,.social a:hover{background:rgba(201,162,39,.24)}
+.social svg{width:14px;height:14px;fill:currentColor;display:block}
+.brand{font-size:17px;font-weight:700}.brand small{display:block;font-size:11px;color:#E7C766;margin-top:2px}
+.chip{margin-inline-start:auto;font-size:11px;border:1px solid rgba(201,162,39,.45);background:rgba(201,162,39,.15);color:#E7C766;border-radius:999px;padding:5px 10px}
+.card{background:var(--paper);color:var(--navy);border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:0 8px 22px rgba(0,0,0,.18);width:100%}
+.card h2{margin:0 0 10px;font-size:15px}
+label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:9px 0 5px}
+input{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);font-size:15px;background:#fff;color:var(--navy)}
+input.ltr{direction:ltr;text-align:left;font-family:ui-monospace,monospace;font-size:13px}
+button{font-family:inherit;font-size:14px;font-weight:700;border:0;border-radius:11px;padding:13px;width:100%;cursor:pointer}
+.b1{background:var(--navy);color:#fff;margin-top:12px}.b2{background:var(--gold);color:var(--navy)}
+.b3{background:transparent;color:var(--navy);border:1px solid var(--line)}
+button[disabled]{opacity:.55}
+.codeChip{width:auto;align-self:flex-start;display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:9px;
+  border:1.5px dashed var(--gold,#C9A227);background:#FFF8E6;color:var(--navy);font-weight:700;
+  font-size:13px;direction:ltr;font-family:ui-monospace,monospace;cursor:pointer}
+.codeChip:active{background:#F3E3B4}
+.codeChip.done{border-style:solid;border-color:#1E6B3A;background:#E8F5EC;color:#1E6B3A;font-family:inherit}
+.codeChip.bad{border-style:solid;border-color:#8C2F2F;background:#FBE9E9;color:#8C2F2F;font-family:inherit}
+ul{list-style:none;margin:0;padding:0}li{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:13px 2px;border-bottom:1px solid var(--line);font-size:14px}
+li:last-child{border-bottom:0}
+.st{font-size:11px;font-weight:700;border-radius:999px;padding:3px 8px;white-space:nowrap;background:#EDF1F7;color:#3A4A61}
+.st.delivered{background:#E4F3EA;color:#1E7A4B}
+.err{color:#8C2F2F;font-size:12.5px;margin-top:9px;min-height:16px}
+.mut{color:var(--muted);font-size:12px;line-height:1.8}
+.pat{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px 2px;border-bottom:1px solid var(--line)}
+.pat:last-child{border-bottom:0}
+.pat .t{font-weight:700;font-size:14px}
+.pat .s{color:var(--muted);font-size:12px;margin-top:3px}
+.pat a{flex:0 0 auto;text-decoration:none;background:var(--navy);color:#fff;border-radius:9px;padding:9px 12px;font-size:12px;font-weight:700}
+footer{text-align:center;font-size:11px;color:rgba(255,255,255,.5);margin-top:auto;padding-top:14px;line-height:1.9}
+.spin{display:inline-block;width:13px;height:13px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:s .8s linear infinite;vertical-align:-2px;margin-inline-end:7px}
+.spin.dark{border-color:rgba(11,31,58,.25);border-top-color:#0B1F3A}
+@keyframes s{to{transform:rotate(360deg)}}
+.tabnav{display:flex;gap:8px;margin:0 0 12px}
+.tab{flex:1;background:rgba(201,162,39,.12);color:#E7C766;border:1px solid rgba(201,162,39,.4);border-radius:12px;padding:11px 6px;font-size:13px;font-weight:700}
+.tab.on{background:var(--gold);color:var(--navy);border-color:var(--gold)}
+.screen.hide{display:none}
+.upbtn{display:block;text-align:center;background:#fff;color:var(--navy);border:1px solid var(--line);border-radius:11px;padding:13px;font-size:14px;font-weight:700;cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.chips button{width:auto;flex:0 0 auto;padding:11px 14px;border-radius:11px;border:1.5px solid var(--navy);background:#fff;color:var(--navy);font-size:14px;font-weight:600}
+.chips button.on{background:var(--navy);color:#fff}
+.chips button.guessed{border-style:dashed;border-width:2.5px;border-color:#C9A227;background:#FFF6E0}
+.chips button.guessed.on{background:var(--navy);color:#fff;border-style:solid}
+.typeState{font-size:13px;font-weight:700;margin:4px 0 2px}
+.typeState.bad{color:#8C2F2F}.typeState.good{color:#1E6B3A}
+.guess{background:#FFF6E0;border:2px solid #C9A227;border-radius:12px;padding:10px 12px;margin:8px 0;font-size:13px;line-height:1.7}
+.pickrow{display:flex;gap:8px}.pickrow>div{flex:1}
+select{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);font-size:15px;background:#fff;color:var(--navy)}
+#mask{max-width:120px;border-radius:8px;margin-top:8px;display:block;background:#fff}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><img class="mark" src="logo-plate.png" alt="AI Fashion Solutions" width="40" height="40"><div class="brand">Batron<small>لوحة الورشة</small></div><div class="chip" id="chip">تجربة</div></header>
+
+  <section class="card" id="signin">
+    <h2>دخول الورشة</h2>
+    <p class="mut">هوية العامل ومفتاحه من الورشة. المفتاح يتحفظ على الجهاز ده لحد ما تضغط «تسجيل خروج».</p>
+    <label for="wid">هوية العامل</label>
+    <input id="wid" class="ltr" placeholder="w-test-1" autocomplete="username">
+    <label for="wkey">المفتاح</label>
+    <input id="wkey" class="ltr" type="password" placeholder="المفتاح" autocomplete="current-password">
+    <button class="b1" id="inBtn">دخول</button>
+    <div class="err" id="inErr"></div>
+  </section>
+
+  <nav class="tabnav" id="nav" hidden>
+    <button class="tab on" data-screen="clients">العملاء</button>
+    <button class="tab" data-screen="new">عميل جديد</button>
+    <button class="tab" data-screen="shop">ورشة الباترون</button>
+  </nav>
+
+  <section id="app" hidden>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <div><div style="font-weight:700" id="who">—</div><div class="mut" id="whoSub">—</div></div>
+        <button class="b3" id="forget" style="width:auto;padding:8px 11px;font-size:12px">تسجيل خروج</button>
+      </div>
+      <div class="mut" id="tally" style="margin-top:8px">—</div>
+    </div>
+
+    <div class="screen" id="scr-clients">
+    <div class="card" id="patternsCard">
+      <h2>الباترونات</h2>
+      <ul id="patList"><li class="mut">جارٍ التحميل…</li></ul>
+      <div class="err" id="patErr"></div>
+    </div>
+
+    <div class="card" id="clientsCard">
+      <h2>العملاء</h2>
+      <input id="clSearch" placeholder="ابحث بالاسم أو الكود">
+      <ul id="clList"><li class="mut">جارٍ التحميل…</li></ul>
+      <div class="err" id="clErr"></div>
+    </div>
+
+    </div>
+    <div class="screen hide" id="scr-new">
+    <div class="card" id="newClientCard">
+      <h2>عميل جديد</h2>
+      <p class="mut">اكتب الاسم وعدد النقط، والنظام يعمل الكود ويكتب الصف.</p>
+      <label for="ncName">اسم العميل</label>
+      <input id="ncName" placeholder="مثال: ورشة النور">
+      <label for="ncWs">الورشة</label>
+      <input id="ncWs" class="ltr" readonly>
+      <label for="ncPoints">عدد النقط</label>
+      <input id="ncPoints" class="ltr" inputmode="numeric" value="10">
+      <button class="b2" id="ncBtn" style="margin-top:11px">أنشئ العميل والكود</button>
+      <div class="err" id="ncErr"></div>
+      <div id="ncOut" hidden style="margin-top:12px;border-top:1px solid var(--line);padding-top:12px">
+        <div class="mut">الكود</div>
+        <div id="ncCode" style="font-size:26px;font-weight:800;letter-spacing:4px;direction:ltr;text-align:center;margin:6px 0 10px"></div>
+        <div class="mut" id="ncLink" style="direction:ltr;text-align:center;font-size:11px"></div>
+        <button class="b1" id="ncCopy" style="margin-top:11px">انسخ رسالة واتساب</button>
+        <div class="mut" id="ncCopyMsg" style="margin-top:8px"></div>
+      </div>
+    </div>
+    </div>
+    <div class="screen hide" id="scr-shop">
+      <div class="card">
+        <h2>ورشة الباترون</h2>
+        <p class="mut">ارفع صورة القطعة، صحّح نوعها، اختار المقاس، واضغط ولّد — ونزّل PLT و DXF. الشغل هنا لنفسك: من غير كود عميل ومن غير نقط.</p>
+        <input type="file" id="photo" accept="image/*" hidden>
+        <label class="upbtn" for="photo" id="photoBtn">ارفع صورة القطعة</label>
+        <canvas id="mask" hidden></canvas>
+        <div class="mut" id="photoMsg" style="margin-top:6px"></div>
+        <div class="guess" id="guessBox" hidden>
+          <b>خمّنة الصورة: <span id="guessName">—</span></b>
+          <div>دي <b>خمّنة</b> — صحّحها بالضغط على النوع الصح، والتوليد مقفول لحد ما تأكّد.</div>
+        </div>
+        <label>نوع القطعة</label>
+        <div class="chips" id="typeChips"></div>
+        <div class="typeState bad" id="typeState">النوع مش مؤكد — اضغط على النوع الصح فوق.</div>
+        <label>المقاس</label>
+        <div class="pickrow">
+          <div><select id="grp"><option value="men">رجالي</option><option value="women">نسائي</option><option value="kids">أطفال</option></select></div>
+          <div><select id="size"></select></div>
+        </div>
+        <button class="b2" id="genBtn" disabled>ولّد الباترون</button>
+        <div class="err" id="genErr"></div>
+        <div class="mut" id="genMsg"></div>
+        <div id="shopOut" hidden style="margin-top:12px;border-top:1px solid var(--line);padding-top:12px">
+          <div class="mut" id="shopInfo"></div>
+          <button class="b1" id="dlPlt">تنزيل PLT</button>
+          <button class="b1" id="dlDxf">تنزيل DXF</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="social">
+      <a href="https://www.facebook.com/profile.php?id=61597173066891" target="_blank" rel="noopener" aria-label="Facebook" title="Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12a10 10 0 1 0-11.6 9.9v-7h-2.5V12h2.5V9.8c0-2.5 1.5-3.9 3.8-3.9 1.1 0 2.2.2 2.2.2v2.4h-1.2c-1.2 0-1.6.8-1.6 1.6V12h2.7l-.4 2.9h-2.3v7A10 10 0 0 0 22 12z"/></svg></a>
+      <a href="https://tiktok.com/@al.fashion.soluti" target="_blank" rel="noopener" aria-label="TikTok" title="TikTok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.6 6.9a4.9 4.9 0 0 1-2.9-1V15a5.4 5.4 0 1 1-5.4-5.4c.3 0 .5 0 .8.1v2.9a2.5 2.5 0 1 0 1.7 2.4V3h2.9a4.9 4.9 0 0 0 .1.9 4.9 4.9 0 0 0 2.8 2.9z"/></svg></a>
+      <a href="https://youtube.com/@AIFashionSolutions" target="_blank" rel="noopener" aria-label="YouTube" title="YouTube"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.6 7.2s-.2-1.4-.8-2c-.7-.8-1.6-.8-2-.9C16.9 4.1 12 4.1 12 4.1s-4.9 0-6.8.2c-.4 0-1.3.1-2 .9-.6.6-.8 2-.8 2S2.2 8.8 2.2 10.5v1.6c0 1.6.2 3.3.2 3.3s.2 1.4.8 2c.7.8 1.7.8 2.1.9 1.9.2 6.7.2 6.7.2s4.9 0 6.8-.2c.4 0 1.3-.1 2-.9.6-.6.8-2 .8-2s.2-1.6.2-3.3v-1.6c0-1.7-.2-3.3-.2-3.3zM10 14.6V8.9l5.2 2.9-5.2 2.8z"/></svg></a>
+    </div>
+    <span id="ver">—</span><br>Batron — جسر التشغيل · تجربة محدودة</footer>
+</div>
+<script>
+(function(){
+  var BUILD='2026-12-24.13';
+  var $=function(i){return document.getElementById(i)};
+  function buildCheck(){
+    fetch('./build.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+      if(!j||!j.build||j.build===BUILD) return;
+      try{ if(sessionStorage.getItem('batron.buildreload')===j.build) return; sessionStorage.setItem('batron.buildreload',j.build); }catch(e){}
+      location.replace(location.pathname+'?v='+encodeURIComponent(j.build));
+    }).catch(function(){});
+  }
+  setTimeout(buildCheck,1200);
+  setInterval(buildCheck,120000);
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) buildCheck(); });
+  var EP=null, W={id:null,key:null}, rows=[];
+  var LS='batron.worker';
+  var GARMENT_NAMES={tee:'تيشيرت',hoodie:'هودي',sweat:'سويت شيرت',jacket:'جاكيت بسحاب',tracksuit:'ترينج',coat:'بالطو',shirt:'قميص',nightdress:'قميص نوم',camisole:'كميزول',pants:'بنطال'};
+  function bridgeURL(){
+    if (EP) return Promise.resolve(EP);
+    return fetch('./bridge-trial.json?_t='+Date.now(),{cache:'no-store'})
+      .then(function(r){return r.json()})
+      .then(function(j){EP=(j&&j.exec)||null; if(!EP) throw new Error('no bridge'); return EP;})
+      .catch(function(){ throw new Error('تعذّر قراءة رابط الجسر (bridge-trial.json).'); });
+  }
+  function call(payload){
+    return bridgeURL().then(function(u){
+      return fetch(u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)})
+        .then(function(r){return r.json()});
+    });
+  }
+  var CLIENTS=[], PATTERNS=[];
+  function label(spec){
+    var p=String(spec||'').split('-');
+    if(p.length<3) return String(spec||'باترون');
+    var nm=GARMENT_NAMES[p[1]]||p[1];
+    return nm+' '+p[2];
+  }
+  function when(iso){
+    if(!iso) return '';
+    try{ var d=new Date(iso); return d.toLocaleDateString('ar-EG')+' '+d.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'}); }catch(e){ return String(iso); }
+  }
+  function clientName(id){
+    for(var i=0;i<CLIENTS.length;i++) if(String(CLIENTS[i].client_id)===String(id)) return CLIENTS[i].name;
+    return String(id||'').slice(-8);
+  }
+  function renderPatterns(){
+    var ul=$('patList'); ul.innerHTML='';
+    if(!PATTERNS.length){ ul.innerHTML='<li class="mut">ما فيش باترونات اتعملت لسه.</li>'; }
+    PATTERNS.forEach(function(r){
+      var d=document.createElement('div'); d.className='pat';
+      var link = r.pattern_url ? ('https://drive.google.com/file/d/'+r.pattern_url+'/view') : '';
+      d.innerHTML='<div><div class="t">'+clientName(r.client_id)+' — '+label(r.spec_version)+'</div>'
+        +'<div class="s">'+when(r.delivered_at)+'</div></div>'
+        +(link?('<a href="'+link+'" target="_blank" rel="noopener">افتح الملف</a>'):'<span class="mut">—</span>');
+      ul.appendChild(d);
+    });
+    var bal=0; CLIENTS.forEach(function(c){ bal+=Number(c.balance||0); });
+    $('tally').textContent=CLIENTS.length+' عميل · '+PATTERNS.length+' باترون · إجمالي الرصيد '+bal+' نقطة';
+  }
+  function renderClients(){
+    var q=($('clSearch').value||'').trim().toLowerCase();
+    var ul=$('clList'); ul.innerHTML='';
+    var shown=0;
+    CLIENTS.forEach(function(c){
+      var hay=(c.name+' '+c.code).toLowerCase();
+      if(q && hay.indexOf(q)<0) return;
+      shown++;
+      var li=document.createElement('li');
+      var st=(c.status==='open')?'<span class="st delivered">مفتوح</span>':'<span class="st">'+c.status+'</span>';
+      li.innerHTML='<span style="display:flex;flex-direction:column;gap:3px;text-align:start">'
+        +'<b>'+c.name+'</b>'
+        +'<button class="codeChip" data-copycode="'+c.code+'" title="اضغط لنسخ الكود">'+c.code+'<span class="cc-ico">⧉</span></button></span>'
+        +'<span style="display:flex;align-items:center;gap:7px">'
+        +'<span class="mut">رصيد '+c.balance+' · استخدم '+c.used+'</span>'+st
+        +'<button class="b3" data-code="'+c.code+'" style="width:auto;padding:7px 9px;font-size:12px">انسخ الرسالة</button></span>';
+      ul.appendChild(li);
+    });
+    if(!shown) ul.innerHTML='<li class="mut">مفيش عملاء مطابقين.</li>';
+    Array.prototype.forEach.call(ul.querySelectorAll('button[data-copycode]'), function(b){
+      b.addEventListener('click', function(){
+        var code=b.getAttribute('data-copycode');
+        var done=function(){
+          if(!b.style.minWidth) b.style.minWidth=Math.round(b.getBoundingClientRect().width)+'px';
+          b.className='codeChip done'; b.textContent='✓ اتنسخ';
+          setTimeout(function(){ b.className='codeChip'; b.innerHTML=code+'<span class="cc-ico">⧉</span>'; }, 4000); };
+        var failed=function(){
+          if(!b.style.minWidth) b.style.minWidth=Math.round(b.getBoundingClientRect().width)+'px';
+          b.className='codeChip bad'; b.textContent='ما اتنسخش';
+          setTimeout(function(){ b.className='codeChip'; b.innerHTML=code+'<span class="cc-ico">⧉</span>'; }, 4000);
+        };
+        if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(String(code)).then(done).catch(failed); }
+        else { failed(); }
+      });
+    });
+    Array.prototype.forEach.call(ul.querySelectorAll('button[data-code]'), function(b){
+      b.addEventListener('click', function(){
+        var code=b.getAttribute('data-code');
+        var c=CLIENTS.filter(function(x){return String(x.code)===String(code);})[0];
+        if(!c) return;
+        var msg=waMessage(c);
+        if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(msg).then(function(){ b.textContent='اتنسخت'; setTimeout(function(){b.textContent='انسخ الرسالة';},1500); }).catch(function(){ alert(msg); }); }
+        else { alert(msg); }
+      });
+    });
+    renderPatterns();
+  }
+  var CLIENT_LINK='https://aifashionsolutions.github.io/batron/client.html';
+  function waMessage(c){
+    return 'أهلًا '+c.name+' 👋\nكودك في باترون: '+c.code+'\nافتح اللينك ده واكتب الكود:\n'+CLIENT_LINK+'\nرصيدك الحالي: '+c.balance+'.';
+  }
+  function loadClients(){
+    if(!W.id) return Promise.resolve();
+    return call({type:'clients_list',worker_id:W.id,worker_key:W.key}).then(function(o){
+      if(!o||!o.ok){ $('clErr').textContent='تعذّر تحميل العملاء ('+((o&&o.reason)||'?')+').'; return; }
+      CLIENTS=o.clients||[]; $('clErr').textContent=''; renderClients();
+    }).catch(function(e){ $('clErr').textContent=String(e.message||e); });
+  }
+  function loadPatterns(){
+    if(!W.id) return Promise.resolve();
+    return call({type:'queue',worker_id:W.id,worker_key:W.key}).then(function(o){
+      if(!o||!o.ok){ $('patErr').textContent='تعذّر تحميل الباترونات ('+((o&&o.reason)||'?')+').'; return; }
+      PATTERNS=(o.requests||[]).filter(function(r){return String(r.status)==='delivered';});
+      PATTERNS.sort(function(a,b){ return String(b.delivered_at||'').localeCompare(String(a.delivered_at||'')); });
+      $('patErr').textContent=''; renderPatterns();
+    }).catch(function(e){ $('patErr').textContent=String(e.message||e); });
+  }
+  function signedIn(){
+    $('signin').hidden=true; $('app').hidden=false; $('nav').hidden=false; show('clients');
+    $('who').textContent=W.id; $('whoSub').textContent='ورشة: '+(localStorage.getItem(LS+'.ws')||'—');
+    $('ncWs').value=(localStorage.getItem(LS+'.ws')||'');
+    loadClients().then(loadPatterns);
+  }
+  $('inBtn').addEventListener('click',function(){
+    var id=($('wid').value||'').trim(), k=($('wkey').value||'').trim();
+    $('inErr').textContent='';
+    if(!id||!k){ $('inErr').textContent='اكتب الهوية والمفتاح.'; return; }
+    var b=$('inBtn'); b.disabled=true; b.innerHTML='<span class="spin"></span>جارٍ الدخول';
+    W={id:id,key:k};
+    call({type:'clients_list',worker_id:id,worker_key:k}).then(function(o){
+      b.disabled=false; b.textContent='دخول';
+      if(!o||!o.ok){ $('inErr').textContent=(o&&o.reason==='unauthorized')?'الهوية أو المفتاح غير صحيح.':'تعذّر الدخول ('+((o&&o.reason)||'?')+').'; return; }
+      localStorage.setItem(LS,JSON.stringify({id:id,key:k,ws:o.workshop_id||''}));
+      localStorage.setItem(LS+'.ws',o.workshop_id||'');
+      CLIENTS=o.clients||[];
+      signedIn();
+    }).catch(function(e){ b.disabled=false; b.textContent='دخول'; $('inErr').textContent=String(e.message||e); });
+  });
+  $('forget').addEventListener('click',function(){
+    localStorage.removeItem(LS); localStorage.removeItem(LS+'.ws');
+    W={id:null,key:null}; CLIENTS=[]; PATTERNS=[];
+    $('app').hidden=true; $('signin').hidden=false; $('wkey').value='';
+  });
+  $('clSearch').addEventListener('input', renderClients);
+  var LAST=null;
+  $('ncBtn').addEventListener('click',function(){
+    var name=($('ncName').value||'').trim();
+    var pts=($('ncPoints').value||'').trim();
+    $('ncErr').textContent='';
+    if(!name){ $('ncErr').textContent='اكتب اسم العميل.'; return; }
+    var b=$('ncBtn'); b.disabled=true; b.innerHTML='<span class="spin dark"></span>جارٍ الإنشاء';
+    call({type:'create_client',name:name,points:pts,worker_id:W.id,worker_key:W.key}).then(function(o){
+      b.disabled=false; b.textContent='أنشئ العميل والكود';
+      if(!o||!o.ok){ $('ncErr').textContent='ما اتعملش ('+((o&&o.reason)||'?')+').'; return; }
+      LAST=o;
+      $('ncOut').hidden=false;
+      $('ncCode').textContent=o.code;
+      $('ncLink').textContent=CLIENT_LINK;
+      $('ncCopyMsg').textContent='';
+      $('ncName').value='';
+      loadClients();
+    }).catch(function(e){ b.disabled=false; b.textContent='أنشئ العميل والكود'; $('ncErr').textContent=String(e.message||e); });
+  });
+  $('ncCopy').addEventListener('click',function(){
+    if(!LAST) return;
+    var msg=waMessage(LAST);
+    var done=function(){ $('ncCopyMsg').textContent='اتنسخت — الصقها في واتساب.'; };
+    if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(msg).then(done).catch(function(){ $('ncCopyMsg').textContent=msg; }); }
+    else { $('ncCopyMsg').textContent=msg; }
+  });
+
+  /* ---- three screens: العملاء · عميل جديد · ورشة الباترون ---- */
+  var SCREENS={clients:'scr-clients',new:'scr-new',shop:'scr-shop'};
+  function show(name){
+    Object.keys(SCREENS).forEach(function(k){
+      var el=$(SCREENS[k]); if(el) el.classList.toggle('hide', k!==name);
+    });
+    [].slice.call(document.querySelectorAll('.tab')).forEach(function(b){
+      b.classList.toggle('on', b.getAttribute('data-screen')===name);
+    });
+    window.scrollTo(0,0);
+  }
+  [].slice.call(document.querySelectorAll('.tab')).forEach(function(b){
+    b.addEventListener('click',function(){ show(b.getAttribute('data-screen')); });
+  });
+
+  /* ---- screen 3: his own pattern workshop. The engine is the same index.html, loaded in a
+     hidden iframe, so there is still exactly one copy of it. No code, no points, no bridge. ---- */
+  var ENGINE=null,ENGWIN=null,ENGP=null,SELTYPE=null,GUESS=null,TYPE_OK=false,SHOPGEN=null,BUSY=false;
+  function withEngine(){
+    if(ENGINE) return Promise.resolve(ENGINE);
+    if(ENGP) return ENGP;
+    ENGP=new Promise(function(res,rej){
+      var f=document.createElement('iframe');
+      f.style.display='none'; f.setAttribute('aria-hidden','true');
+      f.src='./index.html?engine=1&t='+Date.now();
+      f.onload=function(){
+        try{
+          var E=f.contentWindow&&f.contentWindow.BatronEngine;
+          if(!E) throw new Error('المحرك ما صدّر BatronEngine');
+          ENGINE=E; ENGWIN=f.contentWindow; res(E);
+        }catch(e){ ENGP=null; rej(e); }
+      };
+      document.body.appendChild(f);
+    });
+    return ENGP;
+  }
+  function fillPickers(E){
+    var box=$('typeChips');
+    if(box.children.length) return;
+    Object.keys(E.GARMENTS).forEach(function(k){
+      var b=document.createElement('button'); b.type='button'; b.textContent=E.GARMENTS[k].name;
+      b.setAttribute('data-k',k);
+      b.addEventListener('click',function(){ setType(k,false); });
+      box.appendChild(b);
+    });
+  }
+  function fillSizes(E){
+    var g=$('grp').value, sel=$('size'), list=(E.SIZES[g]||[]);
+    sel.innerHTML='';
+    list.forEach(function(m,i){
+      var o=document.createElement('option'); o.value=String(i);
+      o.textContent=(m.eu||'')+(m.ar?(' · '+m.ar):'')+(m.cat?(' · '+m.cat):'');
+      sel.appendChild(o);
+    });
+  }
+  function setType(k,fromGuess){
+    SELTYPE=k;
+    var box=$('typeChips');
+    [].slice.call(box.children).forEach(function(b){
+      var on=b.getAttribute('data-k')===k;
+      b.className=(b.getAttribute('data-k')===GUESS?'guessed ':'')+(on?'on':'');
+    });
+    TYPE_OK=!fromGuess;
+    var nm=(ENGINE&&ENGINE.GARMENTS[k]&&ENGINE.GARMENTS[k].name)||k;
+    if(TYPE_OK){
+      $('typeState').className='typeState good';
+      $('typeState').textContent='النوع المؤكد: '+nm+' — تقدر تولّد.';
+      $('genBtn').disabled=BUSY;
+    }else{
+      $('typeState').className='typeState bad';
+      $('typeState').textContent='الصورة خمّنت «'+nm+'» — أكّده أو صحّحه بالضغط على النوع الصح. التوليد مقفول.';
+      $('genBtn').disabled=true;
+    }
+  }
+  $('photo').addEventListener('change',function(ev){
+    var f=ev.target.files&&ev.target.files[0];
+    if(!f) return;
+    $('photoBtn').textContent='صورة: '+f.name;
+    $('photoMsg').textContent='جارٍ قراءة الصورة…';
+    var img=new Image();
+    img.onload=function(){
+      try{
+        var maxW=520, sc=Math.min(1,maxW/img.width);
+        var W=Math.max(8,Math.round(img.width*sc)), H=Math.max(8,Math.round(img.height*sc));
+        var c=document.createElement('canvas'); c.width=W; c.height=H;
+        var g=c.getContext('2d'); g.drawImage(img,0,0,W,H);
+        var data=g.getImageData(0,0,W,H);
+        withEngine().then(function(E){
+          var P=ENGWIN.BatronPhoto;
+          if(!P) throw new Error('قارئ الصورة مش موجود في المحرك');
+          var r=P.read(data.data,W,H);
+          if(r&&r.ok){
+            GUESS=(E.GARMENTS[r.type]?r.type:null);
+            if(GUESS){
+              $('guessBox').hidden=false;
+              $('guessName').textContent=(E.GARMENTS[GUESS]||{}).name||GUESS;
+              setType(GUESS,true);
+            }
+            var cv=P.maskCanvas(r,120), box=$('mask');
+            if(cv&&box){ box.hidden=false; box.width=cv.width; box.height=cv.height;
+              var bg=box.getContext('2d'); bg.clearRect(0,0,box.width,box.height); bg.drawImage(cv,0,0); }
+            $('photoMsg').textContent='الصورة: '+((E.GARMENTS[r.type]||{}).name||r.type)
+              +' · كم '+(r.sleeve||'—')+' · رقبة '+(r.neck||'—')
+              +' · ثقة النوع '+Math.round(((r.conf&&r.conf.type)||0)*100)+'% — المقاسات من الجدول مش من الصورة.';
+          }else{
+            $('photoMsg').textContent='الصورة ما اتقرأتش ('+((r&&r.why)||'?')+') — اختار النوع والمقاس يدويًا.';
+          }
+        }).catch(function(e){ $('photoMsg').textContent='خطأ: '+String(e.message||e); });
+      }catch(e){ $('photoMsg').textContent='خطأ: '+String(e.message||e); }
+    };
+    img.onerror=function(){ $('photoMsg').textContent='الصورة ما اتحمّلتش.'; };
+    img.src=URL.createObjectURL(f);
+  });
+  function saveFile(name,text,mime){
+    var blob=new Blob([text],{type:mime||'text/plain;charset=utf-8'});
+    var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name;
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },1500);
+  }
+  $('dlPlt').addEventListener('click',function(){
+    if(!SHOPGEN){ $('genMsg').textContent='مفيش باترون متولّد لسه.'; return; }
+    saveFile('batron-'+SHOPGEN.type+'-'+SHOPGEN.eu+'-'+SHOPGEN.stamp+'.plt',SHOPGEN.plt,'application/octet-stream');
+  });
+  $('dlDxf').addEventListener('click',function(){
+    if(!SHOPGEN){ $('genMsg').textContent='مفيش باترون متولّد لسه.'; return; }
+    saveFile('batron-'+SHOPGEN.type+'-'+SHOPGEN.eu+'-'+SHOPGEN.stamp+'.dxf',SHOPGEN.dxf,'application/dxf');
+  });
+  $('grp').addEventListener('change',function(){ if(ENGINE) fillSizes(ENGINE); });
+  $('genBtn').addEventListener('click',function(){
+    if(BUSY) return;
+    $('genErr').textContent='';
+    if(!TYPE_OK){ $('genErr').textContent='أكّد نوع القطعة الأول.'; return; }
+    if(!ENGINE){ $('genErr').textContent='المحرك لسه بيحمّل — استنى لحظة.'; return; }
+    var E=ENGINE, g=$('grp').value, idx=Number($('size').value);
+    var m=(E.SIZES[g]||[])[idx];
+    if(!m){ $('genErr').textContent='اختر المقاس.'; return; }
+    var type=SELTYPE||'tee', b=$('genBtn');
+    BUSY=true; b.disabled=true; b.innerHTML='<span class="spin dark"></span>جارٍ التوليد';
+    try{
+      var r=E.draft(type,m,{});
+      var plt=E.toPLT(r.pieces,{notes:'Batron '+type+' '+m.eu});
+      var dxf=E.toDXF(r.pieces,{notes:'Batron '+type+' '+m.eu});
+      SHOPGEN={plt:plt,dxf:dxf,type:type,eu:m.eu,stamp:new Date().toISOString().slice(0,10)};
+      $('shopOut').hidden=false;
+      $('shopInfo').textContent=r.pieces.length+' قطعة · '+((E.GARMENTS[type]||{}).name||type)+' '+m.eu
+        +' · PLT '+plt.length+' حرف · DXF '+dxf.length+' حرف';
+      $('genMsg').textContent='تم التوليد — نزّل الملفين تحت.';
+    }catch(e){
+      $('genErr').textContent='الرسم وقف: '+String(e.message||e);
+    }
+    BUSY=false; b.disabled=false; b.textContent='ولّد الباترون';
+  });
+  setTimeout(function(){ withEngine().then(function(E){ fillPickers(E); fillSizes(E); }).catch(function(e){ $('genErr').textContent='المحرك ما اتحمّلش: '+String(e.message||e); }); },600);
+
+  bridgeURL().then(function(){ return call({type:'health'}); }).then(function(o){
+    if(o&&o.bridge){ $('ver').textContent='الإصدار '+o.bridge+' · build '+BUILD; }
+  }).catch(function(e){ $('ver').textContent=String(e.message||e); });
+  try{ var saved=JSON.parse(localStorage.getItem(LS)||'null'); if(saved&&saved.id&&saved.key){ W={id:saved.id,key:saved.key}; signedIn(); } }catch(e){}
+  if('serviceWorker' in navigator){
+    navigator.serviceWorker.register('./sw.js').then(function(reg){ try{ reg.update(); }catch(e){} }).catch(function(){});
+    navigator.serviceWorker.addEventListener('controllerchange', function(){
+      try{ if(sessionStorage.getItem('batron.reloaded')==='1') return; sessionStorage.setItem('batron.reloaded','1'); }catch(e){}
+      location.reload();
+    });
+  }
+})();
+</script>
+</body>
+</html>
