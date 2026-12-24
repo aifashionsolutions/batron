@@ -154,6 +154,7 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
       <label>نوع القطعة — اضغط على النوع الصح</label>
       <div class="chips" id="typeChips"></div>
       <div class="typeState bad" id="typeState">النوع مش مؤكد — اضغط على النوع الصح فوق.</div>
+      <button class="b2" id="confirmType" type="button" hidden>أكّد النوع</button>
 
       <label>خيارات القطعة <span class="mut" style="font-weight:400">(كلها اختيارية — الافتراضي جاهز)</span></label>
       <div id="designOpts" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"></div>
@@ -335,6 +336,10 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
       box.appendChild(b);
     });
   }
+  (function(){
+    var cf=document.getElementById('confirmType');
+    if(cf) cf.addEventListener('click',function(){ if(SELTYPE) setType(SELTYPE,false); });
+  })();
   function fillSizes(E){
     try{ if(window.__szRefresh) window.__szRefresh(); }catch(e){}
     setTimeout(function(){ try{ if(window.__renderDesignOpts) window.__renderDesignOpts(SELTYPE||'tee'); }catch(e){} },60);
@@ -349,23 +354,30 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
   function setType(k,fromGuess){
     try{ if(window.__renderDesignOpts) setTimeout(function(){ window.__renderDesignOpts(k); },30); }catch(e){}
     SELTYPE=k;
-    var box=$('typeChips');
-    [].slice.call(box.children).forEach(function(b){
-      var on=b.getAttribute('data-k')===k;
-      b.className=(b.getAttribute('data-k')===GUESS?'guessed ':'')+(on?'on':'');
-    });
     TYPE_OK=!fromGuess;
-    var g=$('genBtn');
+    var box=$('typeChips');
+    /* one chip can look selected, and only when the type is confirmed: the guess stays a dashed
+       hint with a label, so «بنطلون مخمّن» and «بنطلون مؤكد» never look the same. */
+    [].slice.call(box.children).forEach(function(b){
+      var mine=b.getAttribute('data-k')===k;
+      var guess=(b.getAttribute('data-k')===GUESS && !TYPE_OK);
+      b.className=(guess?'guessed ':'')+((mine&&TYPE_OK)?'on':'');
+      b.textContent=(guess?((ENGINE&&ENGINE.GARMENTS[b.getAttribute('data-k')]&&ENGINE.GARMENTS[b.getAttribute('data-k')].name)||b.getAttribute('data-k'))+' · خمّنة'
+                          :((ENGINE&&ENGINE.GARMENTS[b.getAttribute('data-k')]&&ENGINE.GARMENTS[b.getAttribute('data-k')].name)||b.getAttribute('data-k')));
+    });
+    var g=$('genBtn'), cf=$('confirmType');
     var nm=(ENGINE&&ENGINE.GARMENTS[k]&&ENGINE.GARMENTS[k].name)||k;
     if(TYPE_OK){
       $('typeState').className='typeState good';
-      $('typeState').textContent='النوع المؤكد: '+nm+' — تقدر تولّد.';
+      $('typeState').textContent='النوع المؤكد: '+nm+' — تقدر ترسم الباترون.';
       g.disabled=!(S&&!BUSY);
-      if(!S){$('typeState').textContent='النوع اتأكد — استنى ثانية لحد ما الدخول يخلص والتوليد يفتح.';}
+      if(cf) cf.hidden=true;
+      if(!S){$('typeState').textContent='النوع اتأكد — استنى ثانية لحد ما الدخول يخلص والرسم يفتح.';}
     }else{
       $('typeState').className='typeState bad';
-      $('typeState').textContent='الصورة خمّنت «'+nm+'» — أكّده أو صحّحه بالضغط على النوع الصح. التوليد مقفول.';
+      $('typeState').textContent='الصورة خمّنت «'+nm+'» — اضغط «أكّد النوع» تحت، أو اختار النوع الصح من الشيبس. الرسم مقفول لحد التأكيد.';
       g.disabled=true;
+      if(cf){ cf.hidden=false; cf.textContent='أكّد النوع: '+nm; }
     }
   }
   /* ---- photo: design input only. It names the construction, never a measurement. ---- */
@@ -917,7 +929,14 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
       try{ if(window.__clientEditShow) window.__clientEditShow(); }catch(e){}
           render();
           withEngine().then(function(E){fillPickers(E);fillSizes(E);if(window.__renderDesignOpts)window.__renderDesignOpts(SELTYPE||'tee');}).catch(function(){});
-          if(s.type){ var b=[].slice.call(document.querySelectorAll('#typeChips button')).filter(function(x){return x.getAttribute('data-k')===s.type;})[0]; if(b) b.click(); }
+          if(s.type){
+            var tries=0;
+            (function pick(){
+              var b=[].slice.call(document.querySelectorAll('#typeChips button')).filter(function(x){return x.getAttribute('data-k')===s.type;})[0];
+              if(b){ b.click(); return; }
+              if(tries++<20) setTimeout(pick,250);
+            })();
+          }
           if(s.sz){
             SZ.mode=s.sz.mode||SZ.mode; SZ.group=s.sz.group||SZ.group;
             SZ.row=(typeof s.sz.row==='number')?s.sz.row:SZ.row;
