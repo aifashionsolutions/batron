@@ -11,8 +11,10 @@
 <link rel="apple-touch-icon" sizes="192x192" href="./icon-afs-192.png">
 <style>
 :root{--navy:#0B1F3A;--gold:#C9A227;--paper:#F6F4EF;--line:rgba(11,31,58,.12);--muted:#5C6B80}
-*{box-sizing:border-box}body{margin:0;font-family:"Segoe UI",Tahoma,system-ui,sans-serif;background:var(--navy);color:#fff;min-height:100vh}
-.wrap{max-width:560px;margin:0 auto;padding:16px 14px 30px}
+*{box-sizing:border-box}html{height:100%}body{margin:0;font-family:"Segoe UI",Tahoma,system-ui,sans-serif;background:var(--navy);color:#fff;min-height:100dvh;display:flex;flex-direction:column}
+.wrap{width:100%;max-width:100%;margin:0;padding:12px 12px 16px;flex:1 0 auto;display:flex;flex-direction:column}
+@media (min-width:900px){.wrap{max-width:860px;margin:0 auto}}
+footer{margin-top:auto}
 header{display:flex;align-items:center;gap:11px;padding:4px 0 14px}
 .mark{width:52px;height:52px;border-radius:0;object-fit:contain;background:transparent;display:block;flex:0 0 auto}
 .social{display:flex;justify-content:center;gap:10px;margin-bottom:10px}
@@ -21,7 +23,7 @@ header{display:flex;align-items:center;gap:11px;padding:4px 0 14px}
 .social svg{width:14px;height:14px;fill:currentColor;display:block}
 .brand{font-size:17px;font-weight:700}.brand small{display:block;font-size:11px;color:#E7C766;margin-top:2px}
 .chip{margin-inline-start:auto;font-size:11px;border:1px solid rgba(201,162,39,.45);background:rgba(201,162,39,.15);color:#E7C766;border-radius:999px;padding:5px 10px}
-.card{background:var(--paper);color:var(--navy);border-radius:16px;padding:15px;margin-bottom:12px;box-shadow:0 8px 22px rgba(0,0,0,.18)}
+.card{background:var(--paper);color:var(--navy);border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:0 8px 22px rgba(0,0,0,.18);width:100%}
 .card h2{margin:0 0 10px;font-size:15px}
 label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:9px 0 5px}
 input{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);font-size:15px;background:#fff;color:var(--navy)}
@@ -32,7 +34,7 @@ button{font-family:inherit;font-size:14px;font-weight:700;border:0;border-radius
 button[disabled]{opacity:.55}
 .stats{display:flex;gap:9px;margin-top:4px}.stat{flex:1;background:#fff;border:1px solid var(--line);border-radius:11px;padding:9px 11px}
 .stat .k{font-size:11px;color:var(--muted)}.stat .v{font-size:18px;font-weight:800;margin-top:2px}
-ul{list-style:none;margin:0;padding:0}li{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:13px}
+ul{list-style:none;margin:0;padding:0}li{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:13px 2px;border-bottom:1px solid var(--line);font-size:14px}
 li:last-child{border-bottom:0}
 .st{font-size:11px;font-weight:700;border-radius:999px;padding:3px 8px;white-space:nowrap;background:#EDF1F7;color:#3A4A61}
 .st.claimed,.st.analysing,.st.drafting{background:#FFF4D6;color:#8A5A00}
@@ -121,14 +123,16 @@ footer{text-align:center;font-size:11px;color:rgba(255,255,255,.5);margin-top:16
 </div>
 <script>
 (function(){
-  var BUILD='2026-12-24.1';
+  var BUILD='2026-12-24.2';
   var $=function(i){return document.getElementById(i)};
   /* Never let him sit on an older build: compare with the build stamp the server has. */
   function buildCheck(){
     fetch('./build.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
       if(!j||!j.build||j.build===BUILD) return;
       try{ if(sessionStorage.getItem('batron.buildreload')===j.build) return; sessionStorage.setItem('batron.buildreload',j.build); }catch(e){}
-      location.reload();
+      /* a plain reload can be answered from the ten-minute HTTP cache, so ask for a fresh URL */
+      var u=location.pathname+'?v='+encodeURIComponent(j.build);
+      location.replace(u);
     }).catch(function(){});
   }
   setTimeout(buildCheck,1200);
