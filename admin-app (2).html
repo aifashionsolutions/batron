@@ -53,9 +53,9 @@ footer{text-align:center;font-size:11px;color:rgba(255,255,255,.5);margin-top:au
 .spin{display:inline-block;width:13px;height:13px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:s .8s linear infinite;vertical-align:-2px;margin-inline-end:7px}
 .spin.dark{border-color:rgba(11,31,58,.25);border-top-color:#0B1F3A}
 @keyframes s{to{transform:rotate(360deg)}}
-.tabnav{display:flex;gap:8px;margin:0 0 12px}
-.tab{flex:1;background:rgba(201,162,39,.12);color:#E7C766;border:1px solid rgba(201,162,39,.4);border-radius:12px;padding:11px 6px;font-size:13px;font-weight:700}
-.tab.on{background:var(--gold);color:var(--navy);border-color:var(--gold)}
+.tabnav{display:flex;gap:0;margin:0 -12px 12px;padding:0 12px;background:rgba(255,255,255,.03);border-bottom:1px solid rgba(201,162,39,.25);position:sticky;top:0;z-index:20;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.tab{flex:0 0 auto;width:auto;background:transparent;color:rgba(255,255,255,.62);border:0;border-bottom:3px solid transparent;border-radius:0;padding:13px 14px 11px;font-size:14px;font-weight:700;white-space:nowrap}
+.tab.on{color:#fff;border-bottom-color:var(--gold)}
 .screen.hide{display:none}
 .upbtn{display:block;text-align:center;background:#fff;color:var(--navy);border:1px solid var(--line);border-radius:11px;padding:13px;font-size:14px;font-weight:700;cursor:pointer}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
@@ -179,7 +179,7 @@ select{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);f
 </div>
 <script>
 (function(){
-  var BUILD='2026-12-24.13';
+  var BUILD='2026-12-24.15';
   var $=function(i){return document.getElementById(i)};
   function buildCheck(){
     fetch('./build.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
