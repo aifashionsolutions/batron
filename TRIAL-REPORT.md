@@ -156,3 +156,22 @@ test.
 ease, 1 mismatch = the kids-92 case above); injected faults 10 of 10 caught; waistband setting cases 6 of
 6 correct; hem-band cases 2 of 2; layout 220 combinations 0 problems; allowance gate 0 blocks; export
 round-trip unchanged (PLT 0.0018 cm, DXF 0.0001, SVG 0.0011, PDF 0.0070).
+
+## Documented exception — armhole at kids 92 (decision, not a fix)
+
+His decision: the 8 % rule and the cap geometry stay as they are; the case is recorded as an exception
+that needs a design review, not corrected.
+
+| item | value |
+|---|---|
+| block / size | shirt, kids 92 |
+| back armhole length | 15.536 cm |
+| back cap length | 16.786 cm |
+| actual difference | +12.5 mm = 8.05 % |
+| rule applied | 8 % armhole ease — **a rule of this block, not an industry standard** |
+| over the rule by | 0.05 % (about 0.1 mm) |
+| occurrences in the sweep | 1 of 1 430 checks |
+
+No tolerance was raised to make this case pass, and no cap geometry was touched. When sleeve attachment
+rules are next worked on, they are to be tied to the fabric, the sleeve cut and the seam method — not to
+a single global percentage. Nothing about the sleeve changes without a real sample test.
