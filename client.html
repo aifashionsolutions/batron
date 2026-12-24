@@ -762,6 +762,7 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
       var b=$('edSend'); b.disabled=true; b.textContent='جارٍ الإرسال…';
       $('edMsg').textContent='الطلب محفوظ على جهازك — بيتبعت…';
       callEd({type:'client_edit_request',session:S,request_key:key,note:note,label:'قطعة',
+              details:'{"src":"client"}',
               files:{photo:photo,drawing:drawing}}).then(function(o){
         b.disabled=false; b.textContent='ابعت طلب التعديل';
         if(!o||!o.ok){ $('edMsg').textContent='الطلب محفوظ وهيرفع لوحده ('+((o&&o.reason)||'?')+').'; return; }
