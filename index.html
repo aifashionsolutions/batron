@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>باترون — من الصورة لملف قص</title>
 <meta name="theme-color" content="#04182C">
-<meta name="app-version" content="2026-12-24.4">
+<meta name="app-version" content="2026-12-24.5">
 <meta name="description" content="باترون إنتاجي بمقاسات: تيشيرت، هودي، ترينج، بالطو، قميص، بنطال — تصدير PLT و DXF و PDF.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23D8B24A'/%3E%3Cpath d='M8 22V10h6a4 4 0 0 1 0 8H8' stroke='%2304182C' stroke-width='2.4' fill='none'/%3E%3C/svg%3E">
 <style>
@@ -397,7 +397,7 @@ function solveHalf(target,capH){
 function sleevePiece(C,armF,armB,ease,opts){
   opts=opts||{};
   const targetF=armF.len+ease/2, targetB=armB.len+ease/2;
-  let bicep=(0.30*C.B+6.5)*(opts.bicepFactor||1);
+  let bicep=(0.165*C.B+4.5)*(opts.bicepFactor||1);
   bicep=Math.min(bicep,(targetF+targetB)*0.92);
   const half=bicep/2;
   function capLen(h){return plen(capHalf(half,h));}
@@ -838,9 +838,25 @@ function auditPieces(pieces){
   add(true,'قطع على الثنية: '+(foldPieces.length?foldPieces.map(function(p){return p.name;}).join('، '):'مفيش'),'');
   return out;
 }
-/* ---------- technical flats (garment views built from the drafted pieces) ---------- */
+/* ---------- technical flats: ONE rule set, every garment ----------
+   R1  BODY: the silhouette is the drafted piece outline (neckline, shoulder seam, armhole,
+       side seam, hem / crotch), mirrored about the centre line. Nothing is redrawn by eye.
+   R2  INTERNAL LINES: every line the pattern carries (grain, fold, placement) is drawn on the
+       flat at the same place, mirrored with the body.
+   R3  SLEEVE (only when the piece has an armhole): the cap seam is the drafted armhole from the
+       shoulder point to the underarm; the bicep width is the sleeve piece's width and the cuff
+       width its cuff seam; the cuff sits at hem level; the sleeve hangs from the armhole with a
+       gap of 12% of the bicep off the underarm and its widest point 12% of the sleeve length
+       below the underarm. The cap control points are fractions of the run/drop, so the cap
+       scales with the armhole instead of being drawn by eye.
+   R4  COLLAR (only when the piece has a neck seam): band height from the collar piece, offset
+       along a blend of the neckline normal and vertical so the band follows the neckline.
+   R5  CUFF BAND: band height from the cuff piece.
+   Nothing below knows the garment name: a new garment gets a correct flat from its own pieces. */
+const FLAT_RULES={gap:0.12,bicep:0.12,cap1:[0.11,0.40],cap2:[0.10,0.50],band:0.30};
 function flatViews(pieces,design){
   design=design||{};
+  const R=FLAT_RULES;
   const find=function(k){return pieces.filter(function(p){return p.key===k;})[0];};
   function bezP(a,c1,c2,b,n){
     const o=[];
@@ -851,41 +867,76 @@ function flatViews(pieces,design){
     }
     return o;
   }
-  function sleeveFrom(S,U){
-    const ang=15*Math.PI/180,d=P(Math.sin(ang),-Math.cos(ang)),pp=P(-d.y,d.x);
-    const M=P((S.x+U.x)/2,(S.y+U.y)/2);
-    const len=Math.max(22,(S.y-U.y)*3.8),hw=Math.max(5,(S.y-U.y)*0.36);
-    const C=P(M.x+d.x*len,M.y+d.y*len);
-    const cA=P(C.x-pp.x*hw,C.y-pp.y*hw),cB=P(C.x+pp.x*hw,C.y+pp.y*hw);
-    const cap=bezP(S,P(S.x+2.2,S.y-1.4),P(U.x+2.6,U.y+1.2),U,14);
-    const outer=bezP(S,P(S.x+3.0,S.y-len*0.35),P(cB.x+1.4,cB.y+len*0.2),cB,12);
-    const bandA=P(cA.x+d.x*5,cA.y+d.y*5),bandB=P(cB.x+d.x*5,cB.y+d.y*5);
-    return {poly:cap.concat([cA,cB],outer.slice().reverse()),cuff:[bandA,bandB]};
+  const slp=find('sleeve'),cuffPc=find('cuff'),colPc=find('stand')||find('collar');
+  const Wb=slp?slp.box.w:0, Wc=slp?segLen(slp,'cuff'):0;
+  const bandH=cuffPc?cuffPc.box.h:0.25*Wc;
+  const collarH=colPc?0.5*colPc.box.h:4.4;
+  function sleeveFrom(S,U,hemY){
+    const cuffY=hemY;                                   // R3: cuff at hem level
+    const L=Math.max(20,S.y-cuffY);
+    const gap=R.gap*Wb;
+    const inC=P(U.x+gap,cuffY);
+    const outC=P(inC.x+Wc,cuffY);
+    const yb=U.y-R.bicep*L;                             // widest point (bicep)
+    const outB=P(inC.x+Wb,yb);
+    const run=outB.x-S.x,drop=Math.max(1,S.y-yb);
+    const cap=bezP(S,P(S.x+R.cap1[0]*run,S.y-R.cap1[1]*drop),P(outB.x-R.cap2[0]*run,outB.y+R.cap2[1]*drop),outB,18);
+    const d2=Math.max(1,outB.y-cuffY),r2=outB.x-outC.x;
+    const outer=bezP(outB,P(outB.x+0.06*r2,outB.y-0.34*d2),P(outC.x+0.03*r2,cuffY+0.32*d2),outC,12);
+    const up=Math.max(1,U.y-cuffY);
+    const inner=bezP(U,P(U.x+0.12*gap,U.y-0.45*up),P(inC.x-0.04*gap,cuffY+0.35*up),inC,10);
+    const bY=cuffY+Math.min(bandH,0.35*d2);
+    const bx=outC.x+(outB.x-outC.x)*((bY-cuffY)/d2);
+    const ax=inC.x+(U.x-inC.x)*0.06;
+    const axTop=(S.x+outB.x)/2, axBot=(inC.x+outC.x)/2;
+    const gt=0.18,gb=0.92;
+    const grain=[P(axTop+(axBot-axTop)*gt,yb+(cuffY-yb)*gt),P(axTop+(axBot-axTop)*gb,yb+(cuffY-yb)*gb)];
+    return {poly:cap.concat(outer.slice(1),inner.slice().reverse()),
+            cuff:[P(ax,bY),P(bx,bY)],cuffEdge:[inC,outC],grain:grain};
   }
   function mk(pc,en,ar){
     if(!pc)return null;
     const half=outline(pc).map(function(q){return P(q.x,q.y);});
     const arm=(pc.segs||[]).filter(function(x){return x.name==='armhole';})[0];
-    let sleeve=null,collar=null;
-    let cuff=null;
-    if(arm&&arm.pts.length>1){
+    let sleeve=null,collar=null,cuff=null,cuffEdge=null,grain=null;
+    if(arm&&arm.pts.length>1&&Wb>0){
       const S=arm.pts[arm.pts.length-1],U=arm.pts[0];
-      const sh=sleeveFrom(S,U);
-      sleeve=sh.poly;cuff=sh.cuff;
+      const sh=sleeveFrom(S,U,pc.box?pc.box.y0:0);
+      sleeve=sh.poly;cuff=sh.cuff;cuffEdge=sh.cuffEdge;grain=sh.grain;
     }
     const neck=(pc.segs||[]).filter(function(x){return x.name==='neck';})[0];
-    if(neck&&neck.pts.length>2&&design.neck!=='hood'){
-      const np=neck.pts,hcol=(design.neck==='stand')?5.2:4.2;
+    if(neck&&neck.pts.length>2&&design.neck!=='hood'&&design.neck!=='none'){
+      const np=neck.pts;
       const top=np.map(function(q,i){
-        const k=i/(np.length-1);
-        return P(q.x*(1+0.10*(1-k))+0.5,q.y+hcol*(1-0.25*k));
+        const a=np[Math.max(0,i-1)],b=np[Math.min(np.length-1,i+1)];
+        let tx=b.x-a.x,ty=b.y-a.y;const tl=Math.hypot(tx,ty)||1;tx/=tl;ty/=tl;
+        let nx=-ty,ny=tx;if(ny<0){nx=-nx;ny=-ny;}
+        const dx=nx*0.45,dy=ny*0.45+0.55,dl=Math.hypot(dx,dy)||1;
+        const k=0.78+0.22*(i/Math.max(1,np.length-1));
+        return P(Math.max(0.55,q.x+dx/dl*collarH*k),q.y+dy/dl*collarH*k);
       });
       collar=np.concat(top.slice().reverse());
     }
-    const all=half.concat(sleeve||[]).concat(collar||[]);
+    /* R6 WAISTBAND: when the garment has a waistband piece, the flat shows it as a band on top
+       of the waist line, its height taken from the waistband piece. */
+    let waistband=null;
+    const wseg=(pc.segs||[]).filter(function(x){return x.name==='waist';})[0];
+    const wpc=find('waistband');
+    if(wseg&&wpc&&wpc.box&&wpc.box.h>0){
+      const wx=Math.max.apply(null,wseg.pts.map(function(q){return Math.abs(q.x);}));
+      const wy=Math.max.apply(null,wseg.pts.map(function(q){return q.y;}));
+      waistband={x:wx,y0:wy,y1:wy+wpc.box.h,h:wpc.box.h};
+    }
+    /* R2: the piece's own lines travel with the flat */
+    const lines=(pc.lines||[]).filter(function(l){
+      return l.pts&&l.pts.length>1&&l.name!=='cf'&&l.name!=='zip'&&l.type!=='notchline';
+    }).map(function(l){return {pts:l.pts.map(function(q){return P(q.x,q.y);}),type:l.type,name:l.name};});
+    if(grain)lines.push({pts:grain,type:'grain',name:'sleeveGrain'});
+    let all=half.concat(sleeve||[]).concat(collar||[]);
+    if(waistband)all=all.concat([P(-waistband.x,waistband.y0),P(-waistband.x,waistband.y1),P(waistband.x,waistband.y1)]);
     const raw=bbox(all);
     const mx=Math.max(Math.abs(raw.x0),Math.abs(raw.x1));
-    return {key:pc.key,en:en,ar:ar,half:half,sleeve:sleeve,collar:collar,cuff:cuff,lines:[],box:{x0:-mx,x1:mx,y0:raw.y0,y1:raw.y1,w:2*mx,h:raw.h},piece:pc};
+    return {key:pc.key,en:en,ar:ar,half:half,sleeve:sleeve,collar:collar,cuff:cuff,cuffEdge:cuffEdge,waistband:waistband,lines:lines,box:{x0:-mx,x1:mx,y0:raw.y0,y1:raw.y1,w:2*mx,h:raw.h},piece:pc};
   }
   const out=[];
   const vf=mk(find('front'),'FRONT','أمام');
@@ -1378,6 +1429,18 @@ function sheetSVG(res,design,m){
     if(v.sleeve){g+=poly(v.sleeve,'flat-cut')+poly(mir(v.sleeve),'flat-cut');}
     g+=poly(v.half,'flat-cut')+poly(mir(v.half),'flat-cut');
     if(v.collar){g+=poly(v.collar,'flat-cut')+poly(mir(v.collar),'flat-cut');}
+    if(v.waistband){
+      const wb=v.waistband;
+      g+=poly([{x:-wb.x,y:wb.y0},{x:wb.x,y:wb.y0},{x:wb.x,y:wb.y1},{x:-wb.x,y:wb.y1}],'flat-cut');
+      const w0=T({x:-wb.x,y:wb.y1}),w1=T({x:wb.x,y:wb.y1});
+      g+='<line x1="'+w0[0].toFixed(1)+'" y1="'+w0[1].toFixed(1)+'" x2="'+w1[0].toFixed(1)+'" y2="'+w1[1].toFixed(1)+'" class="flat-cutline"/>';
+    }
+    if(v.cuffEdge){
+      [1,-1].forEach(function(sg){
+        const a=T({x:sg*v.cuffEdge[0].x,y:v.cuffEdge[0].y}),b=T({x:sg*v.cuffEdge[1].x,y:v.cuffEdge[1].y});
+        g+='<line x1="'+a[0].toFixed(1)+'" y1="'+a[1].toFixed(1)+'" x2="'+b[0].toFixed(1)+'" y2="'+b[1].toFixed(1)+'" class="flat-cutline"/>';
+      });
+    }
     if(v.cuff){
       [1,-1].forEach(function(sg){
         const a=T({x:sg*v.cuff[0].x,y:v.cuff[0].y}),b=T({x:sg*v.cuff[1].x,y:v.cuff[1].y});
@@ -1396,7 +1459,7 @@ function sheetSVG(res,design,m){
     // detail lines (zip / stripes / pocket placement)
     v.lines.forEach(function(l){
       const d=l.pts.map(function(q){const t=T(q);return t[0].toFixed(1)+','+t[1].toFixed(1);}).join(' ');
-      const cls=(l.name==='zip')?'flat-zip':(l.type==='placement'?'flat-place':'flat-int');
+      const cls=(l.name==='zip')?'flat-zip':(l.type==='grain'?'flat-grain':(l.type==='placement'?'flat-place':'flat-int'));
       g+='<polyline points="'+d+'" class="'+cls+'"/>';
       if(l.name==='zip')g+='<polyline points="'+l.pts.map(function(q){const t=T({x:-q.x,y:q.y});return t[0].toFixed(1)+','+t[1].toFixed(1);}).join(' ')+'" class="'+cls+'"/>';
     });
@@ -1455,7 +1518,7 @@ function sheetSVG(res,design,m){
   });
   const H=y+18;
   return '<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto" xmlns="http://www.w3.org/2000/svg">'
-    +'<style>.flat-cut{fill:#0A2742;stroke:#F2D891;stroke-width:1.1}.flat-cf{stroke:#5C7A99;stroke-width:.8;stroke-dasharray:5 3}.flat-zip{fill:none;stroke:#E2685F;stroke-width:1.2;stroke-dasharray:4 2}.flat-place{fill:none;stroke:#E8C15A;stroke-width:.9;stroke-dasharray:3 2}.flat-int{fill:none;stroke:#5FB8E8;stroke-width:.8}.flat-dim{stroke:#93AAC3;stroke-width:.7;stroke-dasharray:3 2}</style>'
+    +'<style>.flat-cut{fill:#0A2742;stroke:#F2D891;stroke-width:1.1}.flat-cf{stroke:#5C7A99;stroke-width:.8;stroke-dasharray:5 3}.flat-zip{fill:none;stroke:#E2685F;stroke-width:1.2;stroke-dasharray:4 2}.flat-place{fill:none;stroke:#E8C15A;stroke-width:.9;stroke-dasharray:3 2}.flat-int{fill:none;stroke:#5FB8E8;stroke-width:.8}.flat-grain{fill:none;stroke:#4FC08D;stroke-width:.9}.flat-cutline{stroke:#F2D891;stroke-width:1.1}.flat-dim{stroke:#93AAC3;stroke-width:.7;stroke-dasharray:3 2}</style>'
     +g+'</svg>';
 }
 function GARMENTS_EASE(key,design){
