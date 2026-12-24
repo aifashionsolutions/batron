@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>باترون — من الصورة لملف قص</title>
 <meta name="theme-color" content="#04182C">
-<meta name="app-version" content="2026-12-24.13">
+<meta name="app-version" content="2026-12-24.14">
 <meta name="description" content="باترون إنتاجي بمقاسات: تيشيرت، هودي، ترينج، بالطو، قميص، بنطال — تصدير PLT و DXF و PDF.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23D8B24A'/%3E%3Cpath d='M8 22V10h6a4 4 0 0 1 0 8H8' stroke='%2304182C' stroke-width='2.4' fill='none'/%3E%3C/svg%3E">
 <style>
@@ -963,29 +963,30 @@ function flatViews(pieces,design){
   const Wb=slp?slp.box.w:0, Wc=slp?segLen(slp,'cuff'):0;
   const bandH=cuffPc?cuffPc.box.h:0.25*Wc;
   const collarH=colPc?0.5*colPc.box.h:4.4;
-  function sleeveFrom(S,U,hemY,slp,overlap){
-    const cuffY=hemY;                                   // R3: cuff at hem level
+  function sleeveFrom(S,U,hemY,slp,overlap,sideX){
+    /* The sleeve piece is a tube: its width is the whole circumference. The flat shows the
+       front half of that tube, hanging beside the body, its outer edge a few cm past the side
+       seam. This is a schematic width, not a cut width - the piece itself keeps its real size. */
+    const cuffY=hemY-7;                                  /* the sleeve hangs past the hem */
     const L=Math.max(20,S.y-cuffY);
-    const gap=overlap?-(0.55*Wb):R.gap*Wb;
-    const inC=P(U.x+gap,cuffY);
-    const outC=P(inC.x+Wc,cuffY);
-    const yb=U.y-R.bicep*L;                             // widest point (bicep)
-    const outB=P(inC.x+Wb,yb);
-    /* the outer edge runs almost straight from the shoulder point to the widest point, so the
-       sleeve reads as a tapering shape hanging beside the body, not a dome on top of it */
-    const run=outB.x-S.x,drop=Math.max(1,S.y-yb);
-    const bow=Math.min(1.6,0.09*run);
-    const cap=bezP(S,P(S.x+run*0.34,S.y-drop*0.34+bow),P(S.x+run*0.68,S.y-drop*0.68+bow),outB,18);
-    const d2=Math.max(1,outB.y-cuffY),r2=outB.x-outC.x;
-    const outer=bezP(outB,P(outB.x+0.06*r2,outB.y-0.34*d2),P(outC.x+0.03*r2,cuffY+0.32*d2),outC,12);
+    const halfB=0.50*Wb, halfC=0.50*Wc;                  /* front half of the tube, drawn to read */
+    const outBx=(sideX||S.x)+5.0;
+    const outCx=outBx-1.2;
+    const inBx=outBx-halfB, inCx=outCx-halfC;
+    const yb=U.y-R.bicep*L;
+    const outB=P(outBx,yb), inB=P(inBx,yb), outC=P(outCx,cuffY), inC=P(inCx,cuffY);
+    const run=outB.x-S.x, drop=Math.max(1,S.y-yb);
+    const bow=Math.min(1.2,0.06*run);
+    const cap=bezP(S,P(S.x+run*0.34,S.y-drop*0.34+bow),P(S.x+run*0.68,S.y-drop*0.68+bow),outB,16);
+    const d2=Math.max(1,outB.y-cuffY), r2=outB.x-outC.x;
+    const outer=bezP(outB,P(outB.x+0.05*r2,outB.y-0.35*d2),P(outC.x+0.02*r2,cuffY+0.33*d2),outC,10);
     const up=Math.max(1,U.y-cuffY);
-    const inner=bezP(U,P(U.x+0.12*gap,U.y-0.45*up),P(inC.x-0.04*gap,cuffY+0.35*up),inC,10);
+    const inner=bezP(U,P(U.x+(inB.x-U.x)*0.35,U.y-0.40*up),P(inC.x+(inB.x-inC.x)*0.25,cuffY+0.35*up),inC,10);
     const bY=cuffY+Math.min(bandH,0.35*d2);
-    const bx=outC.x+(outB.x-outC.x)*((bY-cuffY)/d2);
-    const ax=inC.x+(U.x-inC.x)*0.06;
-    const axTop=(S.x+outB.x)/2, axBot=(inC.x+outC.x)/2;
-    const gt=0.18,gb=0.92;
-    const grain=[P(axTop+(axBot-axTop)*gt,yb+(cuffY-yb)*gt),P(axTop+(axBot-axTop)*gb,yb+(cuffY-yb)*gb)];
+    const f=(bY-cuffY)/d2;
+    const bx=outC.x+(outB.x-outC.x)*f, ax=inC.x+(inB.x-inC.x)*f;
+    const gxT=(outBx+inBx)/2, gxB=(outCx+inCx)/2, gt=0.16, gb=0.90;
+    const grain=[P(gxT+(gxB-gxT)*gt,yb+(cuffY-yb)*gt),P(gxT+(gxB-gxT)*gb,yb+(cuffY-yb)*gb)];
     return {poly:cap.concat(outer.slice(1),inner.slice().reverse()),
             cuff:[P(ax,bY),P(bx,bY)],cuffEdge:[inC,outC],grain:grain};
   }
@@ -996,7 +997,8 @@ function flatViews(pieces,design){
     let sleeve=null,collar=null,cuff=null,cuffEdge=null,grain=null;
     if(arm&&arm.pts.length>1&&Wb>0){
       const S=arm.pts[arm.pts.length-1],U=arm.pts[0];
-      const sh=sleeveFrom(S,U,pc.box?pc.box.y0:0,find('sleeve'),!!design.flatOverlap);
+      const sideX=Math.max.apply(null,half.map(function(q){return q.x;}));
+      const sh=sleeveFrom(S,U,pc.box?pc.box.y0:0,find('sleeve'),true,sideX);
       sleeve=sh.poly;cuff=sh.cuff;cuffEdge=sh.cuffEdge;grain=sh.grain;
     }
     const neck=(pc.segs||[]).filter(function(x){return x.name==='neck';})[0];
@@ -1739,35 +1741,45 @@ function sheetSVG(res,design,m){
   // title
   const title=(LBL[st.garment]||'')+' — '+m.label+(m.cat?' ('+m.cat+')':'');
   g+='<text x="'+(W/2)+'" y="'+(y+13)+'" text-anchor="middle" font-size="13" font-weight="700" fill="#F2D891">'+title+'</text>';
+  g+='<text x="'+(W/2)+'" y="'+(y+24)+'" text-anchor="middle" font-size="8" fill="#93AAC3">الرسم الفني توضيحي ومش بمقاس — المقاسات الحقيقية في الجدول وهندسة القطع</text>';
   y+=22;
   views.forEach(function(v){
     const b=v.box;
-    const k=Math.min((W-pad*2-70)/Math.max(b.w,1),(flatH-26)/Math.max(b.h,1));
+    const STRETCH=1.30;   /* a tech-pack flat is a schematic: drawn taller than life */
+    const k=Math.min((W-pad*2-70)/Math.max(b.w,1),(flatH-26)/Math.max(b.h*STRETCH,1));
+    const ky=k*STRETCH;
     const cx=W/2;
     const by=y+flatH-26;
-    const T=function(q){return [cx+q.x*k,by-(q.y-b.y0)*k];};
+    const T=function(q){return [cx+q.x*k,by-(q.y-b.y0)*ky];};
     const poly=function(pts,cls){return '<polygon points="'+pts.map(function(q){const t=T(q);return t[0].toFixed(1)+','+t[1].toFixed(1);}).join(' ')+'" class="'+cls+'"/>';};
     const mir=function(pts){return pts.map(function(q){return {x:-q.x,y:q.y};});};
-    if(v.sleeve){g+=poly(v.sleeve,'flat-cut')+poly(mir(v.sleeve),'flat-cut');}
     g+=poly(v.half,'flat-cut')+poly(mir(v.half),'flat-cut');
     if(v.collar){g+=poly(v.collar,'flat-cut')+poly(mir(v.collar),'flat-cut');}
+    /* the sleeve sits in front of the body in a schematic flat: its outline reads over the body */
+    if(v.sleeve){
+      [1,-1].forEach(function(sg){
+        const pts=v.sleeve.map(function(q){return {x:sg*q.x,y:q.y};});
+        const d=pts.map(function(q){const t=T(q);return t[0].toFixed(1)+','+t[1].toFixed(1);}).join(' ');
+        g+='<polygon points="'+d+'" class="flat-sleeve"/>';
+      });
+    }
+    if(v.cuffEdge){
+      [1,-1].forEach(function(sg){
+        const a=T({x:sg*v.cuffEdge[0].x,y:v.cuffEdge[0].y}),bb=T({x:sg*v.cuffEdge[1].x,y:v.cuffEdge[1].y});
+        g+='<line x1="'+a[0].toFixed(1)+'" y1="'+a[1].toFixed(1)+'" x2="'+bb[0].toFixed(1)+'" y2="'+bb[1].toFixed(1)+'" class="flat-cutline"/>';
+      });
+    }
+    if(v.cuff){
+      [1,-1].forEach(function(sg){
+        const a=T({x:sg*v.cuff[0].x,y:v.cuff[0].y}),bb=T({x:sg*v.cuff[1].x,y:v.cuff[1].y});
+        g+='<line x1="'+a[0].toFixed(1)+'" y1="'+a[1].toFixed(1)+'" x2="'+bb[0].toFixed(1)+'" y2="'+bb[1].toFixed(1)+'" class="flat-int"/>';
+      });
+    }
     if(v.waistband){
       const wb=v.waistband;
       g+=poly([{x:-wb.x,y:wb.y0},{x:wb.x,y:wb.y0},{x:wb.x,y:wb.y1},{x:-wb.x,y:wb.y1}],'flat-cut');
       const w0=T({x:-wb.x,y:wb.y1}),w1=T({x:wb.x,y:wb.y1});
       g+='<line x1="'+w0[0].toFixed(1)+'" y1="'+w0[1].toFixed(1)+'" x2="'+w1[0].toFixed(1)+'" y2="'+w1[1].toFixed(1)+'" class="flat-cutline"/>';
-    }
-    if(v.cuffEdge){
-      [1,-1].forEach(function(sg){
-        const a=T({x:sg*v.cuffEdge[0].x,y:v.cuffEdge[0].y}),b=T({x:sg*v.cuffEdge[1].x,y:v.cuffEdge[1].y});
-        g+='<line x1="'+a[0].toFixed(1)+'" y1="'+a[1].toFixed(1)+'" x2="'+b[0].toFixed(1)+'" y2="'+b[1].toFixed(1)+'" class="flat-cutline"/>';
-      });
-    }
-    if(v.cuff){
-      [1,-1].forEach(function(sg){
-        const a=T({x:sg*v.cuff[0].x,y:v.cuff[0].y}),b=T({x:sg*v.cuff[1].x,y:v.cuff[1].y});
-        g+='<line x1="'+a[0].toFixed(1)+'" y1="'+a[1].toFixed(1)+'" x2="'+b[0].toFixed(1)+'" y2="'+b[1].toFixed(1)+'" class="flat-int"/>';
-      });
     }
     // centre line (+ zip tape double line when the garment has a zip)
     const c0=T({x:0,y:b.y0}),c1=T({x:0,y:b.y1});
@@ -1779,7 +1791,7 @@ function sheetSVG(res,design,m){
       });
     }
     // detail lines (zip / stripes / pocket placement)
-    v.lines.forEach(function(l){
+    v.lines.filter(function(l){return l.name!=='sleeveGrain';}).forEach(function(l){
       const d=l.pts.map(function(q){const t=T(q);return t[0].toFixed(1)+','+t[1].toFixed(1);}).join(' ');
       const cls=(l.name==='zip')?'flat-zip':(l.type==='grain'?'flat-grain':(l.type==='seam'?'flat-seam':(l.type==='placement'?'flat-place':'flat-int')));
       g+='<polyline points="'+d+'" class="'+cls+'"/>';
@@ -1870,7 +1882,7 @@ function sheetSVG(res,design,m){
   }
   const H=y+18;
   return '<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto" xmlns="http://www.w3.org/2000/svg">'
-    +'<style>.flat-cut{fill:#0A2742;stroke:#F2D891;stroke-width:1.1}.flat-cf{stroke:#5C7A99;stroke-width:.8;stroke-dasharray:5 3}.flat-zip{fill:none;stroke:#E2685F;stroke-width:1.2;stroke-dasharray:4 2}.flat-place{fill:none;stroke:#E8C15A;stroke-width:.9;stroke-dasharray:3 2}.flat-int{fill:none;stroke:#5FB8E8;stroke-width:.8}.flat-grain{fill:none;stroke:#4FC08D;stroke-width:.9}.flat-seam{fill:none;stroke:#5FB8E8;stroke-width:.9;stroke-dasharray:4 2}.flat-cutline{stroke:#F2D891;stroke-width:1.1}.flat-dim{stroke:#93AAC3;stroke-width:.7;stroke-dasharray:3 2}</style>'
+    +'<style>.flat-cut{fill:#0A2742;stroke:#F2D891;stroke-width:1.1}.flat-cf{stroke:#5C7A99;stroke-width:.8;stroke-dasharray:5 3}.flat-zip{fill:none;stroke:#E2685F;stroke-width:1.2;stroke-dasharray:4 2}.flat-place{fill:none;stroke:#E8C15A;stroke-width:.9;stroke-dasharray:3 2}.flat-int{fill:none;stroke:#5FB8E8;stroke-width:.8}.flat-grain{fill:none;stroke:#4FC08D;stroke-width:.9}.flat-seam{fill:none;stroke:#5FB8E8;stroke-width:.9;stroke-dasharray:4 2}.flat-cutline{stroke:#F2D891;stroke-width:1.1}.flat-sleeve{fill:#0A2742;stroke:#F2D891;stroke-width:1.1}.flat-dim{stroke:#93AAC3;stroke-width:.7;stroke-dasharray:3 2}</style>'
     +g+'</svg>';
 }
 function GARMENTS_EASE(key,design){
