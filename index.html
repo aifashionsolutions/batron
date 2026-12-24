@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>باترون — من الصورة لملف قص</title>
 <meta name="theme-color" content="#04182C">
-<meta name="app-version" content="2026-12-24.15">
+<meta name="app-version" content="2026-12-24.16">
 <meta name="description" content="باترون إنتاجي بمقاسات: تيشيرت، هودي، ترينج، بالطو، قميص، بنطال — تصدير PLT و DXF و PDF.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23D8B24A'/%3E%3Cpath d='M8 22V10h6a4 4 0 0 1 0 8H8' stroke='%2304182C' stroke-width='2.4' fill='none'/%3E%3C/svg%3E">
 <style>
@@ -370,26 +370,89 @@ const GARMENTS={
      S12 sleeve from the armhole measurements (bicep + front/back armhole + cap height)
    Every garment uses the same S1-S12; only the ease and the lengths change. */
 const CONSTRUCTION=['S1 right angle at the nape, back length','S2 half bust + ease','S3 centre front length','S4 scye depth line','S5 waist and hip lines','S6 back width / chest width','S7 back neck','S8 front neck','S9 shoulder slope','S10 side seam','S11 armhole through the width points','S12 sleeve from the armhole'];
+/* ---------------------------------------------------------------------------------------------
+   DRAFT CONSTANTS - every drafting number in one named place.
+   src:'std' = a standard rule (rules doc section in ref); src:'pick' = my choice, no rule behind it.
+   Nothing below may use a bare number for a drafting quantity: it comes from here.
+---------------------------------------------------------------------------------------------- */
+const K={
+  // bodice - rules doc 2.1
+  neckW_div:{v:24,   src:'std',  ref:'2.1/7',  ar:'مقسوم Neck width', f:'B ÷ 24 + 3.6'},
+  neckW_add:{v:3.6,  src:'std',  ref:'2.1/7',  ar:'زيادة Neck width', f:'+ 3.6'},
+  shHalf_a:{v:0.18,  src:'std',  ref:'2.1/9',  ar:'نصف الكتف',        f:'0.18 × B + 2.8'},
+  shHalf_b:{v:2.8,   src:'std',  ref:'2.1/9',  ar:'زيادة نصف الكتف',  f:'+ 2.8'},
+  shSlope_deg:{v:18.5,src:'std', ref:'2.1/9',  ar:'ميل الكتف',        f:'18.5°'},
+  frontNeckW_sub:{v:0.3,src:'pick',ref:'2.1/8',ar:'نقص عرض رقبة الأمام',f:'neck − 0.3'},
+  frontNeckW_min:{v:4,  src:'pick',ref:'2.1/8',ar:'أقل عرض رقبة أمام', f:'min 4'},
+  backNeckDepth_div:{v:3,src:'std',ref:'2.1/7',ar:'مقسوم عمق رقبة الخلف',f:'neck ÷ 3'},
+  frontNeckDepth_add:{v:0.5,src:'pick',ref:'2.1/8',ar:'زيادة عمق رقبة الأمام',f:'neck + 0.5'},
+  backW_div:{v:8,    src:'std',  ref:'2.1/10', ar:'مقسوم عرض الظهر',  f:'B ÷ 8 + 7.4'},
+  backW_add:{v:7.4,  src:'std',  ref:'2.1/10', ar:'زيادة عرض الظهر',  f:'+ 7.4'},
+  chestW_div:{v:8,   src:'std',  ref:'2.1/10', ar:'مقسوم عرض الصدر',  f:'B ÷ 8 + 6.2'},
+  chestW_add:{v:6.2, src:'std',  ref:'2.1/10', ar:'زيادة عرض الصدر',  f:'+ 6.2'},
+  armDepth_a:{v:0.2, src:'std',  ref:'2.1/11', ar:'مقسوم عمق الحردة', f:'0.2 × B + 5.5'},
+  armDepth_b:{v:5.5, src:'std',  ref:'2.1/11', ar:'زيادة عمق الحردة', f:'+ 5.5'},
+  armDepth_ease:{v:0.10,src:'pick',ref:'2.1/11',ar:'أثر الease في العمق',f:'+ 0.10 × ease'},
+  // sleeve - rules doc 3.5
+  cap_div:{v:3,      src:'std',  ref:'3.5',    ar:'مقسوم ارتفاع الكاب',f:'armhole ÷ 3'},
+  cap_drop:{v:0.7,   src:'pick', ref:'3.5',    ar:'فرق كاب الأمام',   f:'cap − 0.7'},
+  cap_ease_mm:{v:25, src:'pick', ref:'3.5',    ar:'ease الكاب (مم)',  f:'cap = armhole + 25 mm'},
+  // finishing rules
+  sa:{v:1.0,         src:'pick', ref:'3.4',    ar:'بدل الخياطة (سم)',  f:'1.0'},
+  hem:{v:4.0,        src:'std',  ref:'3.4',    ar:'بدل الذيل (سم)',    f:'4.0'},
+  miterLimit:{v:4,   src:'pick', ref:'3.4',    ar:'حد الmiter',        f:'4.0'}
+};
 function bodyDims(C,flare){
   const B=C.B,ease=C.ease;
-  const neckW=B/24+3.6;                       // S7 back neck width
-  const shHalf=0.18*B+2.8;
-  const shSlope=18.5*Math.PI/180;             // S9 back shoulder slope 18-19 deg
+  const neckW=B/K.neckW_div.v+K.neckW_add.v;              // S7 back neck width
+  const shHalf=K.shHalf_a.v*B+K.shHalf_b.v;
+  const shSlope=K.shSlope_deg.v*Math.PI/180;              // S9 back shoulder slope
   return {
-    HB:(B+ease)/4,                            // S2 one quarter of half bust + ease
+    HB:(B+ease)/4,                                        // S2 one quarter of half bust + ease
     neckW:neckW,
     neckHalf:neckW,
-    frontNeckW:Math.max(4,neckW-0.3),         // S8
-    backNeckDepth:neckW/3,                    // S7 depth = width / 3
-    frontNeckDepth:neckW+0.5,                 // S8 depth = back neck width + 0.5
-    backW:B/8+7.4,                            // S6
-    chestW:B/8+6.2,                           // S6
+    frontNeckW:Math.max(K.frontNeckW_min.v,neckW-K.frontNeckW_sub.v),   // S8
+    backNeckDepth:neckW/K.backNeckDepth_div.v,            // S7 depth = width / 3
+    frontNeckDepth:neckW+K.frontNeckDepth_add.v,          // S8
+    backW:B/K.backW_div.v+K.backW_add.v,                  // S6
+    chestW:B/K.chestW_div.v+K.chestW_add.v,               // S6
     shHalf:shHalf,
     shSlope:shSlope,
-    armDepth:0.2*B+5.5+ease*0.10,             // S4 scye depth from the nape
-    shDrop:(shHalf-neckW)*Math.tan(shSlope),  // S9 drop from the slope
+    armDepth:K.armDepth_a.v*B+K.armDepth_b.v+ease*K.armDepth_ease.v,    // S4
+    shDrop:(shHalf-neckW)*Math.tan(shSlope),              // S9
     flare:flare||0
   };
+}
+/* the printable constants table: value for this size, its formula, and whether it is a standard
+   rule or my own choice */
+function CONSTANTS(m,design){
+  const C={H:m.H,B:m.B,W:m.W,Hip:m.Hip,SL:m.SL,L:m.L};
+  const ease=(GARMENTS[(design&&design.garment)||'tee']||{ease:6}).ease;
+  C.ease=ease;
+  const d=bodyDims(C,0);
+  const val={
+    neckW_div:C.B,neckW_add:null,shHalf_a:C.B,shHalf_b:null,shSlope_deg:K.shSlope_deg.v,
+    frontNeckW_sub:null,frontNeckW_min:null,backNeckDepth_div:null,frontNeckDepth_add:null,
+    backW_div:C.B,backW_add:null,chestW_div:C.B,chestW_add:null,
+    armDepth_a:C.B,armDepth_b:null,armDepth_ease:ease,
+    cap_div:null,cap_drop:null,cap_ease_mm:null,
+    sa:K.sa.v,hem:K.hem.v,miterLimit:K.miterLimit.v
+  };
+  const order=['neckW_div','neckW_add','backNeckDepth_div','frontNeckW_sub','frontNeckDepth_add','backW_div','backW_add','chestW_div','chestW_add','shHalf_a','shHalf_b','shSlope_deg','armDepth_a','armDepth_b','armDepth_ease','cap_div','cap_drop','cap_ease_mm','sa','hem','miterLimit'];
+  const rows=order.map(function(id){
+    const k=K[id];
+    let v=k.v;
+    if(id==='neckW_div')v='B = '+C.B;
+    if(id==='shHalf_a'||id==='backW_div'||id==='chestW_div'||id==='armDepth_a')v='B = '+C.B;
+    if(id==='armDepth_ease')v='ease = '+ease;
+    return {id:id,ar:k.ar,f:k.f,v:v,src:k.src,ref:k.ref};
+  });
+  /* results the table also prints, so the numbers can be checked against the drawing */
+  const res=[['عرض رقبة الخلف',d.neckW],['عمق رقبة الخلف',d.backNeckDepth],['عرض رقبة الأمام',d.frontNeckW],
+             ['عمق رقبة الأمام',d.frontNeckDepth],['عرض الظهر',d.backW],['عرض الصدر',d.chestW],
+             ['نصف الكتف',d.shHalf],['ميل الكتف (هبوط)',d.shDrop],['عمق الحردة',d.armDepth],
+             ['ربع الصدر + ease',d.HB]];
+  return {rows:rows,results:res.map(function(r){return {ar:r[0],v:Math.round(r[1]*10)/10};})};
 }
 function catmull(pts,n){
   const p=[pts[0]].concat(pts).concat([pts[pts.length-1]]);
@@ -449,8 +512,8 @@ function sleevePiece(C,armF,armB,ease,opts){
   opts=opts||{};
   /* RULE (rules doc 3.5): cap height = armhole / 3; cap length = armhole + ease, the ease being a
      garment setting; the front cap is shallower than the back by 0.5-1 cm. */
-  const capH=Math.max(6,(armF.len+armB.len)/3);
-  const drop=(opts.capDrop!=null)?opts.capDrop:0.7;
+  const capH=Math.max(6,(armF.len+armB.len)/K.cap_div.v);
+  const drop=(opts.capDrop!=null)?opts.capDrop:K.cap_drop.v;
   const hB=capH, hF=Math.max(3,capH-drop);
   const targetF=armF.len+ease/2, targetB=armB.len+ease/2;
   function capLen(w,h){return plen(capHalf(w,h));}
@@ -1594,7 +1657,7 @@ function applySA(pieces,sa,opts){
 }
 /* ---------- exports ---------- */
 global.BatronEngine={
-  SIZES:SIZES,GARMENTS:GARMENTS,draft:draft,outline:outline,segLen:segLen,bbox:bbox,flatViews:flatViews,ensureGrain:ensureGrain,auditPieces:auditPieces,
+  SIZES:SIZES,GARMENTS:GARMENTS,draft:draft,K:K,CONSTANTS:CONSTANTS,outline:outline,segLen:segLen,bbox:bbox,flatViews:flatViews,ensureGrain:ensureGrain,auditPieces:auditPieces,
   toPLT:toPLT,toDXF:toDXF,toPDF:toPDF,toSVG:toSVG,layout:layout,applySA:applySA,saOutline:saOutline,walkSeams:walkSeams,fixSeam:fixSeam,matchNotches:matchNotches,SA_RULES:SA_RULES,SEAM_PAIRS:SEAM_PAIRS,SEAM_MATCH_MM:SEAM_MATCH_MM,CORNER_NAMES:CORNER_NAMES
 };
 })(typeof window!=='undefined'?window:globalThis);
@@ -1917,6 +1980,33 @@ function sheetSVG(res,design,m){
     });
     y+=4;
   }
+  // ---- drafting constants: value, formula, and whether it is a standard rule or my own choice
+  try{
+    const CT=E.CONSTANTS(m,Object.assign({},design,{garment:st.garment}));
+    g+=head('ثوابت الرسم',y);
+    y+=20;
+    g+=tx('المعيار = قاعدة من مرجع الرسم · اختيار = رقم من عندي',Lft,y+8,8,'#93AAC3','start');
+    y+=16;
+    CT.rows.forEach(function(r){
+      const tag=r.src==='std'?'معيار':'اختيار';
+      const col=r.src==='std'?'#4FC08D':'#E8C15A';
+      g+=tx(r.ar,R,y+10,9.5,'#E9F0F8','end');
+      g+=tx(r.v,MID+14,y+10,9,'#F2D891','end');
+      g+=tx(tag,Lft,y+10,8.5,col,'start');
+      y+=12;
+      g+=tx(r.f+'  ·  '+r.ref,R,y+9,8,'#5C7A99','end');
+      y+=12;
+    });
+    y+=6;
+    g+=head('نتائج الرسم (سم)',y);
+    y+=20;
+    CT.results.forEach(function(r){
+      g+=tx(r.ar,R,y+10,9.5,'#E9F0F8','end');
+      g+=tx(r.v,MID+14,y+10,9,'#F2D891','end');
+      y+=13;
+    });
+    y+=6;
+  }catch(e){}
   const H=y+18;
   return '<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto" xmlns="http://www.w3.org/2000/svg">'
     +'<style>.flat-cut{fill:#0A2742;stroke:#F2D891;stroke-width:1.1}.flat-cf{stroke:#5C7A99;stroke-width:.8;stroke-dasharray:5 3}.flat-zip{fill:none;stroke:#E2685F;stroke-width:1.2;stroke-dasharray:4 2}.flat-place{fill:none;stroke:#E8C15A;stroke-width:.9;stroke-dasharray:3 2}.flat-int{fill:none;stroke:#5FB8E8;stroke-width:.8}.flat-grain{fill:none;stroke:#4FC08D;stroke-width:.9}.flat-seam{fill:none;stroke:#5FB8E8;stroke-width:.9;stroke-dasharray:4 2}.flat-cutline{stroke:#F2D891;stroke-width:1.1}.flat-sleeve{fill:#0A2742;stroke:#F2D891;stroke-width:1.1}.flat-dim{stroke:#93AAC3;stroke-width:.7;stroke-dasharray:3 2}</style>'
