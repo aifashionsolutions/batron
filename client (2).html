@@ -7,10 +7,12 @@
 <title>Batron — طلباتي</title>
 <style>
 :root{--navy:#0B1F3A;--gold:#C9A227;--paper:#F6F4EF;--line:rgba(11,31,58,.12);--muted:#5C6B80}
-*{box-sizing:border-box}body{margin:0;font-family:"Segoe UI",Tahoma,system-ui,sans-serif;background:var(--navy);color:#fff;min-height:100vh}
-.wrap{max-width:520px;margin:0 auto;padding:16px 14px 30px}
+*{box-sizing:border-box}html{height:100%}body{margin:0;font-family:"Segoe UI",Tahoma,system-ui,sans-serif;background:var(--navy);color:#fff;min-height:100dvh;display:flex;flex-direction:column}
+.wrap{width:100%;max-width:100%;margin:0;padding:12px 12px 16px;flex:1 1 auto;display:flex;flex-direction:column;min-height:100dvh}
+@media (min-width:900px){.wrap{max-width:860px;margin:0 auto}}
+footer{margin-top:auto}
 header{display:flex;align-items:center;gap:11px;padding:4px 0 13px}
-.mark{width:40px;height:40px;border-radius:50%;object-fit:cover;background:#0B1F3A;display:block;flex:0 0 auto;box-shadow:0 0 0 1px rgba(201,162,39,.5)}
+.mark{width:52px;height:52px;border-radius:0;object-fit:contain;background:transparent;display:block;flex:0 0 auto}
 .social{display:flex;justify-content:center;gap:10px;margin-bottom:10px}
 .social a{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:1px solid rgba(201,162,39,.38);background:rgba(201,162,39,.10);color:#E7C766;text-decoration:none;transition:background .15s}
 .social a:active,.social a:hover{background:rgba(201,162,39,.24)}
@@ -18,7 +20,7 @@ header{display:flex;align-items:center;gap:11px;padding:4px 0 13px}
 .brand{font-size:17px;font-weight:700}.brand small{display:block;font-size:11px;color:#E7C766;margin-top:2px}
 .chip{margin-inline-start:auto;font-size:11px;border:1px solid rgba(201,162,39,.45);background:rgba(201,162,39,.15);color:#E7C766;border-radius:999px;padding:5px 10px}
 .notice{background:rgba(201,162,39,.12);border:1px solid rgba(201,162,39,.4);border-radius:13px;padding:11px 12px;font-size:12px;line-height:1.8;color:#F3E6BE;margin-bottom:13px}
-.card{background:var(--paper);color:var(--navy);border-radius:16px;padding:15px;margin-bottom:12px;box-shadow:0 8px 22px rgba(0,0,0,.18)}
+.card{background:var(--paper);color:var(--navy);border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:0 8px 22px rgba(0,0,0,.18);width:100%}
 .card h2{margin:0 0 8px;font-size:15px}
 label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:8px 0 5px}
 input{width:100%;padding:13px;border-radius:10px;border:1px solid var(--line);font-size:17px;letter-spacing:2px;text-align:center;background:#fff;color:var(--navy)}
@@ -26,9 +28,9 @@ button{font-family:inherit;font-size:14px;font-weight:700;border:0;border-radius
 .b1{background:var(--navy);color:#fff;margin-top:11px}.b2{background:var(--gold);color:var(--navy)}
 .b3{background:transparent;color:var(--navy);border:1px solid var(--line)}
 button[disabled]{opacity:.55}
-.stats{display:flex;gap:9px;margin-top:10px}.stat{flex:1;background:#fff;border:1px solid var(--line);border-radius:11px;padding:9px 11px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:10px}.stat{flex:1;background:#fff;border:1px solid var(--line);border-radius:11px;padding:9px 11px}
 .stat .k{font-size:11px;color:var(--muted)}.stat .v{font-size:18px;font-weight:800;margin-top:2px}
-ul{list-style:none;margin:0;padding:0}li{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:13px}
+ul{list-style:none;margin:0;padding:0}li{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:13px 2px;border-bottom:1px solid var(--line);font-size:14px}
 li:last-child{border-bottom:0}
 .st{font-size:11px;font-weight:700;border-radius:999px;padding:3px 8px;background:#EDF1F7;color:#3A4A61}
 .st.claimed,.st.analysing,.st.drafting{background:#FFF4D6;color:#8A5A00}
@@ -37,14 +39,14 @@ li:last-child{border-bottom:0}
 .locked{background:#FBE9E9;border:1px solid #E8C7C7;color:#7A2B2B;border-radius:11px;padding:10px 11px;font-size:12px;line-height:1.8;margin-top:9px}
 .err{color:#8C2F2F;font-size:12.5px;margin-top:8px;min-height:16px}
 .mut{color:var(--muted);font-size:12px;line-height:1.8}
-footer{text-align:center;font-size:11px;color:rgba(255,255,255,.5);margin-top:16px;line-height:1.9}
+footer{text-align:center;font-size:11px;color:rgba(255,255,255,.5);margin-top:auto;padding-top:14px;line-height:1.9}
 .spin{display:inline-block;width:13px;height:13px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:s .8s linear infinite;vertical-align:-2px;margin-inline-end:7px}
 @keyframes s{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header><img class="mark" src="logo-mark.png" alt="AI Fashion Solutions" width="40" height="40"><div class="brand">Batron<small>باترون من صورة</small></div><div class="chip">معاينة</div></header>
+  <header><img class="mark" src="logo-plate.png" alt="AI Fashion Solutions" width="40" height="40"><div class="brand">Batron<small>باترون من صورة</small></div><div class="chip">معاينة</div></header>
   <div class="notice"><b>نسخة معاينة غير معتمدة.</b> ما يظهر هنا للمراجعة فقط. لا يُعتمد أي باترون للإنتاج قبل اعتمادك النهائي وعينة فعلية، والتنزيل مقفول في هذه المرحلة.</div>
 
   <section class="card" id="loginCard">
@@ -77,6 +79,7 @@ footer{text-align:center;font-size:11px;color:rgba(255,255,255,.5);margin-top:16
       <h2>طلباتي</h2>
       <ul id="list"><li class="mut" id="listHint">لا طلبات بعد.</li></ul>
       <button class="b1" id="dlBtn" disabled>تنزيل الباترون</button>
+      <div class="err" id="dlErr"></div>
       <div class="locked"><b>التنزيل مقفول في نسخة المعاينة.</b> لن يُسلَّم أي ملف قبل اعتماد الباترون نهائيًا وتنفيذ عينة فعلية. هذا القفل مقصود وليس عطلًا.</div>
     </div>
   </section>
@@ -144,7 +147,27 @@ footer{text-align:center;font-size:11px;color:rgba(255,255,255,.5);margin-top:16
       refresh();
     }).catch(function(e){b.disabled=false;b.textContent='تسجيل طلب جديد';$('newErr').textContent=String(e.message||e);});
   });
-  $('dlBtn').addEventListener('click',function(e){e.preventDefault();});
+  $('dlBtn').addEventListener('click',function(e){
+    e.preventDefault();
+    if(!S||!R.length) return;
+    var target=null;
+    for(var i=0;i<R.length;i++){ if(R[i].status==='delivered'){ target=R[i]; break; } }
+    if(!target){ $('dlErr').textContent='مفيش باترون جاهز للتنزيل.'; return; }
+    $('dlErr').textContent='';
+    call({type:'download',session:S,request_id:target.request_id}).then(function(o){
+      if(!o||!o.ok){
+        $('dlErr').textContent = (o&&o.reason==='download_locked') ? 'التنزيل مقفول حتى الاعتماد.' : ('تعذّر التنزيل ('+((o&&o.reason)||'?')+').');
+        return;
+      }
+      /* the bytes arrive inside the answer, for this session only; nothing is fetched from a link */
+      var bin=atob(o.file.b64), buf=new Uint8Array(bin.length);
+      for(var k=0;k<bin.length;k++) buf[k]=bin.charCodeAt(k);
+      var url=URL.createObjectURL(new Blob([buf],{type:o.file.mime||'application/octet-stream'}));
+      var a=document.createElement('a'); a.href=url; a.download=o.file.name||'pattern.plt';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+    }).catch(function(err){ $('dlErr').textContent=String(err.message||err); });
+  });
   call({type:'health'}).then(function(o){if(o&&o.bridge)$('ver').textContent='الإصدار '+o.bridge;}).catch(function(){});
 })();
 </script>
