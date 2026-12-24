@@ -29,6 +29,16 @@ label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:9px
 input{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);font-size:15px;background:#fff;color:var(--navy)}
 input.ltr{direction:ltr;text-align:left;font-family:ui-monospace,monospace;font-size:13px}
 select{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);font-size:15px;background:#fff;color:var(--navy)}
+.guess{background:#FFF6E0;border:2px solid var(--gold,#C9A227);border-radius:12px;padding:10px 12px;margin:8px 0;font-size:14px}
+.guess b{font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.chips button{width:auto;flex:0 0 auto;padding:11px 14px;border-radius:11px;border:1.5px solid var(--navy);background:#fff;color:var(--navy);font-size:14px;font-weight:600}
+.chips button.on{background:var(--navy);color:#fff}
+.chips button.guessed{border-style:dashed;border-width:2.5px;border-color:#C9A227;background:#FFF6E0}
+.chips button.guessed.on{background:var(--navy);color:#fff;border-style:solid}
+.typeState{font-size:13px;font-weight:700;margin:4px 0 2px}
+.typeState.bad{color:#8C2F2F}
+.typeState.good{color:#1E6B3A}
 button{font-family:inherit;font-size:14px;font-weight:700;border:0;border-radius:11px;padding:13px;width:100%;cursor:pointer}
 .b1{background:var(--navy);color:#fff;margin-top:12px}.b2{background:var(--gold);color:var(--navy)}
 .b3{background:transparent;color:var(--navy);border:1px solid var(--line)}
@@ -113,11 +123,17 @@ footer{text-align:center;font-size:11px;color:rgba(255,255,255,.5);margin-top:au
       <input type="file" id="genPhoto" accept="image/*">
       <div class="mut" id="photoMsg" style="margin-top:6px"></div>
       <canvas id="photoMask" style="max-width:120px;border-radius:8px;margin-top:6px" hidden></canvas>
-      <label for="genType">نوع القطعة</label>
-      <select id="genType"></select>
+      <div class="guess" id="guessBox" hidden>
+        <b>خمّنة الصورة: <span id="guessName">—</span></b>
+        <div>دي <b>خمّنة</b> من الصورة — مش مؤكدة. صحّح النوع بإنك تدوس عليه تحت، والتوليد مقفول لحد ما تأكّد.</div>
+      </div>
+      <label for="genType">نوع القطعة — اضغط على النوع الصح</label>
+      <select id="genType" hidden></select>
+      <div class="chips" id="typeChips"></div>
+      <div class="typeState bad" id="typeState">النوع مش مؤكد — اضغط على النوع الصح فوق.</div>
       <label for="genSize">المقاس</label>
       <select id="genSize"></select>
-      <button class="b2" id="genBtn" style="margin-top:9px">ولّد PLT + DXF من المحرك</button>
+      <button class="b2" id="genBtn" style="margin-top:9px" disabled>ولّد PLT + DXF من المحرك</button>
       <div class="mut" id="genMsg" style="margin-top:6px"></div>
       <label for="dUrl">رابط ملف الباترون (PLT/DXF)</label>
       <input id="dUrl" class="ltr" placeholder="https://...">
@@ -140,7 +156,7 @@ footer{text-align:center;font-size:11px;color:rgba(255,255,255,.5);margin-top:au
 </div>
 <script>
 (function(){
-  var BUILD='2026-12-24.5';
+  var BUILD='2026-12-24.6';
   var $=function(i){return document.getElementById(i)};
   /* Never let him sit on an older build: compare with the build stamp the server has. */
   function buildCheck(){
@@ -305,6 +321,9 @@ footer{text-align:center;font-size:11px;color:rgba(255,255,255,.5);margin-top:au
       $('qErr').textContent = (o&&o.ok) ? '' : ('لا شيء للاستحواذ ('+((o&&o.reason)||'?')+').');
       if(o&&o.ok){
         LEASE={id:o.request_id,seq:o.lease_seq};
+        TYPE_OK=false; GUESS=null; $('guessBox').hidden=true;
+        if($('typeChips')) [].slice.call($('typeChips').children).forEach(function(b){b.className='';});
+        $('typeState').className='typeState bad'; $('typeState').textContent='النوع مش مؤكد — اضغط على النوع الصح فوق.'; $('genBtn').disabled=true;
         $('dReq').textContent='الطلب '+String(o.request_id).slice(-10)+' · lease '+(o.lease_seq||'')+' · حتى '+new Date(o.claim_until||Date.now()).toLocaleTimeString('ar-EG');
         $('dErr').textContent='';
         $('deliverCard').hidden=false;
@@ -358,11 +377,33 @@ footer{text-align:center;font-size:11px;color:rgba(255,255,255,.5);margin-top:au
     });
     return ENGP;
   }
+  var TYPE_OK=false, GUESS=null;
+  function setType(k,fromGuess){
+    $('genType').value=k;
+    [].slice.call($('typeChips').children).forEach(function(b){
+      var on=b.getAttribute('data-k')===k;
+      b.className=(b.getAttribute('data-k')===GUESS?'guessed ':'')+(on?'on':'');
+    });
+    TYPE_OK=!fromGuess;
+    var g=$('genBtn');
+    if(TYPE_OK){
+      $('typeState').className='typeState good';
+      $('typeState').textContent='النوع المؤكد: '+($('typeChips').querySelector('[data-k="'+k+'"]')||{textContent:k}).textContent.trim()+' — تقدر تولّد.';
+      g.disabled=false;
+    } else {
+      $('typeState').className='typeState bad';
+      $('typeState').textContent='الصورة خمّنت «'+($('typeChips').querySelector('[data-k="'+k+'"]')||{textContent:k}).textContent.trim()+'» — أكّده أو صحّحه بالضغط على النوع الصح. التوليد مقفول.';
+      g.disabled=true;
+    }
+  }
   function fillPickers(E){
     var t=$('genType'), s=$('genSize');
     if(!t||!s||t.options.length) return;
     Object.keys(E.GARMENTS).forEach(function(k){
       var o=document.createElement('option'); o.value=k; o.textContent=E.GARMENTS[k].name; t.appendChild(o);
+      var b=document.createElement('button'); b.type='button'; b.textContent=E.GARMENTS[k].name; b.setAttribute('data-k',k);
+      b.addEventListener('click',function(){ setType(k,false); });
+      $('typeChips').appendChild(b);
     });
     [['men','رجالي'],['women','نسائي'],['kids','أطفال']].forEach(function(g){
       (E.SIZES[g[0]]||[]).forEach(function(m,i){
@@ -390,7 +431,12 @@ footer{text-align:center;font-size:11px;color:rgba(255,255,255,.5);margin-top:au
           var r=P.read(data.data,W,H);
           PHOTO=r;
           if(r&&r.ok){
-            if(E.GARMENTS[r.type]) $('genType').value=r.type;
+            GUESS=(E.GARMENTS[r.type]?r.type:null);
+            if(GUESS){
+              $('guessBox').hidden=false;
+              $('guessName').textContent=(E.GARMENTS[GUESS]||{}).name||GUESS;
+              setType(GUESS,true);
+            }
             var cv=P.maskCanvas(r,120);
             var box=$('photoMask');
             if(cv&&box){ box.hidden=false; box.width=cv.width; box.height=cv.height;
@@ -410,6 +456,7 @@ footer{text-align:center;font-size:11px;color:rgba(255,255,255,.5);margin-top:au
 
   $('genBtn').addEventListener('click',function(){
     if(!LEASE){ $('genMsg').textContent='استحوذ على طلب أولًا.'; return; }
+    if(!TYPE_OK){ $('genMsg').textContent='أكّد نوع القطعة الأول — اضغط على النوع الصح.'; return; }
     var b=$('genBtn'); b.disabled=true; b.innerHTML='<span class="spin" style="border-top-color:#0B1F3A"></span>جارٍ التوليد';
     var done=function(){ b.disabled=false; b.textContent='ولّد PLT + DXF من المحرك'; };
     withEngine().then(function(E){
