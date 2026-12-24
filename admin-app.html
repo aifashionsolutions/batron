@@ -75,7 +75,19 @@ footer{text-align:center;font-size:11px;color:rgba(255,255,255,.5);margin-top:16
       <ul id="list"><li class="mut">لا صفوف.</li></ul>
       <button class="b2" id="claimBtn" style="margin-top:12px">استحوذ على التالي</button>
       <div class="err" id="qErr"></div>
-      <p class="mut" style="margin:10px 0 0">التسليم والخصم ليسا في هذه اللوحة بعد؛ يحتاجان اعتمادك لمسار التسليم أولًا.</p>
+    </div>
+    <div class="card" id="deliverCard" hidden>
+      <h2>تسليم الباترون</h2>
+      <p class="mut" id="dReq">—</p>
+      <label for="dUrl">رابط ملف الباترون (PLT/DXF)</label>
+      <input id="dUrl" class="ltr" placeholder="https://...">
+      <label for="dVer">إصدار الباترون</label>
+      <input id="dVer" class="ltr" placeholder="v-1">
+      <label for="dRf">بصمة القواعد</label>
+      <input id="dRf" class="ltr" placeholder="rf-1">
+      <button class="b2" id="deliverBtn" style="margin-top:11px">سلّم واخصم نقطة</button>
+      <div class="err" id="dErr"></div>
+      <p class="mut" style="margin:10px 0 0">التسليم والخصم في خطوة واحدة: لو نجح، الطلب يبقى «جاهز» والرصيد ينقص نقطة واحدة — ولو اتكرر ما يخصمش تاني.</p>
     </div>
   </section>
   <footer>
@@ -159,13 +171,43 @@ footer{text-align:center;font-size:11px;color:rgba(255,255,255,.5);margin-top:16
     $('app').hidden=true; $('signin').hidden=false; $('wkey').value='';
   });
 
+  var LEASE=null;
   $('claimBtn').addEventListener('click',function(){
     var b=$('claimBtn'); b.disabled=true; b.innerHTML='<span class="spin" style="border-top-color:#0B1F3A"></span>جارٍ';
     call({type:'claim',lane:'fast',worker_id:W.id,worker_key:W.key}).then(function(o){
       b.disabled=false; b.textContent='استحوذ على التالي';
       $('qErr').textContent = (o&&o.ok) ? '' : ('لا شيء للاستحواذ ('+((o&&o.reason)||'?')+').');
+      if(o&&o.ok){
+        LEASE={id:o.request_id,seq:o.lease_seq};
+        $('dReq').textContent='الطلب '+String(o.request_id).slice(-10)+' · lease '+(o.lease_seq||'')+' · حتى '+new Date(o.claim_until||Date.now()).toLocaleTimeString('ar-EG');
+        $('dErr').textContent='';
+        $('deliverCard').hidden=false;
+        $('deliverBtn').disabled=false; $('deliverBtn').textContent='سلّم واخصم نقطة';
+      }
       loadQueue();
     }).catch(function(e){ b.disabled=false; b.textContent='استحوذ على التالي'; $('qErr').textContent=String(e.message||e); });
+  });
+
+  $('deliverBtn').addEventListener('click',function(){
+    if(!LEASE){ $('dErr').textContent='استحوذ على طلب أولًا.'; return; }
+    var url=($('dUrl').value||'').trim();
+    if(!url){ $('dErr').textContent='حط رابط ملف الباترون.'; return; }
+    var b=$('deliverBtn'); b.disabled=true; b.innerHTML='<span class="spin" style="border-top-color:#0B1F3A"></span>جارٍ التسليم';
+    call({type:'deliver',request_id:LEASE.id,lease_seq:LEASE.seq,files_ok:true,
+          pattern_url:url,spec_version:($('dVer').value||'').trim(),
+          gate:{level:'ok',rules_fingerprint:($('dRf').value||'').trim()},
+          worker_id:W.id,worker_key:W.key}).then(function(o){
+      b.disabled=false;
+      if(o&&o.ok){
+        b.textContent = o.debited ? 'تم التسليم وخصم نقطة' : 'تم التسليم (كان مسلَّم قبل كده)';
+        $('dErr').textContent='';
+        LEASE=null;
+        loadQueue();
+      } else {
+        b.textContent='سلّم واخصم نقطة';
+        $('dErr').textContent='ما تم التسليم ('+((o&&o.reason)||'?')+').';
+      }
+    }).catch(function(e){ b.disabled=false; b.textContent='سلّم واخصم نقطة'; $('dErr').textContent=String(e.message||e); });
   });
 
   bridgeURL().then(function(){ return call({type:'health'}); }).then(function(o){
