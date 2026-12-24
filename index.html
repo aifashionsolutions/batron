@@ -3802,7 +3802,8 @@ renderGarments();renderOpts();renderTable();renderManual();renderReview();
     var w=worker(); if(!w||!w.id) return;
     editCall({type:'edit_list',worker_id:w.id,worker_key:w.key}).then(function(o){
       if(!o||!o.ok) return;
-      EDITS=o.edits||[]; renderEdits();
+      EDITS=(o.edits||[]).filter(function(e){ return String(e.details||'').indexOf('"src":"client"')<0; });
+      renderEdits();
     }).catch(function(){});
   }
   function renderEdits(){
