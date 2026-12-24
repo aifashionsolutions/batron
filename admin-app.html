@@ -214,7 +214,7 @@ footer{text-align:center;font-size:11px;color:rgba(255,255,255,.5);margin-top:16
   });
   $('ncCopy').addEventListener('click',function(){
     if(!LAST) return;
-    var msg='أهلًا '+LAST.name+' 👋\nكودك في باترون: '+LAST.code+'\nافتح اللينك ده واكتب الكود:\n'+CLIENT_LINK+'\nعندك '+LAST.balance+' نقطة.';
+    var msg='أهلًا '+LAST.name+' 👋\nكودك في باترون: '+LAST.code+'\nافتح اللينك ده واكتب الكود:\n'+CLIENT_LINK+'\nرصيدك الحالي: '+LAST.balance+'.';
     var done=function(){ $('ncCopyMsg').textContent='اتنسخت — الصقها في واتساب.'; };
     if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(msg).then(done).catch(function(){ $('ncCopyMsg').textContent=msg; }); }
     else { $('ncCopyMsg').textContent=msg; }
@@ -264,7 +264,14 @@ footer{text-align:center;font-size:11px;color:rgba(255,255,255,.5);margin-top:16
 
   try{ var saved=JSON.parse(localStorage.getItem(LS)||'null'); if(saved&&saved.id&&saved.key){ W={id:saved.id,key:saved.key}; signedIn(); } }catch(e){}
 
-  if('serviceWorker' in navigator){ navigator.serviceWorker.register('./sw.js').catch(function(){}); }
+  if('serviceWorker' in navigator){
+    navigator.serviceWorker.register('./sw.js').then(function(reg){ try{ reg.update(); }catch(e){} }).catch(function(){});
+    /* A new worker taking over means a newer page exists: reload once, never in a loop. */
+    navigator.serviceWorker.addEventListener('controllerchange', function(){
+      try{ if(sessionStorage.getItem('batron.reloaded')==='1') return; sessionStorage.setItem('batron.reloaded','1'); }catch(e){}
+      location.reload();
+    });
+  }
   window.addEventListener('beforeinstallprompt',function(){ $('chip').textContent='قابل للتثبيت'; });
 })();
 </script>
