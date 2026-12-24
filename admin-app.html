@@ -156,7 +156,7 @@ footer{text-align:center;font-size:11px;color:rgba(255,255,255,.5);margin-top:au
 </div>
 <script>
 (function(){
-  var BUILD='2026-12-24.6';
+  var BUILD='2026-12-24.7';
   var $=function(i){return document.getElementById(i)};
   /* Never let him sit on an older build: compare with the build stamp the server has. */
   function buildCheck(){
@@ -470,8 +470,9 @@ footer{text-align:center;font-size:11px;color:rgba(255,255,255,.5);margin-top:au
       var r=E.draft(type,m,{});
       var plt=E.toPLT(r.pieces,meta), dxf=E.toDXF(r.pieces,meta);
       var ver='a2-'+type+'-'+m.eu;
+      var label=((E.GARMENTS[type]||{}).name||type)+' '+m.eu;
       return call({type:'save_pattern',request_id:LEASE.id,lease_seq:LEASE.seq,spec_version:ver,
-                   files:{plt:plt,dxf:dxf},worker_id:W.id,worker_key:W.key}).then(function(o){
+                   spec_label:label,files:{plt:plt,dxf:dxf},worker_id:W.id,worker_key:W.key}).then(function(o){
         if(o&&o.ok){
           $('dUrl').value=o.pattern_file_id||'';
           $('dVer').value=ver;

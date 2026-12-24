@@ -1,4 +1,4 @@
 {
-  "build": "2026-12-24.6",
+  "build": "2026-12-24.7",
   "note": "Bump on every publish. The running page compares its own BUILD and reloads once when this is newer."
 }
