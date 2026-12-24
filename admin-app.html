@@ -172,8 +172,8 @@ select{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);f
         <canvas id="mask" hidden></canvas>
         <div class="mut" id="photoMsg" style="margin-top:6px"></div>
         <div class="guess" id="guessBox" hidden>
-          <b>خمّنة الصورة: <span id="guessName">—</span></b>
-          <div>دي <b>خمّنة</b> — صحّحها بالضغط على النوع الصح، والتوليد مقفول لحد ما تأكّد.</div>
+          <b>النوع غير مؤكد: <span id="guessName">—</span></b>
+          <div>ده <b>ترشيح غير مؤكد</b> — صحّحه بالضغط على النوع الصح، والرسم مقفول لحد ما تأكّد.</div>
         </div>
         <label>نوع القطعة</label>
         <div class="chips" id="typeChips"></div>
@@ -567,7 +567,7 @@ select{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);f
       $('genBtn').disabled=BUSY;
     }else{
       $('typeState').className='typeState bad';
-      $('typeState').textContent='الصورة خمّنت «'+nm+'» — أكّده أو صحّحه بالضغط على النوع الصح. التوليد مقفول.';
+      $('typeState').textContent='النوع غير مؤكد («'+nm+'») — أكّده أو صحّحه بالضغط على النوع الصح. الرسم مقفول.';
       $('genBtn').disabled=true;
     }
   }
