@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>باترون — من الصورة لملف قص</title>
 <meta name="theme-color" content="#04182C">
-<meta name="app-version" content="2026-12-24.16">
+<meta name="app-version" content="2026-12-24.17">
 <meta name="description" content="باترون إنتاجي بمقاسات: تيشيرت، هودي، ترينج، بالطو، قميص، بنطال — تصدير PLT و DXF و PDF.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23D8B24A'/%3E%3Cpath d='M8 22V10h6a4 4 0 0 1 0 8H8' stroke='%2304182C' stroke-width='2.4' fill='none'/%3E%3C/svg%3E">
 <style>
@@ -251,6 +251,15 @@ function bez(p0,p1,p2,p3,n){n=n||16;const o=[];for(let i=1;i<=n;i++){const t=i/n
           u*u*u*p0.y+3*u*u*t*p1.y+3*u*t*t*p2.y+t*t*t*p3.y));}return o;}
 function mkPiece(key,name,opts){opts=opts||{};return {key:key,name:name,qty:opts.qty||1,note:opts.note||'',segs:[],lines:[],marks:[]};}
 function seg(p,name,pts){p.segs.push({name:name,pts:pts});}
+function seamLen(pc,segName){
+  /* a seam that carries a dart is measured with the dart closed */
+  const raw=segLen(pc,segName);
+  if(!pc||!pc.dart||pc.dart.seg!==segName)return raw;
+  const a=pc.dart.a,b=pc.dart.b,ap=pc.dart.apex;
+  const legA=Math.hypot(a.x-ap.x,a.y-ap.y),legB=Math.hypot(b.x-ap.x,b.y-ap.y);
+  const chord=Math.hypot(a.x-b.x,a.y-b.y);
+  return raw-legA-legB+chord;
+}
 function segLen(p,name){const s=p.segs.filter(function(x){return x.name===name;})[0];return s?plen(s.pts):0;}
 function segPts(p,name){const s=p.segs.filter(function(x){return x.name===name;})[0];return s?s.pts:[];}
 function outline(p){const o=[];p.segs.forEach(function(s){s.pts.forEach(function(q){
@@ -400,7 +409,13 @@ const K={
   // finishing rules
   sa:{v:1.0,         src:'pick', ref:'3.4',    ar:'بدل الخياطة (سم)',  f:'1.0'},
   hem:{v:4.0,        src:'std',  ref:'3.4',    ar:'بدل الذيل (سم)',    f:'4.0'},
-  miterLimit:{v:4,   src:'pick', ref:'3.4',    ar:'حد الmiter',        f:'4.0'}
+  miterLimit:{v:4,   src:'pick', ref:'3.4',    ar:'حد الmiter',        f:'4.0'},
+  bustPt_half:{v:9.5,src:'pick', ref:'2.1/11', ar:'نصف مسافة البنصة',  f:'9.5 من منتصف الأمام'},
+  bustPt_drop:{v:3.0,src:'std',  ref:'2.8/4',  ar:'البنصة تحت خط الحردة',f:'3.0'},
+  bustDart:{v:3.0,   src:'pick', ref:'2.1/12', ar:'فتحة بنصة الصدر',   f:'3.0 على الجنب'},
+  bustDart_drop:{v:4.0,src:'pick',ref:'2.1/12',ar:'بنصة الصدر تحت الحردة',f:'4.0'},
+  shDart_w:{v:1.0,   src:'std',  ref:'2.1/14', ar:'فتحة بنصة الكتف',   f:'1.0 (0.5 لكل جهة)'},
+  shDart_len:{v:6.0, src:'std',  ref:'2.1/14', ar:'طول بنصة الكتف',    f:'6.0'}
 };
 function bodyDims(C,flare){
   const B=C.B,ease=C.ease;
@@ -438,7 +453,7 @@ function CONSTANTS(m,design){
     cap_div:null,cap_drop:null,cap_ease_mm:null,
     sa:K.sa.v,hem:K.hem.v,miterLimit:K.miterLimit.v
   };
-  const order=['neckW_div','neckW_add','backNeckDepth_div','frontNeckW_sub','frontNeckDepth_add','backW_div','backW_add','chestW_div','chestW_add','shHalf_a','shHalf_b','shSlope_deg','armDepth_a','armDepth_b','armDepth_ease','cap_div','cap_drop','cap_ease_mm','sa','hem','miterLimit'];
+  const order=['neckW_div','neckW_add','backNeckDepth_div','frontNeckW_sub','frontNeckDepth_add','backW_div','backW_add','chestW_div','chestW_add','shHalf_a','shHalf_b','shSlope_deg','armDepth_a','armDepth_b','armDepth_ease','bustPt_half','bustPt_drop','bustDart','bustDart_drop','shDart_w','shDart_len','cap_div','cap_drop','cap_ease_mm','sa','hem','miterLimit'];
   const rows=order.map(function(id){
     const k=K[id];
     let v=k.v;
@@ -468,7 +483,7 @@ function catmull(pts,n){
   out.push(pts[pts.length-1]);
   return out;
 }
-function bodyPiece(C,side,flare,placket,vNeck){
+function bodyPiece(C,side,flare,placket,vNeck,darts){
   const d=bodyDims(C,flare),L=C.L,HB=d.HB,hem=HB+d.flare;
   const neckHalf=d.neckHalf,shHalf=d.shHalf,armDepth=d.armDepth,shDrop=d.shDrop;
   const isF=side==='front';
@@ -484,7 +499,23 @@ function bodyPiece(C,side,flare,placket,vNeck){
   const A=P(pl?-pl:0,0), Hm=P(hem,0), U=P(hem,yL-armDepth), T=P(tipX,yL-shDrop),
         N=P(neckW,yL-shDrop*0.30), Ctr=P(pl?-pl:0,yL-neckDrop);
   seg(p,'hem',[A,Hm]);
-  seg(p,'side',[Hm,U]);
+  /* S10 BUST DART (front, woven blocks): a wedge cut into the side seam with its apex on the bust
+     point. The seam is measured with the dart closed, so the front still matches the back. */
+  const wantsBust=!!(darts&&darts.bust&&isF);
+  const wantsSh=!!(darts&&darts.shoulder&&!isF);
+  let dart=null;
+  if(wantsBust){
+    const yU=yL-armDepth;
+    const yTop=yU-K.bustDart_drop.v;
+    const yBot=yTop-K.bustDart.v;
+    const D1=P(hem,yBot),D2=P(hem,yTop);
+    const APEX=P(Math.min(hem-1.5,K.bustPt_half.v),yU-K.bustPt_drop.v);
+    seg(p,'side',[Hm,D1,APEX,D2,U]);
+    dart={seg:'side',a:D1,b:D2,apex:APEX,intake:K.bustDart.v,ar:'بنصة صدر'};
+    p.lines.push({type:'internal',name:'bustDart',pts:[D1,D2]});
+  }else{
+    seg(p,'side',[Hm,U]);
+  }
   /* S11: the armhole is a curve through the width point (the across-back / across-chest
      guide), flattening there and not bulging, from the shoulder point to the underarm. */
   const acrossY=(yL-shDrop+yL-armDepth)/2;
@@ -492,7 +523,21 @@ function bodyPiece(C,side,flare,placket,vNeck){
   const passX=Math.min(hem-0.4,guideX+2.4);
   const passP=P(passX,acrossY);
   seg(p,'armhole',catmull([U,passP,T],14));
-  seg(p,'shoulder',[T,N]);
+  if(wantsSh){
+    const mx=(T.x+N.x)/2,my=(T.y+N.y)/2;
+    const dx=N.x-T.x,dy=N.y-T.y,dl=Math.hypot(dx,dy)||1;
+    const ux=dx/dl,uy=dy/dl;                 /* along the shoulder, T -> N */
+    const nx=-uy,ny=ux;                      /* perpendicular, pointing into the piece */
+    const half=K.shDart_w.v/2;
+    const P1=P(mx-ux*half,my-uy*half),P2=P(mx+ux*half,my+uy*half);
+    const AP=P(mx+nx*K.shDart_len.v,my+ny*K.shDart_len.v);
+    seg(p,'shoulder',[T,P1,AP,P2,N]);
+    dart={seg:'shoulder',a:P1,b:P2,apex:AP,intake:K.shDart_w.v,ar:'بنصة كتف'};
+    p.lines.push({type:'internal',name:'shDart',pts:[P1,P2]});
+  }else{
+    seg(p,'shoulder',[T,N]);
+  }
+  if(dart)p.dart=dart;
   if(isF&&vNeck){seg(p,'neck',[N,Ctr]);}
   else{seg(p,'neck',[N].concat(bez(N,P(neckW*0.62,yL-shDrop*0.30-0.5),P(0,yL-neckDrop+neckW*0.55),Ctr)));}
   seg(p,'center',[Ctr,A]);
@@ -611,8 +656,10 @@ function draftTop(C,key,design){
   const placket=key==='coat'?3.2:key==='shirt'?1.6:(zipOn?1.5:0);
   const bom=[];
   const vNeck=(design.neck==='v');
-  const front=bodyPiece(C,'front',flare,placket,vNeck);
-  const back=bodyPiece(C,'back',flare,0,false);
+  const woven=(key==='shirt'||key==='jacket'||key==='coat');
+  const darts=woven?{bust:true,shoulder:true}:null;
+  const front=bodyPiece(C,'front',flare,placket,vNeck,darts);
+  const back=bodyPiece(C,'back',flare,0,false,darts);
   if(isNight&&design.slit==='on'){
     const sx=d.HB+flare;
     front.lines.push({type:'placement',name:'slit',pts:[P(sx,0),P(sx,C.L*0.22)]});
@@ -621,8 +668,9 @@ function draftTop(C,key,design){
   const pieces=[front,back];
   const checks=[];
   const neckF=segLen(front,'neck'),neckB=segLen(back,'neck'),neckTotal=neckF+neckB;
-  checks.push(mkCheck('حرف الكتف: أمام = خلف',segLen(front,'shoulder'),segLen(back,'shoulder'),0.3));
-  checks.push(mkCheck('الجنب: أمام = خلف',segLen(front,'side'),segLen(back,'side'),0.3));
+  const closedLen=seamLen;
+  checks.push(mkCheck('حرف الكتف: أمام = خلف (بالبنصة مقفولة)',closedLen(front,'shoulder'),closedLen(back,'shoulder'),0.3));
+  checks.push(mkCheck('الجنب: أمام = خلف (بالبنصة مقفولة)',closedLen(front,'side'),closedLen(back,'side'),0.3));
   const sleeveOn=design.sleeve!=='none';
   let sleeve=null;
   if(sleeveOn){
@@ -971,9 +1019,9 @@ function auditPieces(pieces){
   const by=function(k){return pieces.filter(function(p){return p.key===k;})[0];};
   const f=by('front'),b=by('back'),sl=by('sleeve');
   if(f&&b){
-    const d=Math.abs(segLen(f,'side')-segLen(b,'side'));
+    const d=Math.abs(seamLen(f,'side')-seamLen(b,'side'));
     add(d<0.6,'درزة الجنب: أمام = خلف',d.toFixed(1)+' سم فرق');
-    const sh=Math.abs(segLen(f,'shoulder')-segLen(b,'shoulder'));
+    const sh=Math.abs(seamLen(f,'shoulder')-seamLen(b,'shoulder'));
     add(sh<0.6,'حرف الكتف: أمام = خلف',sh.toFixed(1)+' سم فرق');
   }
   if(f&&sl){
@@ -1544,10 +1592,10 @@ function walkSeams(pieces){
   SEAM_PAIRS.forEach(function(sp){
     const pa=byKey(pieces,sp.a[0]),pb=byKey(pieces,sp.b[0]);
     if(!pa||!pb)return;
-    let la=segLen(pa,sp.a[1]);
-    if(sp.plus){const pp=byKey(pieces,sp.plus[0]);if(pp)la+=segLen(pp,sp.plus[1]);}
+    let la=seamLen(pa,sp.a[1]);
+    if(sp.plus){const pp=byKey(pieces,sp.plus[0]);if(pp)la+=seamLen(pp,sp.plus[1]);}
     la=la*(sp.factor||1);
-    const lb=segLen(pb,sp.b[1])*(sp.bFactor||1);
+    const lb=seamLen(pb,sp.b[1])*(sp.bFactor||1);
     if(!la||!lb)return;
     const exp=sp.expected||1;
     const diff=lb-la*exp-(sp.offsetCm||0),dmm=diff*10,pct=diff/(la*exp);
