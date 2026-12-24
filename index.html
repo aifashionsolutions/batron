@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>باترون — من الصورة لملف قص</title>
 <meta name="theme-color" content="#04182C">
-<meta name="app-version" content="2026-12-24.23">
+<meta name="app-version" content="2026-12-24.24">
 <meta name="description" content="باترون إنتاجي بمقاسات: تيشيرت، هودي، ترينج، بالطو، قميص، بنطال — تصدير PLT و DXF و PDF.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23D8B24A'/%3E%3Cpath d='M8 22V10h6a4 4 0 0 1 0 8H8' stroke='%2304182C' stroke-width='2.4' fill='none'/%3E%3C/svg%3E">
 <style>
@@ -388,7 +388,7 @@ const TROUSER_CONSTRUCTION=[
 'ت٧ خط الذيل من قياس الوسط للذيل',
 'ت٨ خط الكسر (النسيج): نص المسافة بين الحجر والجنب، موازي لمنتصف الأمام',
 'ت٩ مستوى الركبة = (خط الحجر إلى الذيل) ÷ ٢ + ٥ سم',
-'ت١٠ عرض الركبة = محيط الركبة + ٨ إلى ١٠ سم، ÷ ٤ على جنبي خط الكسر',
+'ت١٠ عرض الركبة = محيط الركبة مع ٨ إلى ١٠ سم زيادة، ÷ ٤ على جنبي خط الكسر',
 'ت١١ الدرزة الداخلية تنحني للداخل فوق الركبة، والخلفية أقصر قليلًا',
 'ت١٢ الوسط = الوسط + ٢٫٥ سم، والتخفيض ÷ ١٣: ٣/١٣ جنب، ٢/١٣ لكل بنصة، ١/١٣ أمام، ١/١٣ خلف',
 'ت١٣ أماكن البنصات: بنصتا الخلف حتى خط الكمر، وبنصة الأمام على خط الكسر',
@@ -460,6 +460,26 @@ function bodyDims(C,flare){
    rule or my own choice */
 function CONSTANTS(m,design){
   const C={H:m.H,B:m.B,W:m.W,Hip:m.Hip,SL:m.SL,L:m.L};
+  const gk=(design&&design.garment)||'tee';
+  if((GARMENTS[gk]||{}).kind==='bottom'){
+    const easeB=(GARMENTS[gk]||{ease:6}).ease;
+    const HipE=C.Hip+easeB, panel=HipE/4;
+    const rows=[
+      {ar:'عرض البنل (ربع الأرداف)',f:'Hip ÷ 4',v:panel.toFixed(1),src:'std',ref:'2.5'},
+      {ar:'سهولة الأرداف',f:'ease',v:easeB.toFixed(1),src:'std',ref:'2.5'},
+      {ar:'فتحة الحجر الأمامية',f:'Hip ÷ 16',v:(HipE/16).toFixed(1),src:'std',ref:'2.5'},
+      {ar:'فتحة الحجر الخلفية',f:'Hip ÷ 8',v:(HipE/8).toFixed(1),src:'std',ref:'2.5'},
+      {ar:'ارتفاع الحجر (متوسط)',f:'Hip ÷ 4 + 3',v:(HipE/4+3).toFixed(1),src:'pick',ref:'الـ3 من عندي'},
+      {ar:'سهولة الوسط',f:'—',v:'2.0',src:'pick',ref:'من عندي'},
+      {ar:'عرض الذيل',f:'البنل × 0.98',v:(panel*0.98).toFixed(1),src:'pick',ref:'من عندي'},
+      {ar:'ارتفاع الكمر',f:'—',v:'4.0',src:'pick',ref:'من عندي'},
+      {ar:'بدل الخياطة',f:'—',v:K.sa.v.toFixed(1),src:'std',ref:K.sa.ref||'2.1'},
+      {ar:'بدل الذيل',f:'—',v:K.hem.v.toFixed(1),src:'std',ref:K.hem.ref||'2.1'}
+    ];
+    const res=[['نصف الوسط (٤ قطع)',(C.W+2)/4],['عرض البنل',panel],['الحجر الأمامي',HipE/16],
+               ['الحجر الخلفي',HipE/8],['ارتفاع الحجر',HipE/4+3],['طول الرجل',(C.H?C.H*(design.legFactor||0.60):(C.L*0.92))]];
+    return {rows:rows,results:res.map(function(r){return {ar:r[0],v:Math.round(r[1]*10)/10};})};
+  }
   const ease=(GARMENTS[(design&&design.garment)||'tee']||{ease:6}).ease;
   C.ease=ease;
   const d=bodyDims(C,0);
@@ -1960,12 +1980,15 @@ function pieceSVG(pc,W,size,m){
   });
   /* arrows, the way a drafting drawing annotates: bust / waist / hip across the piece at their
      levels, and the length as one long vertical arrow on the left */
-  const arrowH=function(xa,xb,yy,label,sub){
+  const arrowH=function(xa,xb,yy,label,sub,below){
     let o='<line x1="'+xa.toFixed(1)+'" y1="'+yy.toFixed(1)+'" x2="'+xb.toFixed(1)+'" y2="'+yy.toFixed(1)+'" class="pc-dim"/>';
     o+='<path d="M'+xa.toFixed(1)+' '+yy.toFixed(1)+'l5 -2.6l0 5.2z" class="pc-dimfill"/>';
     o+='<path d="M'+xb.toFixed(1)+' '+yy.toFixed(1)+'l-5 -2.6l0 5.2z" class="pc-dimfill"/>';
-    o+='<text x="'+((xa+xb)/2).toFixed(1)+'" y="'+(yy-11).toFixed(1)+'" text-anchor="middle" font-size="7.2" fill="#1A1A1A">'+label+'</text>';
-    if(sub)o+='<text x="'+((xa+xb)/2).toFixed(1)+'" y="'+(yy-3).toFixed(1)+'" text-anchor="middle" font-size="6" fill="#5A6672">'+sub+'</text>';
+    /* a level that sits on the piece's own top edge has no room above it, so the wording
+       drops inside the piece instead of crossing the cut line */
+    const ty1=below?yy+10:yy-11, ty2=below?yy+17.5:yy-3;
+    o+='<text x="'+((xa+xb)/2).toFixed(1)+'" y="'+ty1.toFixed(1)+'" text-anchor="middle" font-size="7.2" fill="#1A1A1A" stroke="#fff" stroke-width="2.6" paint-order="stroke" stroke-linejoin="round">'+label+'</text>';
+    if(sub)o+='<text x="'+((xa+xb)/2).toFixed(1)+'" y="'+ty2.toFixed(1)+'" text-anchor="middle" font-size="6" fill="#5A6672" stroke="#fff" stroke-width="2.4" paint-order="stroke" stroke-linejoin="round">'+sub+'</text>';
     return o;
   };
   const arrowV=function(xx,ya,yb,label){
@@ -1994,15 +2017,33 @@ function pieceSVG(pc,W,size,m){
   };
   const isBody=(pc.key==='front'||pc.key==='back'||pc.key==='linfront'||pc.key==='linback');
   if(isBody&&m){
-    const lv=[[0.80,'BUST',m.B],[0.58,'WAIST',m.W],[0.34,'HIP',m.Hip]];
+    const lv=m.bottom
+      ? [[0.95,'WAIST',m.W],[null,'HIP',m.Hip],[0.06,'HEM',null]]
+      : [[0.80,'BUST',m.B],[0.58,'WAIST',m.W],[0.34,'HIP',m.Hip]];
     lv.forEach(function(row){
+      if(row[0]===null){ /* widest point between waist and knee = the true hip line */
+        let best=null;
+        for(let f=0.62;f<=0.80;f+=0.02){
+          const sp2=spanAt(y0+h*f);
+          if(sp2&&(!best||(sp2[1]-sp2[0])>(best[1]-best[0])))best=sp2;
+        }
+        if(!best)return;
+        const ycm2=y0+h*((best[0]+best[1])?0:0);
+        const yMid=(function(){let bm=0.62;let bw=-1;
+          for(let f=0.62;f<=0.80;f+=0.02){const sp2=spanAt(y0+h*f);if(sp2&&(sp2[1]-sp2[0])>bw){bw=sp2[1]-sp2[0];bm=f;}}
+          return y0+h*bm;})();
+        const ya=T({x:0,y:yMid})[1], xa=ox+(best[0]-x0)*k, xb=ox+(best[1]-x0)*k;
+        g+=arrowH(xa,xb,ya,'HIP '+(best[1]-best[0]).toFixed(1),'نصف المحيط '+(m.Hip/2).toFixed(0),false);
+        return;
+      }
       const yy=(y0+y1)-((y0+y1)-(y1))*0; /* placeholder */
       const ycm=y0+h*row[0];
       const sp=spanAt(ycm);
       if(!sp)return;
       const ya=T({x:0,y:ycm})[1];
       const xa=ox+(sp[0]-x0)*k, xb=ox+(sp[1]-x0)*k;
-      g+=arrowH(xa,xb,ya,row[1]+' '+(sp[1]-sp[0]).toFixed(1),'نصف المحيط '+(row[2]/2).toFixed(0));
+      const below=(ya-12)<(T({x:0,y:y0})[1]+8);
+      g+=arrowH(xa,xb,ya,row[1]+' '+(sp[1]-sp[0]).toFixed(1),row[2]?('نصف المحيط '+(row[2]/2).toFixed(0)):'',below);
     });
   }
   const LAB={armhole:'حردة',side:'جنب',shoulder:'كتف',neck:'رقبة',hem:'ذيل',waist:'وسط',inseam:'داخلي',crotch:'حجر',cuff:'نهاية',capFront:'كاب',capBack:'كاب',length:'طول',edge:'حرف'};
@@ -2149,7 +2190,8 @@ function sheetSVG(res,design,m){
     const cutTxt=onFold?'CUT 1 ON FOLD':'CUT '+((pc.qty||1));
     g+='<text x="'+(px+pw-4)+'" y="'+(py+12)+'" text-anchor="end" font-size="7.6" font-weight="700" fill="#1A1A1A">'+(pc.code||'')+' ('+fab+') — '+cutTxt+'</text>';
     g+='<text x="'+(px+pw-4)+'" y="'+(py+23)+'" text-anchor="end" font-size="7.4" fill="#5A6672">'+(pc.name||'')+'</text>';
-    g+='<g transform="translate('+px+','+(py+24)+')">'+pieceSVG(pc,pw,bh,m)+'</g>';
+    const mPc=Object.assign({},m,{bottom:((E.GARMENTS[st.garment]||{}).kind==='bottom')});
+    g+='<g transform="translate('+px+','+(py+24)+')">'+pieceSVG(pc,pw,bh,mPc)+'</g>';
   };
   const list=(res.pieces||[]).slice(0,12);
   for(let i=0;i<list.length;i++){
@@ -2159,8 +2201,10 @@ function sheetSVG(res,design,m){
       drawPiece(pc,Lft,y,pw,bh); drawPiece(nx,Lft+pw+6,y,pw,bh);
       y+=bh+36; i++;
     }else{
-      drawPiece(pc,Lft,y,W-pad*2,168);
-      y+=168+38;
+      const ratio=(pc.box&&pc.box.w>0)?(pc.box.h/pc.box.w):2.2;
+      const bh=Math.min(360,Math.max(168,Math.round(168*ratio/2.2)));
+      drawPiece(pc,Lft,y,W-pad*2,bh);
+      y+=bh+38;
     }
   }
   y+=6;
@@ -2285,16 +2329,24 @@ function sheetSVG(res,design,m){
   const kindNow=(E.GARMENTS[st.garment]||{}).kind;
   const orderList=(kindNow==='bottom')?E.TROUSER_CONSTRUCTION:null;
   if(orderList){
-    g+=head('ترتيب رسم البنطال',y);
-    y+=20;
-    orderList.forEach(function(ln){
-      WRAP(ln,44).forEach(function(part,i){
-        g+=tx(part,R,y+9,8.5,i?'#8A949E':'#1A1A1A','end');
-        y+=11;
-      });
-      y+=2;
+    const steps=orderList.map(function(ln){
+      const parts=String(ln).split(' ');
+      const tag=parts.shift();
+      return {tag:tag,lines:WRAP(parts.join(' '),38)};
     });
-    y+=6;
+    const innerH=steps.reduce(function(a,st){return a+Math.max(1,st.lines.length)*11.5+3;},0);
+    const boxH=innerH+30;
+    g+='<rect x="'+Lft+'" y="'+y+'" width="'+(W-pad*2)+'" height="'+boxH.toFixed(1)+'" rx="3" fill="#FFFFFF" stroke="#1A1A1A"/>';
+    g+='<text x="'+(W/2)+'" y="'+(y+14)+'" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1A1A1A">ترتيب رسم البنطال — الخطوات</text>';
+    let ly=y+26;
+    steps.forEach(function(st){
+      g+='<text x="'+R+'" y="'+(ly+1).toFixed(1)+'" text-anchor="end" font-size="8.6" font-weight="700" fill="#8A6A1F">'+st.tag+'</text>';
+      st.lines.forEach(function(part,i){
+        g+=tx(part,R-22,ly+i*11.5,8.6,i?'#8A949E':'#1A1A1A','end');
+      });
+      ly+=Math.max(1,st.lines.length)*11.5+3;
+    });
+    y+=boxH+12;
   }
   // ---- drafting constants: value, formula, and whether it is a standard rule or my own choice
   try{
@@ -2325,7 +2377,7 @@ function sheetSVG(res,design,m){
   }catch(e){}
   const H=y+18;
   return '<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto" xmlns="http://www.w3.org/2000/svg">'
-    +'<style>.flat-cut{fill:#F4F4F4;stroke:#1A1A1A;stroke-width:1.1}.flat-cf{stroke:#8A949E;stroke-width:.8;stroke-dasharray:5 3}.flat-zip{fill:none;stroke:#C0392B;stroke-width:1.2;stroke-dasharray:4 2}.flat-place{fill:none;stroke:#C2185B;stroke-width:.9;stroke-dasharray:3 2}.flat-int{fill:none;stroke:#2E5FA3;stroke-width:.8}.flat-grain{fill:none;stroke:#27AE60;stroke-width:.9}.flat-seam{fill:none;stroke:#2E5FA3;stroke-width:.9;stroke-dasharray:4 2}.flat-cutline{stroke:#1A1A1A;stroke-width:1.1}.flat-sleeve{fill:#F4F4F4;stroke:#1A1A1A;stroke-width:1.1}.flat-dim{stroke:#5A6672;stroke-width:.7;stroke-dasharray:3 2}.flat-lead{stroke:#8A949E;stroke-width:.5}.pc-cut{fill:#F4F4F4;stroke:#C0392B;stroke-width:1.2}.pc-seam{fill:none;stroke:#2E5FA3;stroke-width:.7;stroke-dasharray:4 2.5}.pc-grain{stroke:#111111;stroke-width:.9}.pc-grainfill{fill:#111111}.pc-fold{stroke:#111111;stroke-width:.9;stroke-dasharray:7 3 2 3}.pc-int{stroke:#2E5FA3;stroke-width:.7}.pc-dim{stroke:#1A1A1A;stroke-width:.6}.pc-dimfill{fill:#1A1A1A}.pc-notch{stroke:#27AE60;stroke-width:1.8}</style>'
+    +'<style>.flat-cut{fill:#F4F4F4;stroke:#1A1A1A;stroke-width:1.1}.flat-cf{stroke:#8A949E;stroke-width:.8;stroke-dasharray:5 3}.flat-zip{fill:none;stroke:#C0392B;stroke-width:1.2;stroke-dasharray:4 2}.flat-place{fill:none;stroke:#C2185B;stroke-width:.9;stroke-dasharray:3 2}.flat-int{fill:none;stroke:#2E5FA3;stroke-width:.8}.flat-grain{fill:none;stroke:#27AE60;stroke-width:.9}.flat-seam{fill:none;stroke:#2E5FA3;stroke-width:.9;stroke-dasharray:4 2}.flat-cutline{stroke:#1A1A1A;stroke-width:1.1}.flat-sleeve{fill:#F4F4F4;stroke:#1A1A1A;stroke-width:1.1}.flat-dim{stroke:#5A6672;stroke-width:.7;stroke-dasharray:3 2}.flat-lead{stroke:#8A949E;stroke-width:.5}.pc-cut{fill:#F4F4F4;stroke:#C0392B;stroke-width:1.2}.pc-seam{fill:none;stroke:#2E5FA3;stroke-width:.7;stroke-dasharray:4 2.5}.pc-grain{stroke:#111111;stroke-width:.9}.pc-grainfill{fill:#111111}.pc-fold{fill:none;stroke:#111111;stroke-width:.9;stroke-dasharray:7 3 2 3}.pc-int{fill:none;stroke:#2E5FA3;stroke-width:.7}.pc-dim{stroke:#1A1A1A;stroke-width:.6}.pc-dimfill{fill:#1A1A1A}.pc-notch{stroke:#27AE60;stroke-width:1.8}</style>'
     +g+'</svg>';
 }
 function GARMENTS_EASE(key,design){
