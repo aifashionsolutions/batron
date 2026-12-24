@@ -106,3 +106,53 @@ report all say sample-only.
 2. Fabric class still comes from the block and the operation, not from a fabric field.
 3. No machine has been tested. No compatibility claim is made for any plotter or cutter; the make and
    model are still unknown, and the first run on the real machine is the real test.
+
+---
+
+# Build 2026-12-24.42 — the fabric field and the conflict report
+
+Stage 1 closes with these seven items. Nothing in the allowance engine, the stitch lines, the client
+codes or the balances changed, and the geometry of all 1 672 pieces still hashes identically to .39.
+The industrial test files were not touched: they stay exactly as published in .41.
+
+**1. Actual fabric is a field of its own, per model.** The design card carries «القماش الفعلي» (تريكو /
+منسوج) plus a free fabric name (قطن جيرسي · بوبلين · كتان …). It is saved with the model and is separate
+from the block type. Defaults follow the block, and the user can override.
+
+**2. The seam rules read the actual fabric**, the seam method and the factory settings, not the template
+name. Proven in the app: a t-shirt block marked as woven fabric is judged by the woven band (0.2–1.2 %,
+cap 12 mm) and the card prints «القماش: منسوج» with the woven source, where the same block as knit is
+judged 0.2–3 %, cap 30 mm.
+
+**3. Factory settings that disagree with the block show a conflict; the pattern never moves.** A
+«تعارضات» card lists each disagreement with what was not done about it:
+- fabric ≠ block class → «القماش الفعلي منسوج والبلوك مبني على تريكو (أوفرلوك 4 فتلة)» + the rules follow the
+  fabric, the pattern is not adjusted;
+- waistband setting ≠ what the block drafts (1 %) → «إعداد الحزام 2.5٪ والبلوك مرسوم على 1٪» + the check follows
+  the setting, the band geometry stays as drawn.
+Both were triggered in the running app at once (2 conflicts) with the geometry hash unchanged.
+
+**4. The 1 % waistband stays the value of this block**, and another setting is chosen per new model: the
+model record stores the waistband settings in force when it was saved, and reopening a model restores
+them.
+
+**5. Armhole at kids 92 — documented, not changed.** Shirt, kids 92: back armhole 15.536 cm, cap 16.786 cm,
+difference +12.5 mm = 8.05 % against the 8 % armhole rule, i.e. 0.05 % (about 0.1 mm of ease) above the
+limit. It is the only mismatch in the 1 430-check sweep, it predates this work, and the geometry is left
+exactly as it is. The open question is whether the 8 % rule or the kids-92 cap is the thing to change;
+that is a decision, not a bug fix.
+
+**6. Save and reopen tested per model, in the app.** Two models were saved — «تيشيرت كتان» (tee block,
+woven fabric, name كتان) and «بنطال جيرسي» (trouser block, knit fabric, name جيرسي) — then the page was
+reloaded. The project list came back with both, each with its own fabric; opening the first restored the
+tee block, the woven fabric, the fabric name, the design options and the waistband settings, and the seam
+card judged it woven again. The records are stored under `batron_models` in the browser.
+
+**7. The industrial files stay as published** for the three models, with the status «جاهز لاختبار العينة —
+غير معتمد للإنتاج التجاري». They are not approved for commercial production until the real cut and sew
+test.
+
+**Test results after the change:** positive sweep 220 combinations / 1 430 seam checks (990 match, 439
+ease, 1 mismatch = the kids-92 case above); injected faults 10 of 10 caught; waistband setting cases 6 of
+6 correct; hem-band cases 2 of 2; layout 220 combinations 0 problems; allowance gate 0 blocks; export
+round-trip unchanged (PLT 0.0018 cm, DXF 0.0001, SVG 0.0011, PDF 0.0070).
