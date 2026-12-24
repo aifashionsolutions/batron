@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B1F3A">
+<title>Batron — لوحة الورشة</title>
+<link rel="manifest" href="./admin-manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-afs-192.png">
+<link rel="shortcut icon" type="image/png" sizes="192x192" href="./icon-afs-192.png">
+<link rel="apple-touch-icon" sizes="192x192" href="./icon-afs-192.png">
+<style>
+:root{--navy:#0B1F3A;--gold:#C9A227;--paper:#F6F4EF;--line:rgba(11,31,58,.12);--muted:#5C6B80}
+*{box-sizing:border-box}html{height:100%}body{margin:0;font-family:"Segoe UI",Tahoma,system-ui,sans-serif;background:var(--navy);color:#fff;min-height:100dvh;display:flex;flex-direction:column}
+.wrap{width:100%;max-width:100%;margin:0;padding:12px 12px 16px;flex:1 1 auto;display:flex;flex-direction:column;min-height:100dvh}
+@media (min-width:900px){.wrap{max-width:860px;margin:0 auto}}
+footer{margin-top:auto}
+header{display:flex;align-items:center;gap:11px;padding:4px 0 14px}
+.mark{width:52px;height:52px;border-radius:0;object-fit:contain;background:transparent;display:block;flex:0 0 auto}
+.social{display:flex;justify-content:center;gap:10px;margin-bottom:10px}
+.social a{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:1px solid rgba(201,162,39,.38);background:rgba(201,162,39,.10);color:#E7C766;text-decoration:none;transition:background .15s}
+.social a:active,.social a:hover{background:rgba(201,162,39,.24)}
+.social svg{width:14px;height:14px;fill:currentColor;display:block}
+.brand{font-size:17px;font-weight:700}.brand small{display:block;font-size:11px;color:#E7C766;margin-top:2px}
+.chip{margin-inline-start:auto;font-size:11px;border:1px solid rgba(201,162,39,.45);background:rgba(201,162,39,.15);color:#E7C766;border-radius:999px;padding:5px 10px}
+.card{background:var(--paper);color:var(--navy);border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:0 8px 22px rgba(0,0,0,.18);width:100%}
+.card h2{margin:0 0 10px;font-size:15px}
+label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:9px 0 5px}
+input{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);font-size:15px;background:#fff;color:var(--navy)}
+input.ltr{direction:ltr;text-align:left;font-family:ui-monospace,monospace;font-size:13px}
+button{font-family:inherit;font-size:14px;font-weight:700;border:0;border-radius:11px;padding:13px;width:100%;cursor:pointer}
+.b1{background:var(--navy);color:#fff;margin-top:12px}.b2{background:var(--gold);color:var(--navy)}
+.b3{background:transparent;color:var(--navy);border:1px solid var(--line)}
+button[disabled]{opacity:.55}
+.stats{display:flex;gap:9px;margin-top:4px}.stat{flex:1;background:#fff;border:1px solid var(--line);border-radius:11px;padding:9px 11px}
+.stat .k{font-size:11px;color:var(--muted)}.stat .v{font-size:18px;font-weight:800;margin-top:2px}
+ul{list-style:none;margin:0;padding:0}li{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:13px 2px;border-bottom:1px solid var(--line);font-size:14px}
+li:last-child{border-bottom:0}
+.st{font-size:11px;font-weight:700;border-radius:999px;padding:3px 8px;white-space:nowrap;background:#EDF1F7;color:#3A4A61}
+.st.claimed,.st.analysing,.st.drafting{background:#FFF4D6;color:#8A5A00}
+.st.delivered{background:#E4F3EA;color:#1E7A4B}
+.st.failed_delivery,.st.failed_needs_attention{background:#FBE9E9;color:#8C2F2F}
+.err{color:#8C2F2F;font-size:12.5px;margin-top:9px;min-height:16px}
+.mut{color:var(--muted);font-size:12px;line-height:1.8}
+footer{text-align:center;font-size:11px;color:rgba(255,255,255,.5);margin-top:auto;padding-top:14px;line-height:1.9}
+.spin{display:inline-block;width:13px;height:13px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:s .8s linear infinite;vertical-align:-2px;margin-inline-end:7px}
+@keyframes s{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><img class="mark" src="logo-plate.png" alt="AI Fashion Solutions" width="40" height="40"><div class="brand">Batron<small>لوحة الورشة</small></div><div class="chip" id="chip">تجربة</div></header>
+
+  <section class="card" id="signin">
+    <h2>دخول الورشة</h2>
+    <p class="mut">هوية العامل ومفتاحه من الورشة. المفتاح يُحفظ على هذا الجهاز حتى تضغط «انسَ الجهاز».</p>
+    <label for="wid">هوية العامل</label>
+    <input id="wid" class="ltr" placeholder="w-test-1" autocomplete="username">
+    <label for="wkey">المفتاح</label>
+    <input id="wkey" class="ltr" type="password" placeholder="المفتاح" autocomplete="current-password">
+    <button class="b1" id="inBtn">دخول</button>
+    <div class="err" id="inErr"></div>
+  </section>
+
+  <section id="app" hidden>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <div><div style="font-weight:700" id="who">—</div><div class="mut" id="whoSub">—</div></div>
+        <button class="b3" id="forget" style="width:auto;padding:8px 11px;font-size:12px">انسَ الجهاز</button>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="k">في الطابور</div><div class="v" id="nQueue">—</div></div>
+        <div class="stat"><div class="k">قيد التنفيذ</div><div class="v" id="nWork">—</div></div>
+        <div class="stat"><div class="k">جاهز</div><div class="v" id="nDone">—</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>الطابور</h2>
+      <ul id="list"><li class="mut">لا صفوف.</li></ul>
+      <button class="b2" id="claimBtn" style="margin-top:12px">استحوذ على التالي</button>
+      <div class="err" id="qErr"></div>
+    </div>
+    <div class="card" id="clientsCard">
+      <h2>العملاء</h2>
+      <input id="clSearch" placeholder="ابحث بالاسم أو الكود">
+      <ul id="clList"><li class="mut">جارٍ التحميل…</li></ul>
+      <div class="err" id="clErr"></div>
+    </div>
+    <div class="card" id="newClientCard">
+      <h2>عميل جديد</h2>
+      <p class="mut">اكتب الاسم والورشة وعدد النقط، والنظام يعمل الكود ويكتب الصف.</p>
+      <label for="ncName">اسم العميل</label>
+      <input id="ncName" placeholder="مثال: ورشة النور">
+      <label for="ncWs">الورشة</label>
+      <input id="ncWs" class="ltr" readonly>
+      <label for="ncPoints">عدد النقط</label>
+      <input id="ncPoints" class="ltr" inputmode="numeric" value="10">
+      <button class="b2" id="ncBtn" style="margin-top:11px">أنشئ العميل والكود</button>
+      <div class="err" id="ncErr"></div>
+      <div id="ncOut" hidden style="margin-top:12px;border-top:1px solid var(--line);padding-top:12px">
+        <div class="mut">الكود</div>
+        <div id="ncCode" style="font-size:26px;font-weight:800;letter-spacing:4px;direction:ltr;text-align:center;margin:6px 0 10px"></div>
+        <div class="mut" id="ncLink" style="direction:ltr;text-align:center;font-size:11px"></div>
+        <button class="b1" id="ncCopy" style="margin-top:11px">انسخ رسالة واتساب</button>
+        <div class="mut" id="ncCopyMsg" style="margin-top:8px"></div>
+      </div>
+    </div>
+    <div class="card" id="deliverCard" hidden>
+      <h2>تسليم الباترون</h2>
+      <p class="mut" id="dReq">—</p>
+      <label for="dUrl">رابط ملف الباترون (PLT/DXF)</label>
+      <input id="dUrl" class="ltr" placeholder="https://...">
+      <label for="dVer">إصدار الباترون</label>
+      <input id="dVer" class="ltr" placeholder="v-1">
+      <label for="dRf">بصمة القواعد</label>
+      <input id="dRf" class="ltr" placeholder="rf-1">
+      <button class="b2" id="deliverBtn" style="margin-top:11px">سلّم واخصم نقطة</button>
+      <div class="err" id="dErr"></div>
+      <p class="mut" style="margin:10px 0 0">التسليم والخصم في خطوة واحدة: لو نجح، الطلب يبقى «جاهز» والرصيد ينقص نقطة واحدة — ولو اتكرر ما يخصمش تاني.</p>
+    </div>
+  </section>
+  <footer>
+    <div class="social">
+      <a href="https://www.facebook.com/profile.php?id=61597173066891" target="_blank" rel="noopener" aria-label="Facebook" title="Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12a10 10 0 1 0-11.6 9.9v-7h-2.5V12h2.5V9.8c0-2.5 1.5-3.9 3.8-3.9 1.1 0 2.2.2 2.2.2v2.4h-1.2c-1.2 0-1.6.8-1.6 1.6V12h2.7l-.4 2.9h-2.3v7A10 10 0 0 0 22 12z"/></svg></a>
+      <a href="https://tiktok.com/@al.fashion.soluti" target="_blank" rel="noopener" aria-label="TikTok" title="TikTok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.6 6.9a4.9 4.9 0 0 1-2.9-1V15a5.4 5.4 0 1 1-5.4-5.4c.3 0 .5 0 .8.1v2.9a2.5 2.5 0 1 0 1.7 2.4V3h2.9a4.9 4.9 0 0 0 .1.9 4.9 4.9 0 0 0 2.8 2.9z"/></svg></a>
+      <a href="https://youtube.com/@AIFashionSolutions" target="_blank" rel="noopener" aria-label="YouTube" title="YouTube"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.6 7.2s-.2-1.4-.8-2c-.7-.8-1.6-.8-2-.9C16.9 4.1 12 4.1 12 4.1s-4.9 0-6.8.2c-.4 0-1.3.1-2 .9-.6.6-.8 2-.8 2S2.2 8.8 2.2 10.5v1.6c0 1.6.2 3.3.2 3.3s.2 1.4.8 2c.7.8 1.7.8 2.1.9 1.9.2 6.7.2 6.7.2s4.9 0 6.8-.2c.4 0 1.3-.1 2-.9.6-.6.8-2 .8-2s.2-1.6.2-3.3v-1.6c0-1.7-.2-3.3-.2-3.3zM10 14.6V8.9l5.2 2.9-5.2 2.8z"/></svg></a>
+    </div>
+    <span id="ver">—</span><br>Batron — جسر التشغيل · تجربة محدودة</footer>
+</div>
+<script>
+(function(){
+  var BUILD='2026-12-24.3';
+  var $=function(i){return document.getElementById(i)};
+  /* Never let him sit on an older build: compare with the build stamp the server has. */
+  function buildCheck(){
+    fetch('./build.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+      if(!j||!j.build||j.build===BUILD) return;
+      try{ if(sessionStorage.getItem('batron.buildreload')===j.build) return; sessionStorage.setItem('batron.buildreload',j.build); }catch(e){}
+      /* a plain reload can be answered from the ten-minute HTTP cache, so ask for a fresh URL */
+      var u=location.pathname+'?v='+encodeURIComponent(j.build);
+      location.replace(u);
+    }).catch(function(){});
+  }
+  setTimeout(buildCheck,1200);
+  setInterval(buildCheck,120000);
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) buildCheck(); });
+  var EP=null, W={id:null,key:null}, rows=[];
+  var LS='batron.worker';
+
+  function bridgeURL(){
+    if (EP) return Promise.resolve(EP);
+    return fetch('./bridge-trial.json?_t='+Date.now(),{cache:'no-store'})
+      .then(function(r){return r.json()})
+      .then(function(j){EP=(j&&j.exec)||null; if(!EP) throw new Error('no bridge'); return EP;})
+      .catch(function(){ throw new Error('تعذّر قراءة رابط الجسر (bridge-trial.json).'); });
+  }
+  function call(payload){
+    return bridgeURL().then(function(u){
+      return fetch(u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)})
+        .then(function(r){return r.json()});
+    });
+  }
+  function chip(s){var m={submitted:'مُرسل',queued:'انتظار',claimed:'مستحوذ',analysing:'تحليل',drafting:'رسم',delivered:'جاهز',failed_delivery:'تعذّر',failed_needs_attention:'مراجعة'};
+    return '<span class="st '+s+'">'+(m[s]||s)+'</span>';}
+
+  function render(){
+    var q=0,w=0,d=0;
+    rows.forEach(function(r){
+      if(r.status==='queued'||r.status==='submitted')q++;
+      else if(r.status==='claimed'||r.status==='analysing'||r.status==='drafting')w++;
+      else if(r.status==='delivered')d++;
+    });
+    $('nQueue').textContent=q; $('nWork').textContent=w; $('nDone').textContent=d;
+    var ul=$('list'); ul.innerHTML='';
+    if(!rows.length){ul.innerHTML='<li class="mut">لا صفوف في هذه الورشة.</li>';return;}
+    rows.slice(0,40).forEach(function(r){
+      var li=document.createElement('li');
+      li.innerHTML='<span>'+(r.request_id||'').slice(-10)+' · '+(r.lane==='analysis'?'تحليل':'سريع')+'</span>'+chip(r.status);
+      ul.appendChild(li);
+    });
+  }
+
+  function loadQueue(){
+    return call({type:'queue',worker_id:W.id,worker_key:W.key}).then(function(o){
+      if(!o||!o.ok){ $('qErr').textContent='تعذّر تحميل الطابور ('+((o&&o.reason)||'?')+').'; return; }
+      rows=o.requests||[]; $('qErr').textContent=''; render();
+    }).catch(function(e){ $('qErr').textContent=String(e.message||e); });
+  }
+
+  function signedIn(){
+    $('signin').hidden=true; $('app').hidden=false;
+    $('who').textContent=W.id; $('whoSub').textContent='ورشة: '+(localStorage.getItem(LS+'.ws')||'—');
+    $('ncWs').value=(localStorage.getItem(LS+'.ws')||'');
+    loadClients();
+    loadQueue();
+  }
+
+  $('inBtn').addEventListener('click',function(){
+    var id=($('wid').value||'').trim(), k=($('wkey').value||'').trim();
+    $('inErr').textContent='';
+    if(!id||!k){ $('inErr').textContent='اكتب الهوية والمفتاح.'; return; }
+    var b=$('inBtn'); b.disabled=true; b.innerHTML='<span class="spin"></span>جارٍ الدخول';
+    W={id:id,key:k};
+    call({type:'queue',worker_id:id,worker_key:k}).then(function(o){
+      b.disabled=false; b.textContent='دخول';
+      if(!o||!o.ok){ $('inErr').textContent=(o&&o.reason==='unauthorized')?'الهوية أو المفتاح غير صحيح.':'تعذّر الدخول ('+((o&&o.reason)||'?')+').'; return; }
+      localStorage.setItem(LS,JSON.stringify({id:id,key:k,ws:o.workshop_id||''}));
+      localStorage.setItem(LS+'.ws',o.workshop_id||'');
+      rows=o.requests||[]; signedIn(); render();
+    }).catch(function(e){ b.disabled=false; b.textContent='دخول'; $('inErr').textContent=String(e.message||e); });
+  });
+
+  $('forget').addEventListener('click',function(){
+    localStorage.removeItem(LS); localStorage.removeItem(LS+'.ws');
+    W={id:null,key:null}; rows=[];
+    $('app').hidden=true; $('signin').hidden=false; $('wkey').value='';
+  });
+
+  var CLIENTS=[];
+  function waMessage(c){
+    return 'أهلًا '+c.name+' 👋\nكودك في باترون: '+c.code+'\nافتح اللينك ده واكتب الكود:\n'+CLIENT_LINK+'\nرصيدك الحالي: '+c.balance+'.';
+  }
+  function renderClients(){
+    var q=($('clSearch').value||'').trim().toLowerCase();
+    var ul=$('clList'); ul.innerHTML='';
+    var shown=0;
+    CLIENTS.forEach(function(c){
+      var hay=(c.name+' '+c.code).toLowerCase();
+      if(q && hay.indexOf(q)<0) return;
+      shown++;
+      var li=document.createElement('li');
+      li.style.alignItems='center';
+      var st=(c.status==='open')?'<span class="st delivered">مفتوح</span>':'<span class="st failed_delivery">'+c.status+'</span>';
+      li.innerHTML='<span style="display:flex;flex-direction:column;gap:3px;text-align:start">'
+        +'<b>'+c.name+'</b>'
+        +'<span class="mut" style="direction:ltr;text-align:start">'+c.code+'</span></span>'
+        +'<span style="display:flex;align-items:center;gap:7px">'
+        +'<span class="mut">رصيد '+c.balance+' · استخدم '+c.used+'</span>'+st
+        +'<button class="b3" data-code="'+c.code+'" style="width:auto;padding:7px 9px;font-size:12px">رسالة</button></span>';
+      ul.appendChild(li);
+    });
+    if(!shown) ul.innerHTML='<li class="mut">مفيش عملاء مطابقين.</li>';
+    Array.prototype.forEach.call(ul.querySelectorAll('button[data-code]'), function(b){
+      b.addEventListener('click', function(){
+        var code=b.getAttribute('data-code');
+        var c=CLIENTS.filter(function(x){return String(x.code)===String(code);})[0];
+        if(!c) return;
+        var msg=waMessage(c);
+        if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(msg).then(function(){ b.textContent='اتنسخت'; setTimeout(function(){b.textContent='رسالة';},1500); }).catch(function(){ alert(msg); }); }
+        else { alert(msg); }
+      });
+    });
+  }
+  function loadClients(){
+    if(!W.id) return;
+    call({type:'clients_list',worker_id:W.id,worker_key:W.key}).then(function(o){
+      if(!o||!o.ok){ $('clErr').textContent='تعذّر تحميل العملاء ('+((o&&o.reason)||'?')+').'; return; }
+      CLIENTS=o.clients||[]; $('clErr').textContent=''; renderClients();
+    }).catch(function(e){ $('clErr').textContent=String(e.message||e); });
+  }
+  $('clSearch').addEventListener('input', renderClients);
+  var CLIENT_LINK='https://aifashionsolutions.github.io/batron/client.html';
+  var LAST=null;
+  $('ncBtn').addEventListener('click',function(){
+    var name=($('ncName').value||'').trim();
+    var pts=($('ncPoints').value||'').trim();
+    $('ncErr').textContent='';
+    if(!name){ $('ncErr').textContent='اكتب اسم العميل.'; return; }
+    var b=$('ncBtn'); b.disabled=true; b.innerHTML='<span class="spin" style="border-top-color:#0B1F3A"></span>جارٍ الإنشاء';
+    call({type:'create_client',name:name,points:pts,worker_id:W.id,worker_key:W.key}).then(function(o){
+      b.disabled=false; b.textContent='أنشئ العميل والكود';
+      if(!o||!o.ok){ $('ncErr').textContent='ما اتعملش ('+((o&&o.reason)||'?')+').'; return; }
+      LAST=o;
+      $('ncOut').hidden=false;
+      $('ncCode').textContent=o.code;
+      $('ncLink').textContent=CLIENT_LINK;
+      $('ncCopyMsg').textContent='';
+      $('ncName').value='';
+      loadClients();
+    }).catch(function(e){ b.disabled=false; b.textContent='أنشئ العميل والكود'; $('ncErr').textContent=String(e.message||e); });
+  });
+  $('ncCopy').addEventListener('click',function(){
+    if(!LAST) return;
+    var msg='أهلًا '+LAST.name+' 👋\nكودك في باترون: '+LAST.code+'\nافتح اللينك ده واكتب الكود:\n'+CLIENT_LINK+'\nرصيدك الحالي: '+LAST.balance+'.';
+    var done=function(){ $('ncCopyMsg').textContent='اتنسخت — الصقها في واتساب.'; };
+    if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(msg).then(done).catch(function(){ $('ncCopyMsg').textContent=msg; }); }
+    else { $('ncCopyMsg').textContent=msg; }
+  });
+  var LEASE=null;
+  $('claimBtn').addEventListener('click',function(){
+    var b=$('claimBtn'); b.disabled=true; b.innerHTML='<span class="spin" style="border-top-color:#0B1F3A"></span>جارٍ';
+    call({type:'claim',lane:'fast',worker_id:W.id,worker_key:W.key}).then(function(o){
+      b.disabled=false; b.textContent='استحوذ على التالي';
+      $('qErr').textContent = (o&&o.ok) ? '' : ('لا شيء للاستحواذ ('+((o&&o.reason)||'?')+').');
+      if(o&&o.ok){
+        LEASE={id:o.request_id,seq:o.lease_seq};
+        $('dReq').textContent='الطلب '+String(o.request_id).slice(-10)+' · lease '+(o.lease_seq||'')+' · حتى '+new Date(o.claim_until||Date.now()).toLocaleTimeString('ar-EG');
+        $('dErr').textContent='';
+        $('deliverCard').hidden=false;
+        $('deliverBtn').disabled=false; $('deliverBtn').textContent='سلّم واخصم نقطة';
+      }
+      loadQueue();
+    }).catch(function(e){ b.disabled=false; b.textContent='استحوذ على التالي'; $('qErr').textContent=String(e.message||e); });
+  });
+
+  $('deliverBtn').addEventListener('click',function(){
+    if(!LEASE){ $('dErr').textContent='استحوذ على طلب أولًا.'; return; }
+    var url=($('dUrl').value||'').trim();
+    if(!url){ $('dErr').textContent='حط رابط ملف الباترون.'; return; }
+    var b=$('deliverBtn'); b.disabled=true; b.innerHTML='<span class="spin" style="border-top-color:#0B1F3A"></span>جارٍ التسليم';
+    call({type:'deliver',request_id:LEASE.id,lease_seq:LEASE.seq,files_ok:true,
+          pattern_url:url,spec_version:($('dVer').value||'').trim(),
+          gate:{level:'ok',rules_fingerprint:($('dRf').value||'').trim()},
+          worker_id:W.id,worker_key:W.key}).then(function(o){
+      b.disabled=false;
+      if(o&&o.ok){
+        b.textContent = o.debited ? 'تم التسليم وخصم نقطة' : 'تم التسليم (كان مسلَّم قبل كده)';
+        $('dErr').textContent='';
+        LEASE=null;
+        loadQueue();
+      } else {
+        b.textContent='سلّم واخصم نقطة';
+        $('dErr').textContent='ما تم التسليم ('+((o&&o.reason)||'?')+').';
+      }
+    }).catch(function(e){ b.disabled=false; b.textContent='سلّم واخصم نقطة'; $('dErr').textContent=String(e.message||e); });
+  });
+
+  bridgeURL().then(function(){ return call({type:'health'}); }).then(function(o){
+    if(o&&o.bridge){ $('ver').textContent='الإصدار '+o.bridge+' · build '+BUILD; }
+  }).catch(function(e){ $('ver').textContent=String(e.message||e); });
+
+  try{ var saved=JSON.parse(localStorage.getItem(LS)||'null'); if(saved&&saved.id&&saved.key){ W={id:saved.id,key:saved.key}; signedIn(); } }catch(e){}
+
+  if('serviceWorker' in navigator){
+    navigator.serviceWorker.register('./sw.js').then(function(reg){ try{ reg.update(); }catch(e){} }).catch(function(){});
+    /* A new worker taking over means a newer page exists: reload once, never in a loop. */
+    navigator.serviceWorker.addEventListener('controllerchange', function(){
+      try{ if(sessionStorage.getItem('batron.reloaded')==='1') return; sessionStorage.setItem('batron.reloaded','1'); }catch(e){}
+      location.reload();
+    });
+  }
+  window.addEventListener('beforeinstallprompt',function(){ $('chip').textContent='قابل للتثبيت'; });
+})();
+</script>
+</body>
+</html>
