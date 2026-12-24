@@ -39,6 +39,12 @@ select{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);f
 .typeState{font-size:13px;font-weight:700;margin:4px 0 2px}
 .typeState.bad{color:#8C2F2F}
 .typeState.good{color:#1E6B3A}
+.codeChip{width:auto;align-self:flex-start;display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:9px;
+  border:1.5px dashed var(--gold,#C9A227);background:#FFF8E6;color:var(--navy);font-weight:700;
+  font-size:13px;direction:ltr;font-family:ui-monospace,monospace;cursor:pointer}
+.codeChip:active{background:#F3E3B4}
+.codeChip.done{border-style:solid;border-color:#1E6B3A;background:#E8F5EC;color:#1E6B3A;font-family:inherit}
+.codeChip .cc-ico{font-size:12px;opacity:.7}
 button{font-family:inherit;font-size:14px;font-weight:700;border:0;border-radius:11px;padding:13px;width:100%;cursor:pointer}
 .b1{background:var(--navy);color:#fff;margin-top:12px}.b2{background:var(--gold);color:var(--navy)}
 .b3{background:transparent;color:var(--navy);border:1px solid var(--line)}
@@ -156,7 +162,7 @@ footer{text-align:center;font-size:11px;color:rgba(255,255,255,.5);margin-top:au
 </div>
 <script>
 (function(){
-  var BUILD='2026-12-24.7';
+  var BUILD='2026-12-24.8';
   var $=function(i){return document.getElementById(i)};
   /* Never let him sit on an older build: compare with the build stamp the server has. */
   function buildCheck(){
@@ -260,13 +266,22 @@ footer{text-align:center;font-size:11px;color:rgba(255,255,255,.5);margin-top:au
       var st=(c.status==='open')?'<span class="st delivered">مفتوح</span>':'<span class="st failed_delivery">'+c.status+'</span>';
       li.innerHTML='<span style="display:flex;flex-direction:column;gap:3px;text-align:start">'
         +'<b>'+c.name+'</b>'
-        +'<span class="mut" style="direction:ltr;text-align:start">'+c.code+'</span></span>'
+        +'<button class="codeChip" data-copycode="'+c.code+'" title="اضغط لنسخ الكود">'+c.code+'<span class="cc-ico">⧉</span></button></span>'
         +'<span style="display:flex;align-items:center;gap:7px">'
         +'<span class="mut">رصيد '+c.balance+' · استخدم '+c.used+'</span>'+st
         +'<button class="b3" data-code="'+c.code+'" style="width:auto;padding:7px 9px;font-size:12px">رسالة</button></span>';
       ul.appendChild(li);
     });
     if(!shown) ul.innerHTML='<li class="mut">مفيش عملاء مطابقين.</li>';
+    Array.prototype.forEach.call(ul.querySelectorAll('button[data-copycode]'), function(b){
+      b.addEventListener('click', function(){
+        var code=b.getAttribute('data-copycode');
+        var done=function(){ b.className='codeChip done'; b.textContent='✓ اتنسخ الكود';
+          setTimeout(function(){ b.className='codeChip'; b.innerHTML=code+'<span class="cc-ico">⧉</span>'; }, 4000); };
+        if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(String(code)).then(done).catch(function(){ done(); }); }
+        else { done(); }
+      });
+    });
     Array.prototype.forEach.call(ul.querySelectorAll('button[data-code]'), function(b){
       b.addEventListener('click', function(){
         var code=b.getAttribute('data-code');
