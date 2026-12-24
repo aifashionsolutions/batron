@@ -1,5 +1,6 @@
-/* Batron admin — service worker. Cache-first for the shell only; never for bridge calls. */
-const CACHE = 'batron-admin-v2';
+/* Batron admin — service worker. The shell is network-first: a cached page is only a fallback
+ * for being offline. Bridge calls are never touched. */
+const CACHE = 'batron-admin-v3';
 const SHELL = ['./admin-app.html', './admin-manifest.webmanifest', './icon-afs-192.png', './icon-afs-512.png', './icon-afs-maskable-512.png'];
 
 self.addEventListener('install', (e) => {
@@ -10,12 +11,14 @@ self.addEventListener('activate', (e) => {
 });
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
-  if (url.origin !== location.origin) { return; }         /* bridge calls go to the network untouched */
+  if (url.origin !== location.origin) { return; }
   if (e.request.method !== 'GET') { return; }
-  /* the manifest and the icons decide what the browser offers to install: never from cache */
-  if (url.pathname.endsWith('admin-manifest.webmanifest') || url.pathname.indexOf('/icon-') !== -1) {
-    e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
-    return;
-  }
-  e.respondWith(caches.match(e.request).then((hit) => hit || fetch(e.request)));
+  /* Everything this app owns goes to the network first. The cache exists only so the page still
+   * opens with no connection; it is never allowed to answer while the network can. */
+  e.respondWith(
+    fetch(e.request).then((res) => {
+      if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); }
+      return res;
+    }).catch(() => caches.match(e.request))
+  );
 });
