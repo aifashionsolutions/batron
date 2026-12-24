@@ -121,7 +121,19 @@ footer{text-align:center;font-size:11px;color:rgba(255,255,255,.5);margin-top:16
 </div>
 <script>
 (function(){
+  var BUILD='2026-12-24.1';
   var $=function(i){return document.getElementById(i)};
+  /* Never let him sit on an older build: compare with the build stamp the server has. */
+  function buildCheck(){
+    fetch('./build.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+      if(!j||!j.build||j.build===BUILD) return;
+      try{ if(sessionStorage.getItem('batron.buildreload')===j.build) return; sessionStorage.setItem('batron.buildreload',j.build); }catch(e){}
+      location.reload();
+    }).catch(function(){});
+  }
+  setTimeout(buildCheck,1200);
+  setInterval(buildCheck,120000);
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) buildCheck(); });
   var EP=null, W={id:null,key:null}, rows=[];
   var LS='batron.worker';
 
@@ -259,7 +271,7 @@ footer{text-align:center;font-size:11px;color:rgba(255,255,255,.5);margin-top:16
   });
 
   bridgeURL().then(function(){ return call({type:'health'}); }).then(function(o){
-    if(o&&o.bridge){ $('ver').textContent='الإصدار '+o.bridge; }
+    if(o&&o.bridge){ $('ver').textContent='الإصدار '+o.bridge+' · build '+BUILD; }
   }).catch(function(e){ $('ver').textContent=String(e.message||e); });
 
   try{ var saved=JSON.parse(localStorage.getItem(LS)||'null'); if(saved&&saved.id&&saved.key){ W={id:saved.id,key:saved.key}; signedIn(); } }catch(e){}
