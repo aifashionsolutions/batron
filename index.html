@@ -113,6 +113,8 @@ html.owner #gate{display:none!important}
     <button class="btn gold wide" id="gate-btn">دخول</button>
     <p class="err hide" id="gate-err"></p>
     <p class="note">الكود الغلط أو المقفول أو المشطوب مش هيفتح — لو مش معاك كود، اطلبه من الورشة.</p>
+    <button class="btn wide" id="owner-btn" style="margin-top:10px">دخول صاحب الورشة</button>
+    <p class="note">صاحب الورشة بيدخل من هنا: يرفع صورة القطعة، يختار النوع والمقاس، يرسم، وينزّل PLT و DXF — من غير كود عميل ومن غير نقط. وضع الورشة بيفضل محفوظ على الجهاز.</p>
   </div>
 </section>
 <main class="wrap hide" id="app">
@@ -3237,7 +3239,10 @@ $('gate-btn').onclick=async function(){
   openApp();
 };
 $('gate-code').addEventListener('keydown',function(e){if(e.key==='Enter')$('gate-btn').click();});
+$('owner-btn').onclick=function(){try{localStorage.setItem(OWNER_KEY,'1');}catch(e){}ownerOpen();};
 (function boot(){
+  /* the owner can open the workshop mode from a link too: index.html?owner=1 */
+  try{ if(/[?&]owner=1(&|$)/.test(location.search)){ localStorage.setItem(OWNER_KEY,'1'); OWNER=true; document.documentElement.classList.add('owner'); } }catch(e){}
   $('gate-code').value='';
   if(OWNER){ownerOpen();return;}
   try{
