@@ -77,6 +77,7 @@ footer{text-align:center;font-size:11px;color:rgba(255,255,255,.5);margin-top:16
       <h2>طلباتي</h2>
       <ul id="list"><li class="mut" id="listHint">لا طلبات بعد.</li></ul>
       <button class="b1" id="dlBtn" disabled>تنزيل الباترون</button>
+      <div class="err" id="dlErr"></div>
       <div class="locked"><b>التنزيل مقفول في نسخة المعاينة.</b> لن يُسلَّم أي ملف قبل اعتماد الباترون نهائيًا وتنفيذ عينة فعلية. هذا القفل مقصود وليس عطلًا.</div>
     </div>
   </section>
@@ -144,7 +145,27 @@ footer{text-align:center;font-size:11px;color:rgba(255,255,255,.5);margin-top:16
       refresh();
     }).catch(function(e){b.disabled=false;b.textContent='تسجيل طلب جديد';$('newErr').textContent=String(e.message||e);});
   });
-  $('dlBtn').addEventListener('click',function(e){e.preventDefault();});
+  $('dlBtn').addEventListener('click',function(e){
+    e.preventDefault();
+    if(!S||!R.length) return;
+    var target=null;
+    for(var i=0;i<R.length;i++){ if(R[i].status==='delivered'){ target=R[i]; break; } }
+    if(!target){ $('dlErr').textContent='مفيش باترون جاهز للتنزيل.'; return; }
+    $('dlErr').textContent='';
+    call({type:'download',session:S,request_id:target.request_id}).then(function(o){
+      if(!o||!o.ok){
+        $('dlErr').textContent = (o&&o.reason==='download_locked') ? 'التنزيل مقفول حتى الاعتماد.' : ('تعذّر التنزيل ('+((o&&o.reason)||'?')+').');
+        return;
+      }
+      /* the bytes arrive inside the answer, for this session only; nothing is fetched from a link */
+      var bin=atob(o.file.b64), buf=new Uint8Array(bin.length);
+      for(var k=0;k<bin.length;k++) buf[k]=bin.charCodeAt(k);
+      var url=URL.createObjectURL(new Blob([buf],{type:o.file.mime||'application/octet-stream'}));
+      var a=document.createElement('a'); a.href=url; a.download=o.file.name||'pattern.plt';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+    }).catch(function(err){ $('dlErr').textContent=String(err.message||err); });
+  });
   call({type:'health'}).then(function(o){if(o&&o.bridge)$('ver').textContent='الإصدار '+o.bridge;}).catch(function(){});
 })();
 </script>
