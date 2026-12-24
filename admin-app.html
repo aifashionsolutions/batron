@@ -162,7 +162,7 @@ footer{text-align:center;font-size:11px;color:rgba(255,255,255,.5);margin-top:au
 </div>
 <script>
 (function(){
-  var BUILD='2026-12-24.8';
+  var BUILD='2026-12-24.9';
   var $=function(i){return document.getElementById(i)};
   /* Never let him sit on an older build: compare with the build stamp the server has. */
   function buildCheck(){
@@ -276,7 +276,9 @@ footer{text-align:center;font-size:11px;color:rgba(255,255,255,.5);margin-top:au
     Array.prototype.forEach.call(ul.querySelectorAll('button[data-copycode]'), function(b){
       b.addEventListener('click', function(){
         var code=b.getAttribute('data-copycode');
-        var done=function(){ b.className='codeChip done'; b.textContent='✓ اتنسخ الكود';
+        var done=function(){
+          if(!b.style.minWidth) b.style.minWidth=Math.round(b.getBoundingClientRect().width)+'px';
+          b.className='codeChip done'; b.textContent='✓ اتنسخ';
           setTimeout(function(){ b.className='codeChip'; b.innerHTML=code+'<span class="cc-ico">⧉</span>'; }, 4000); };
         if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(String(code)).then(done).catch(function(){ done(); }); }
         else { done(); }
