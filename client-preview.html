@@ -1404,9 +1404,9 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
     if(mkIn(a[0],b)||mkIn(b[0],a)) return true;
     return false;
   }
-  function mkNest(items,W,gap){
+  function mkNestOne(items,W,gap,order){
     var placed=[],maxY=0;
-    items.slice().sort(function(x,y){ return (y.box.h-x.box.h)||(mkArea(y.pts)-mkArea(x.pts)); }).forEach(function(p){
+    items.slice().sort(order).forEach(function(p){
       var poly=(p.cut&&p.cut.length)?p.cut:p.pts, bb=p.box, spot=null;
       var yTop=Math.round(maxY);
       for(var y=0;y<=yTop&&!spot;y+=1){
@@ -1422,6 +1422,20 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
       maxY=Math.max(maxY,spot.y+bb.h);
     });
     return {placed:placed,H:maxY};
+  }
+  /* أكتر من ترتيب بذرة، وناخد أقصر ماركر — أرخص من تدوير ومكسبه حقيقي */
+  function mkNest(items,W,gap){
+    var orders=[
+      function(x,y){ return (y.box.h-x.box.h)||(mkArea(y.pts)-mkArea(x.pts)); },
+      function(x,y){ return (y.box.w-x.box.w)||(mkArea(y.pts)-mkArea(x.pts)); },
+      function(x,y){ return (mkArea(y.pts)-mkArea(x.pts))||(y.box.h-x.box.h); }
+    ];
+    var best=null;
+    orders.forEach(function(o){
+      var r=mkNestOne(items,W,gap,o);
+      if(!best||r.H<best.H-1e-6) best=r;
+    });
+    return best;
   }
   function mkBuild(){
     if(!GEN||!GEN.pieces){ mkMsg('ارسم الباترون الأول، وبعدها اتعمل الماركر.'); return; }
