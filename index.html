@@ -256,6 +256,7 @@ html.embed main.wrap{padding-top:10px}
       <button class="btn" id="dl-pdf">PDF<small>A4 بمقياس ١:١</small></button>
       <button class="btn" id="dl-pdf-half">PDF ١:٢<small>للعرض فقط — مش للقص</small></button>
       <button class="btn" id="dl-svg">SVG<small>معاينة متجهة</small></button>
+      <button class="btn" id="dl-ps">تصدير للفوتوشوب<small>SVG بالمليمتر ١:١ + PNG</small></button>
       <button class="btn" id="dl-vit">Valentina .vit<small>مقاسات للبرنامج</small></button>
       <p class="err hide" id="audit-note" style="grid-column:1/-1"></p>
     </div>
@@ -2162,9 +2163,176 @@ function walkAllSizes(garment,group,design){
   });
 })();
 
+/* ================= تصدير للفوتوشوب: SVG بالمليمتر ١:١ + PNG معاينة =================
+   المحرك بيشتغل بالسنتيمتر، والورشة والطباعة بتقرا بالمليمتر. الفوتوشوب بيفتح SVG بالمقاس
+   اللي الـ viewBox بيقوله، فبنكتب الملف بوحدة SVG = ١ مم، وعرض/ارتفاع بالمليمتر، من غير أي
+   scale ومن غير خلفية: كل قطعة مجموعة لوحدها، وكل قلم (قص/خياطة/سنّات/نسيج) مجموعة جوّاها،
+   فبتوصل في الفوتوشوب طبقات جاهزة، وفي إليستريتور مسارات جاهزة.
+   الفرخ نفسه بيتحسب من حدود خط القص الحقيقي (بعد بدل الخياطة)، مش من صندوق القطعة، عشان
+   القطع ما تتراكبش بعد ما البدل يكبّرها. */
+const PS_PENS={
+  cut:{id:'CUT',name:'قص',color:'#000000',widthMm:0.35},
+  stitch:{id:'STITCH',name:'خياطة',color:'#1B6AC9',widthMm:0.2,dash:'3 1.5'},
+  notch:{id:'NOTCH',name:'سنّات',color:'#1E8449',widthMm:0.3},
+  grain:{id:'GRAIN',name:'اتجاه النسيج',color:'#000000',widthMm:0.2}
+};
+const PS_MARGIN_MM=10;
+function psId(s){
+  return String(s||'').toUpperCase().replace(/[^A-Z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'PIECE';
+}
+function psEsc(s){
+  return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function psCutOf(p){
+  return (p.cut&&p.cut.length>2)?p.cut:outline(p);
+}
+function psSheet(pieces,rowW,gap){
+  /* pack the pieces by their CUT outline, so a seam allowance can never push one into another */
+  rowW=rowW||140;gap=(gap==null?3:gap);
+  let x=0,y=0,rowH=0,maxW=0;
+  const items=[];
+  pieces.forEach(function(p){
+    const b=bbox(psCutOf(p));
+    const w=Math.max(b.w,0.1),h=Math.max(b.h,0.1);
+    if(x>0&&x+w>rowW){x=0;y+=rowH+gap;rowH=0;}
+    items.push({p:p,ox:x-b.x0,oy:y-b.y0,w:w,h:h,bx:b.x0,by:b.y0});
+    x+=w+gap;
+    maxW=Math.max(maxW,x-gap);
+    rowH=Math.max(rowH,h);
+  });
+  return {items:items,W:Math.max(maxW,0.1),H:Math.max(y+rowH,0.1)};
+}
+function psPath(pts,K){
+  if(!pts||!pts.length)return '';
+  let d='M'+(pts[0].x*K).toFixed(2)+' '+(pts[0].y*K).toFixed(2);
+  for(let i=1;i<pts.length;i++)d+='L'+(pts[i].x*K).toFixed(2)+' '+(pts[i].y*K).toFixed(2);
+  return d;
+}
+function toSVGps(pieces,meta){
+  const K=10;                       /* cm → mm */
+  const M=PS_MARGIN_MM;
+  const sh=psSheet(pieces,140,3);
+  const W=+(sh.W*K+2*M).toFixed(2), H=+(sh.H*K+2*M).toFixed(2);
+  const out=['<?xml version="1.0" encoding="UTF-8"?>',
+    '<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="'+W+'mm" height="'+H+'mm" viewBox="0 0 '+W+' '+H+'">',
+    '<title>'+psEsc((meta&&meta.label)||'Batron pattern')+'</title>',
+    '<desc>1 SVG unit = 1 mm. Piece = group, pen = group. Cut, stitch, notches and grain are separate layers.</desc>',
+    '<g id="SHEET" data-name="'+psEsc('الورقة')+'" fill="none" stroke-linecap="round" stroke-linejoin="round" transform="translate('+M+' '+(H-M)+') scale(1 -1)">'];
+  const labels=[];
+  sh.items.forEach(function(it,idx){
+    const p=it.p;
+    const pid='P'+(idx+1)+'-'+psId(p.code||p.key||('PIECE'+idx));
+    const pname=(p.label||p.name||p.code||p.key||('قطعة '+(idx+1)));
+    const mv=function(v){return (v*K).toFixed(2);};
+    out.push('  <g id="'+pid+'" data-name="'+psEsc(pname)+'" transform="translate('+mv(it.ox)+' '+mv(it.oy)+')">');
+    out.push('    <title>'+psEsc(pname)+'</title>');
+    out.push('    <g id="'+pid+'-CUT" data-name="'+psEsc(PS_PENS.cut.name)+'"><path d="'
+      +psPath(psCutOf(p),K)+'Z" fill="none" stroke="'+PS_PENS.cut.color
+      +'" stroke-width="'+PS_PENS.cut.widthMm+'"/></g>');
+    const st=[];
+    (p.segs||[]).forEach(function(sg){ if(sg.pts&&sg.pts.length>1)st.push(psPath(sg.pts,K)); });
+    if(st.length){
+      out.push('    <g id="'+pid+'-STITCH" data-name="'+psEsc(PS_PENS.stitch.name)+'"><path d="'+st.join(' ')
+        +'" fill="none" stroke="'+PS_PENS.stitch.color+'" stroke-width="'+PS_PENS.stitch.widthMm
+        +'" stroke-dasharray="'+PS_PENS.stitch.dash+'"/></g>');
+    }
+    const marks=notchMarks(p);
+    if(marks.length){
+      out.push('    <g id="'+pid+'-NOTCH" data-name="'+psEsc(PS_PENS.notch.name)+'"><path d="'
+        +marks.map(function(q){return psPath(q,K);}).join(' ')+'" fill="none" stroke="'
+        +PS_PENS.notch.color+'" stroke-width="'+PS_PENS.notch.widthMm+'"/></g>');
+    }
+    const gl=[];
+    (p.lines||[]).forEach(function(l){
+      if(!l.pts||l.pts.length<2)return;
+      if(l.type==='grain'){
+        gl.push(psPath(l.pts,K));
+        const q0=l.pts[l.pts.length-2],q1=l.pts[l.pts.length-1];
+        const ang=Math.atan2(q1.y-q0.y,q1.x-q0.x),hl=1.1;
+        [-0.5,0.5].forEach(function(o){
+          const aa=ang+Math.PI+o;
+          gl.push('M'+(q1.x*K).toFixed(2)+' '+(q1.y*K).toFixed(2)+'L'
+            +((q1.x+Math.cos(aa)*hl)*K).toFixed(2)+' '+((q1.y+Math.sin(aa)*hl)*K).toFixed(2));
+        });
+      }else if(l.type==='fold'||l.type==='int'||l.type==='place'||l.type==='zip'||l.type==='seam'){
+        gl.push(psPath(l.pts,K));
+      }
+    });
+    if(gl.length){
+      out.push('    <g id="'+pid+'-GRAIN" data-name="'+psEsc(PS_PENS.grain.name)+'"><path d="'+gl.join(' ')
+        +'" fill="none" stroke="'+PS_PENS.grain.color+'" stroke-width="'+PS_PENS.grain.widthMm+'"/></g>');
+    }
+    out.push('  </g>');
+    /* the name is written outside the flipped sheet, so the letters stay upright in Photoshop */
+    const ly=(H-M-(it.oy+it.by+it.h)*K-2).toFixed(2);
+    const lx=(M+(it.ox+it.bx)*K).toFixed(2);
+    labels.push('  <g id="'+pid+'-LABEL" data-name="'+psEsc('اسم القطعة')+'"><text x="'+lx+'" y="'+ly
+      +'" font-family="Helvetica,Arial,sans-serif" font-size="4.5" fill="#000000" stroke="none">'
+      +psEsc(pname)+'</text></g>');
+  });
+  out.push('</g>');
+  out.push('<g id="LABELS" data-name="'+psEsc('الأسماء')+'">');
+  labels.forEach(function(l){out.push(l);});
+  out.push('</g>');
+  /* a 100 mm bar: the first thing to measure in Photoshop to prove the file is 1:1 */
+  const by=H-4;
+  out.push('<g id="SCALE-100MM" data-name="'+psEsc('مسطرة ١٠٠ مم')+'">'
+    +'<path d="M'+M+' '+by+'L'+(M+100)+' '+by+'" stroke="#000000" stroke-width="0.4" fill="none"/>'
+    +'<path d="M'+M+' '+(by-2)+'L'+M+' '+(by+2)+'M'+(M+100)+' '+(by-2)+'L'+(M+100)+' '+(by+2)
+    +'" stroke="#000000" stroke-width="0.4" fill="none"/>'
+    +'<text x="'+(M+104)+'" y="'+(by+1.5)+'" font-family="Helvetica,Arial,sans-serif" font-size="3.5" '
+    +'fill="#000000" stroke="none">100 mm</text></g>');
+  out.push('</svg>');
+  return out.join('\n');
+}
+function psPNG(pieces,opts){
+  /* the same sheet as a transparent PNG, to lay over the fabric photo or send on a phone */
+  const pxPerMm=(opts&&opts.pxPerMm)||2;
+  const K=10,M=PS_MARGIN_MM;
+  const sh=psSheet(pieces,140,3);
+  const Wmm=sh.W*K+2*M, Hmm=sh.H*K+2*M;
+  const cv=document.createElement('canvas');
+  cv.width=Math.round(Wmm*pxPerMm);cv.height=Math.round(Hmm*pxPerMm);
+  const g=cv.getContext('2d');
+  g.clearRect(0,0,cv.width,cv.height);
+  sh.items.forEach(function(it){
+    const p=it.p;
+    const px=function(q){
+      return [ (M+(it.ox+q.x)*K)*pxPerMm, (Hmm-M-(it.oy+q.y)*K)*pxPerMm ];
+    };
+    const stroke=function(pts,color,widthMm,dash){
+      if(!pts||pts.length<2)return;
+      g.beginPath();
+      pts.forEach(function(q,i){const a=px(q);if(i)g.lineTo(a[0],a[1]);else g.moveTo(a[0],a[1]);});
+      if(dash)g.setLineDash(dash.map(function(v){return v*pxPerMm;}));
+      g.strokeStyle=color;g.lineWidth=Math.max(1,widthMm*pxPerMm);g.stroke();
+      g.setLineDash([]);
+    };
+    const cut=psCutOf(p);
+    const closed=cut.concat([cut[0]]);
+    stroke(closed,PS_PENS.cut.color,PS_PENS.cut.widthMm);
+    (p.segs||[]).forEach(function(sg){stroke(sg.pts,PS_PENS.stitch.color,PS_PENS.stitch.widthMm,[3,1.5]);});
+    notchMarks(p).forEach(function(mk){stroke(mk,PS_PENS.notch.color,PS_PENS.notch.widthMm);});
+    (p.lines||[]).forEach(function(l){
+      if(!l.pts||l.pts.length<2)return;
+      if(l.type!=='grain'&&l.type!=='fold'&&l.type!=='int'&&l.type!=='place'&&l.type!=='zip'&&l.type!=='seam')return;
+      stroke(l.pts,PS_PENS.grain.color,PS_PENS.grain.widthMm);
+    });
+    const nm=(p.label||p.name||p.code||p.key||'');
+    if(nm){
+      g.fillStyle='#000000';
+      g.font=Math.round(4.5*pxPerMm)+'px Helvetica, Arial, sans-serif';
+      g.textBaseline='top';
+      g.fillText(nm,(M+(it.ox+it.bx)*K)*pxPerMm,(Hmm-M-(it.oy+it.by+it.h)*K-5)*pxPerMm);
+    }
+  });
+  return {dataUrl:cv.toDataURL('image/png'),width:cv.width,height:cv.height,
+          widthMm:Math.round(Wmm*100)/100,heightMm:Math.round(Hmm*100)/100};
+}
 global.BatronEngine={
   SIZES:SIZES,GARMENTS:GARMENTS,draft:draft,K:K,CONSTANTS:CONSTANTS,CONSTRUCTION:CONSTRUCTION,TROUSER_CONSTRUCTION:TROUSER_CONSTRUCTION,outline:outline,segLen:segLen,bbox:bbox,flatViews:flatViews,ensureGrain:ensureGrain,auditPieces:auditPieces,
-  toPLT:toPLT,toDXF:toDXF,toPDF:toPDF,toSVG:toSVG,layout:layout,applySA:applySA,saOutline:saOutline,saReport:saReport,saSelfIntersects:saSelfIntersects,walkSeams:walkSeams,fixSeam:fixSeam,matchNotches:matchNotches,notchDist:notchDist,notchFrac:notchFrac,SA_RULES:SA_RULES,SEAM_PAIRS:SEAM_PAIRS,SEAM_MATCH_MM:SEAM_MATCH_MM,CORNER_NAMES:CORNER_NAMES,notchResolve:notchResolve,notchSpecs:notchSpecs,notchMarks:notchMarks,notchLegs:notchLegs,addNotch:addNotch,notchReport:notchReport,NOTCH_TYPES:NOTCH_TYPES,NOTCH_DEFAULTS:NOTCH_DEFAULTS,segByName:segByName,walkAllSizes:walkAllSizes,walkPairTarget:walkPairTarget
+  toPLT:toPLT,toDXF:toDXF,toPDF:toPDF,toSVG:toSVG,layout:layout,applySA:applySA,saOutline:saOutline,saReport:saReport,saSelfIntersects:saSelfIntersects,walkSeams:walkSeams,fixSeam:fixSeam,matchNotches:matchNotches,notchDist:notchDist,notchFrac:notchFrac,SA_RULES:SA_RULES,SEAM_PAIRS:SEAM_PAIRS,SEAM_MATCH_MM:SEAM_MATCH_MM,CORNER_NAMES:CORNER_NAMES,notchResolve:notchResolve,notchSpecs:notchSpecs,notchMarks:notchMarks,notchLegs:notchLegs,addNotch:addNotch,notchReport:notchReport,NOTCH_TYPES:NOTCH_TYPES,NOTCH_DEFAULTS:NOTCH_DEFAULTS,segByName:segByName,walkAllSizes:walkAllSizes,walkPairTarget:walkPairTarget,toSVGps:toSVGps,psPNG:psPNG,PS_PENS:PS_PENS
 };
 })(typeof window!=='undefined'?window:globalThis);
 /*ENGINE_END*/
@@ -3215,7 +3383,7 @@ function renderOut(res){
     const sc=seamCard(res);
     if(sc)box.appendChild(sc);
     window.__AUDIT=fails.length;
-    ['dl-plt','dl-dxf','dl-pdf','dl-pdf-half','dl-svg','dl-vit'].forEach(function(id){
+    ['dl-plt','dl-dxf','dl-pdf','dl-pdf-half','dl-svg','dl-ps','dl-vit'].forEach(function(id){
       const b=document.getElementById(id);if(!b)return;
       b.disabled=!!(fails.length||(window.__SEAMBAD||0));
       b.style.opacity=(fails.length||(window.__SEAMBAD||0))?'.45':'';
@@ -3339,6 +3507,29 @@ function base(){const m=meas();return 'patron-'+st.garment+'-'+String(m.label).r
 $('dl-plt').onclick=function(){if(!st.out)return;save(base()+'.plt',E.toPLT(st.out.pieces,{label:base(),notes:st.out.notes}),'application/octet-stream');};
 $('dl-dxf').onclick=function(){if(!st.out)return;save(base()+'.dxf',E.toDXF(st.out.pieces,{label:base(),notes:st.out.notes}),'application/dxf');};
 $('dl-svg').onclick=function(){if(!st.out)return;save(base()+'.svg',E.toSVG(st.out.pieces,{label:base(),notes:st.out.notes}),'image/svg+xml');};
+function saveDataUrl(name,dataUrl){
+  const a=document.createElement('a');a.href=dataUrl;a.download=name;
+  document.body.appendChild(a);a.click();setTimeout(function(){a.remove();},1500);
+}
+$('dl-ps').onclick=function(){
+  if(!st.out)return;
+  const nm=base()+'-ps';
+  try{
+    save(nm+'.svg',E.toSVGps(st.out.pieces,{label:base()}),'image/svg+xml');
+    /* the PNG rides just behind the SVG: two files, one press */
+    setTimeout(function(){
+      try{
+        const p=E.psPNG(st.out.pieces,{pxPerMm:2});
+        saveDataUrl(nm+'.png',p.dataUrl);
+        const note=document.getElementById('audit-note');
+        if(note){note.textContent='اتصدّر للفوتوشوب: '+nm+'.svg (١ وحدة = ١ مم) + '+nm+'.png ('+p.width+'×'+p.height+' بكسل، شفاف).';note.classList.remove('hide');}
+      }catch(e){}
+    },450);
+  }catch(e){
+    const note=document.getElementById('audit-note');
+    if(note){note.textContent='التصدير للفوتوشوب وقف: '+String(e.message||e);note.classList.remove('hide');}
+  }
+};
 function vitXML(){
   const m=meas();
   const g=st.group==='women'?'female':(st.group==='men'?'male':'female');

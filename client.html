@@ -245,6 +245,7 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
       <div class="det" id="outDet" hidden></div>
       <button class="b1" id="dlPlt">تنزيل PLT (بلوتر / ماكينة قص)</button>
       <button class="b1" id="dlDxf">تنزيل DXF (AAMA — للكاد)</button>
+      <button class="b1" id="dlPs">تصدير للفوتوشوب (SVG ١:١ بالمليمتر + PNG)</button>
       <div class="okmsg" id="outMsg"></div>
       <div class="locked"><b>نسخة معاينة.</b> الملف اللي نزّلته اتولد من محرك البرنامج وحفظ نسخة منه في مجلد الورشة. ما ينفعش يتبعت للإنتاج التجاري قبل اعتماد الورشة وعينة فعلية على الماكينة.</div>
     </div>
@@ -572,6 +573,23 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
     if(!GEN){$('outMsg').textContent='مفيش باترون متولّد لسه.';return;}
     saveFile('batron-'+GEN.type+'-'+GEN.eu+'-'+GEN.rid.split('-').pop()+'.dxf',GEN.dxf,'application/dxf');
   });
+  function saveDataUrl(name,url){
+    var a=document.createElement('a');a.href=url;a.download=name;
+    document.body.appendChild(a);a.click();setTimeout(function(){a.remove();},1500);
+  }
+  /* نفس محرك الورشة: SVG بوحدة = ١ مم عشان يفتح في الفوتوشوب بالمقاس، ومعه PNG شفاف للمعاينة */
+  $('dlPs').addEventListener('click',function(){
+    if(!GEN||!GEN.pieces){$('outMsg').textContent='مفيش باترون متولّد لسه.';return;}
+    var nm='batron-'+GEN.type+'-'+GEN.eu+'-'+GEN.rid.split('-').pop()+'-ps';
+    try{
+      saveFile(nm+'.svg',ENGINE.toSVGps(GEN.pieces,{label:nm}),'image/svg+xml');
+      setTimeout(function(){
+        try{var p=ENGINE.psPNG(GEN.pieces,{pxPerMm:2});saveDataUrl(nm+'.png',p.dataUrl);}catch(e){}
+      },450);
+    }catch(e){
+      $('outMsg').textContent='التصدير للفوتوشوب وقف: '+String(e.message||e);
+    }
+  });
 
   function generate(){
     if(!S||BUSY)return;
@@ -609,7 +627,7 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
           rules_fingerprint:'rf-a2-1',files:{plt:plt,dxf:dxf}},60000).then(function(o){
       BUSY=false;b.disabled=false;b.textContent='ولّد الباترون (نقطة واحدة)';
       if(!o||!o.ok){$('genErr').textContent=reason(o&&o.reason);return;}
-      GEN={plt:plt,dxf:dxf,type:type,eu:m.eu,rid:rid};
+      GEN={plt:plt,dxf:dxf,type:type,eu:m.eu,rid:rid,pieces:r.pieces};
       if(typeof o.balance==='number'&&C)C.balance=o.balance;
       REQID=null;
       $('outCard').hidden=false;
