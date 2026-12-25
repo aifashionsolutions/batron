@@ -643,6 +643,7 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
       if(window.__renderDesignOpts) window.__renderDesignOpts('tee');
     }catch(e){}
     try{ var rb=$('readBox'); if(rb){ rb.hidden=true; rb.innerHTML=''; } }catch(e){}
+    PENDING_DET=[]; try{ refreshGate(); }catch(e){}
     $('photoMsg').textContent='اتمسحت الصورة. ارفع غيرها، أو اختار النوع والمقاسات بنفسك.';
   });
 
@@ -1322,7 +1323,7 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
   $('code').addEventListener('keydown',function(e){if(e.key==='Enter')$('loginBtn').click();});
   $('outBtn').addEventListener('click',function(){
     if(S){call({type:'logout',session:S}).catch(function(){});}
-    S=null;C=null;R=[];GEN=null;REQID=null;TYPE_OK=false;GUESS=null;SELTYPE=null;PHOTO=null;
+    S=null;C=null;R=[];GEN=null;REQID=null;TYPE_OK=false;GUESS=null;SELTYPE=null;PHOTO=null;PENDING_DET=[];
     $('appCard').hidden=true;$('loginCard').hidden=false;$('code').value='';
     $('outCard').hidden=true;$('guessBox').hidden=true;$('mask').hidden=true;
     try{ var pvO=$('photoPrev'); if(pvO){ pvO.hidden=true; pvO.removeAttribute('src'); }
