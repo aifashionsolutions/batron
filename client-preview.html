@@ -905,18 +905,52 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
   /* ---- the export gate: a model that carries stripes or a drawcord has a method nobody has
      confirmed yet, so its pattern is not drawn at all. Nothing is dropped silently either: the
      model is held, with the reason in front of the client, and the review stays readable. ---- */
-  function pendingDetails(){
+  /* ---- every detail carries its own method, and only a method the engine can actually
+     build counts as confirmed. One detail at a time, no general «تمام», and nothing is
+     removed to get the drawing open. ---- */
+  var METHOD={stripes:null,drawcord:null};
+  var METHODS={
+    stripes:[['applied','شريط مخيط فوق القماش',1],
+             ['split','شريط داخل تقسيم هندسي',0],
+             ['print','طباعة',0]],
+    drawcord:[['two','حبل خارج من فتحتين على الباند',1],
+              ['one','حبل خارج من فتحة واحدة في النص',0]]
+  };
+  function detailKeys(){
     var out=[];
-    PENDING_DET.forEach(function(x){ if(out.indexOf(x.label)<0) out.push(x.label); });
+    PENDING_DET.forEach(function(x){ if(out.indexOf(x.k)<0) out.push(x.k); });
     var d=DESIGN[SELTYPE||'']||{};
-    if(d.legStripes==='side2'&&out.indexOf('الشريطين على الجنب — طريقة التنفيذ مش معروفة')<0) out.push('الشريطين على الجنب — طريقة التنفيذ مش معروفة');
-    if(d.drawcord==='on'&&out.indexOf('رباط الحزام — طريقة التركيب مش معروفة')<0) out.push('رباط الحزام — طريقة التركيب مش معروفة');
+    if(d.legStripes==='side2'&&out.indexOf('stripes')<0) out.push('stripes');
+    if(d.drawcord==='on'&&out.indexOf('drawcord')<0) out.push('drawcord');
     return out;
   }
+  function detailName(k){ return k==='stripes'?'الشريطين على الجنب':'رباط الحزام'; }
+  function methodOk(k){
+    var m=METHOD[k]; if(!m||!m.confirmed||!m.supported) return false;
+    if(k==='stripes') return (DESIGN[SELTYPE||'']||{}).legStripes==='side2';
+    return (DESIGN[SELTYPE||'']||{}).drawcord==='on';
+  }
+  function pendingDetails(){
+    return detailKeys().filter(function(k){return !methodOk(k);}).map(detailName);
+  }
   window.__pendingDetails=pendingDetails;
+  function methodRow(k){
+    var m=METHOD[k]||{choice:METHODS[k][0][0],confirmed:false,supported:true};
+    METHOD[k]=m;
+    var opts=METHODS[k].map(function(o){
+      return '<option value="'+o[0]+'"'+(o[0]===m.choice?' selected':'')+'>'+o[1]+(o[2]?'':' — مش مدعوم في المحرك')+'</option>';
+    }).join('');
+    var done=m.confirmed&&m.supported;
+    return '<div class="mrow" data-k="'+k+'" style="margin-top:8px">'
+      +'<div style="font-weight:700;margin-bottom:4px">'+detailName(k)+'</div>'
+      +'<select data-mk="'+k+'" style="width:100%;padding:9px;border-radius:9px;border:1px solid var(--line);font-family:inherit;font-size:13px">'+opts+'</select>'
+      +(done
+        ? '<div style="margin-top:6px;color:#1b5e20;font-weight:700">اتأكد: '+(METHODS[k].filter(function(o){return o[0]===m.choice;})[0]||['','—'])[1]+'</div>'
+        : '<button class="b1" type="button" data-ok="'+k+'" style="width:auto;padding:9px 16px;margin-top:6px">أكّد '+detailName(k)+'</button>')
+      +'</div>';
+  }
   function refreshGate(){
     var g=document.getElementById('genBtn'); if(!g) return;
-    var p=pendingDetails();
     var box=document.getElementById('gateMsg');
     if(!box){
       box=document.createElement('div'); box.id='gateMsg'; box.className='locked';
@@ -924,11 +958,35 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
       var rv=document.getElementById('review');
       if(rv&&rv.parentNode) rv.parentNode.insertBefore(box,rv.nextSibling);
     }
-    if(p.length){
+    var keys=detailKeys();
+    if(keys.length){
       g.disabled=true;
-      box.innerHTML='<b>الرسم موقوف على:</b> '+p.join(' · ')+'.<br>'
-        +'راجع التصميم براحتك، والرسم يفتح لما تأكد طريقة التنفيذ.';
+      box.innerHTML='<b>الرسم موقوف لحد ما تتأكد طريقة تنفيذ:</b> '+keys.map(detailName).join(' · ')+'.'
+        +keys.map(methodRow).join('')
+        +'<div style="margin-top:8px;font-size:12px">راجع التصميم براحتك. الرسم يفتح لما كل تفصيلة تتأكد بطريقة المحرك يقدر ينفذها.</div>';
       box.hidden=false;
+      [].slice.call(box.querySelectorAll('select[data-mk]')).forEach(function(sel){
+        sel.onchange=function(){
+          var k=sel.getAttribute('data-mk');
+          METHOD[k]={choice:sel.value,confirmed:false,supported:!!(METHODS[k].filter(function(o){return o[0]===sel.value;})[0]||[])[2]};
+          renderReview();
+        };
+      });
+      [].slice.call(box.querySelectorAll('button[data-ok]')).forEach(function(b){
+        b.onclick=function(){
+          var k=b.getAttribute('data-ok'), m=METHOD[k]||{};
+          var row=METHODS[k].filter(function(o){return o[0]===m.choice;})[0]||METHODS[k][0];
+          m.choice=row[0]; m.supported=!!row[2]; m.confirmed=true; METHOD[k]=m;
+          if(m.supported){
+            var t=SELTYPE; if(t){ var d=DESIGN[t]||{}; DESIGN[t]=d;
+              if(k==='stripes') d.legStripes='side2'; else d.drawcord='on';
+              PENDING_DET=PENDING_DET.filter(function(x){return x.k!==k;});
+              if(window.__renderDesignOpts) window.__renderDesignOpts(t);
+            }
+          }
+          renderReview();
+        };
+      });
     }else{
       box.hidden=true;
       if(S&&TYPE_OK&&!BUSY) g.disabled=false;
