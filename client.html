@@ -155,6 +155,7 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
       <input type="file" id="photo" accept="image/*" hidden>
       <label class="upbtn" for="photo" id="photoBtn">ارفع صورة القطعة</label>
       <img id="photoPrev" alt="صورة القطعة" hidden>
+      <button class="b3" id="photoClear" type="button" hidden style="margin-top:8px">امسح الصورة</button>
       <div class="mut" id="maskCap" hidden style="margin-top:6px">قص القطعة: المنطقة اللي البرنامج شافها في الصورة — للعرض والمرجع بس، والباترون بيتحدد من النوع والخيارات والمقاسات.</div>
       <canvas id="mask" hidden></canvas>
       <div class="mut" id="photoMsg" style="margin-top:6px"></div>
@@ -406,6 +407,7 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
     $('photoBtn').textContent='صورة: '+f.name;
     $('photoMsg').textContent='جارٍ قراءة الصورة…';
     try{ var pv=$('photoPrev'); pv.hidden=false; pv.src=URL.createObjectURL(f); }catch(e){}
+    try{ var pc=$('photoClear'); if(pc) pc.hidden=false; }catch(e){}
     /* the copy that goes to the bridge is a small JPEG data URL: a blob: URL is unreadable there,
        and a 5 MB phone photo is both too big and too slow to send. */
     try{
@@ -477,6 +479,36 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
     };
     img.onerror=function(){$('photoMsg').textContent='الصورة ما اتحمّلتش.';};
     img.src=URL.createObjectURL(f);
+  });
+
+  /* ---- deleting the photo: the preview, the mask, the reading and any type it suggested ----
+     A type that came from a photo must not survive the photo: it was never confirmed by the
+     client, and the drawing stays locked until they choose one themselves. */
+  $('photoClear').addEventListener('click',function(){
+    var p=$('photo'); if(p) p.value='';
+    var pv=$('photoPrev'); if(pv){ pv.hidden=true; pv.removeAttribute('src'); }
+    var btn=$('photoBtn'); if(btn) btn.textContent='ارفع صورة القطعة';
+    var pc=$('photoClear'); if(pc) pc.hidden=true;
+    window.__CLIENT_PHOTO='';
+    PHOTO=null; PHOTOBYTES=null; GUESS=null;
+    try{ var mb=$('mask'); if(mb){ mb.hidden=true; var mg=mb.getContext('2d'); if(mg) mg.clearRect(0,0,mb.width,mb.height); } }catch(e){}
+    try{ var cap=$('maskCap'); if(cap) cap.hidden=true; }catch(e){}
+    try{ var gb=$('guessBox'); if(gb) gb.hidden=true; }catch(e){}
+    /* a suggestion is not a choice: clear it and make the client pick again */
+    SELTYPE=null; TYPE_OK=false;
+    try{
+      var ts=$('typeState');
+      if(ts){ ts.className='typeState'; ts.textContent='اختار نوع القطعة من فوق عشان يفتح الرسم.'; }
+      [].slice.call(document.querySelectorAll('#typeChips button')).forEach(function(b){
+        var k=b.getAttribute('data-k');
+        b.className='';
+        b.textContent=(ENGINE&&ENGINE.GARMENTS&&ENGINE.GARMENTS[k]&&ENGINE.GARMENTS[k].name)||k;
+      });
+      var g0=$('genBtn'); if(g0) g0.disabled=true;
+      var cf=$('confirmType'); if(cf) cf.hidden=true;
+      if(window.__renderDesignOpts) window.__renderDesignOpts('tee');
+    }catch(e){}
+    $('photoMsg').textContent='اتمسحت الصورة. ارفع غيرها، أو اختار النوع والمقاسات بنفسك.';
   });
 
   function reason(r){

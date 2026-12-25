@@ -156,6 +156,7 @@ html.embed main.wrap{padding-top:10px}
       </div>
     </div>
     <img id="photo-prev" class="thumb hide" alt="صورة القطعة" style="margin-top:10px">
+    <button class="btn" id="photo-clear" type="button" style="margin-top:10px;display:none">امسح الصورة</button>
     <div id="read-box" class="hide" style="margin-top:10px">
       <button class="btn wide" id="btn-read">اقرأ القطعة من الصورة</button>
       <p class="muted" id="read-status" style="margin:6px 0 0"></p>
@@ -3776,6 +3777,7 @@ $('photo').onchange=function(e){
     if(!url){ if(stt)stt.textContent='الصورة مش مقروءة — جرّب صورة تانية.'; return; }
     st.photo=url;$('photo-prev').src=st.photo;window.__PHOTO_SRC=st.photo;$('photo-prev').classList.remove('hide');segSetup(st.photo);
     $('read-box').classList.remove('hide');$('read-result').classList.add('hide');st.read=null;renderReview();
+    photoClearVisible();
     if(stt)stt.textContent='الصورة جاهزة — اضغط «اقرأ القطعة من الصورة».';
   });
 };
@@ -3869,6 +3871,37 @@ function renderRead(res,maskUrl){
   });
   applyRead();
 }
+/* ---- deleting the photo: everything it brought in goes with it ----
+   The preview, the crop editor, the reading, the suggestion and the type the reading chose all
+   belong to that photo. Leaving any of them behind is how a garment ends up drafted from a
+   picture the user thought he had thrown away. */
+function photoClearVisible(){
+  const b=document.getElementById('photo-clear');
+  if(!b)return;
+  b.style.display=st.photo?'inline-block':'none';
+}
+window.__photoClearVisible=photoClearVisible;
+$('photo-clear').onclick=function(){
+  const hadRead=!!st.read;
+  st.photo=null;st.crop=null;st.read=null;
+  window.__PHOTO_SRC=null;window.__READ=null;
+  const inp=$('photo'); if(inp) inp.value='';
+  const pv=$('photo-prev'); if(pv){ pv.classList.add('hide'); pv.removeAttribute('src'); }
+  const sb=$('seg-box'); if(sb) sb.classList.add('hide');
+  const rb=$('read-box'); if(rb) rb.classList.add('hide');
+  const rr=$('read-result'); if(rr){ rr.classList.add('hide'); rr.innerHTML=''; }
+  try{ SEG.poly=[]; SEG.img=null; }catch(e){}
+  /* the type and the options go back to what they were before the photo was read */
+  if(st.__preRead){
+    st.garment=st.__preRead.garment||st.garment;
+    st.design=Object.assign({},st.__preRead.design||{});
+    st.__preRead=null;
+  }
+  renderGarments();renderOpts();renderReview();
+  photoClearVisible();
+  const stt=document.getElementById('read-status');
+  if(stt)stt.textContent=hadRead?'اتمسحت الصورة — والنوع والخيارات رجعوا زي ما كانوا قبلها.':'اتمسحت الصورة.';
+};
 $('btn-read').onclick=function(){
   const stt=$('read-status'),box=$('read-result');
   if(!st.photo){stt.textContent='ارفع صورة الأول.';return;}
@@ -3889,6 +3922,9 @@ $('btn-read').onclick=function(){
         box.innerHTML='<p class="err">مقدرتش أفصل القطعة عن الخلفية. صوّرها على خلفية سادة (أبيض أو حيطة فاضية) وبضوء متساوي، أو اختار النوع والخيارات بنفسك من تحت.</p>';
         stt.textContent='';return;
       }
+      /* the reading is about to overwrite the type and the options: keep what they were, so
+         deleting the photo can put the design back exactly where it was */
+      if(!st.__preRead)st.__preRead={garment:st.garment,design:JSON.parse(JSON.stringify(st.design||{}))};
       window.__READ={type:res.type,sleeve:res.sleeve,neck:res.neck,fit:res.fit};
       st.read={type:res.type,sleeve:res.sleeve,neck:res.neck,fit:res.fit,pockets:'none',buttons:res.buttons,
                conf:res.conf,box:res.box,worn:res.worn,lengthOnBody:res.lengthOnBody};
@@ -4599,6 +4635,7 @@ renderGarments();renderOpts();renderTable();renderManual();renderReview();
         if(pv){ pv.src=s.photo; pv.classList.remove('hide'); }
         try{ window.__segSetup(s.photo); }catch(e){}
         var rb=document.getElementById('read-box'); if(rb) rb.classList.remove('hide');
+        try{ if(window.__photoClearVisible) window.__photoClearVisible(); }catch(e){}
       }
       if(s.read){
         ST.read=s.read; window.__READ=s.read;
