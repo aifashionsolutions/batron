@@ -160,6 +160,7 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
       <div class="mut" id="maskCap" hidden style="margin-top:6px">قص القطعة: المنطقة اللي البرنامج شافها في الصورة — للعرض والمرجع بس، والباترون بيتحدد من النوع والخيارات والمقاسات.</div>
       <canvas id="mask" hidden></canvas>
       <div class="mut" id="photoMsg" style="margin-top:6px"></div>
+      <div id="readBox" hidden style="margin-top:10px"></div>
 
       <div class="guess" id="guessBox" hidden>
         <b>النوع غير مؤكد: <span id="guessName">—</span></b>
@@ -444,6 +445,81 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
       if(cf){ cf.hidden=false; cf.textContent='أكّد النوع: '+nm; }
     }
   }
+  /* ---- the reading, said the way the workshop page says it: one plain line, one short
+     question when the reader is unsure, and two buttons. The client never meets a list of
+     technical options unless he asks for it with «عدّل». ---- */
+  function readDetails(r){
+    var d=(r&&r.details)||{}, bits=[], ask=[];
+    var nm=(ENGINE&&ENGINE.GARMENTS&&ENGINE.GARMENTS[r&&r.type]&&ENGINE.GARMENTS[r.type].name)||(r&&r.type)||'';
+    if(nm) bits.push(nm);
+    if(d.pocket&&d.pocket.type==='cargo') bits.push('جيب كارجو بقلاب '+Math.round(d.pocket.w)+'×'+Math.round(d.pocket.h));
+    else if(d.pocket&&d.pocket.type==='back') bits.push('جيب خلفي');
+    if(d.drawcord&&d.drawcord.on) bits.push('رباط على الحزام');
+    if(d.stripes&&d.stripes.on) bits.push('شريطين على الجنب');
+    if(d.drawcord&&d.drawcord.conf<0.55) ask.push(['drawcord','في رباط على الحزام؟']);
+    if(d.stripes&&(!d.stripes.on||d.stripes.conf<0.55)) ask.push(['stripes','في شريطين على الجنب؟']);
+    if(d.pocket&&d.pocket.conf<0.45) ask.push(['pockets','الجيب كارجو بقلاب؟']);
+    return {bits:bits,ask:ask,det:d};
+  }
+  function applyDetails(r){
+    var t=SELTYPE; if(!t) return;
+    var det=(r&&r.details)||{}, d=DESIGN[t]; if(!d) return;
+    if(det.stripes&&det.stripes.conf>=0.55) d.stripes=det.stripes.on?'side2':'off';
+    if(det.drawcord&&det.drawcord.conf>=0.55) d.drawcord=det.drawcord.on?'on':'off';
+    if(det.pocket&&det.pocket.conf>=0.45&&det.pocket.type==='cargo') d.pockets='cargo';
+    DESIGN[t]=d;
+    try{ if(window.__renderDesignOpts) window.__renderDesignOpts(t); }catch(e){}
+    renderReview();
+  }
+  function renderReadBox(r){
+    var box=document.getElementById('readBox'); if(!box) return;
+    var R=readDetails(r);
+    if(!R.bits.length){ box.hidden=true; box.innerHTML=''; return; }
+    var h='<div style="padding:10px 12px;border-radius:12px;background:rgba(11,31,58,.05);border:1px solid var(--line)">'
+      +'<b>شفت: '+R.bits.join(' · ')+'</b></div>';
+    if(R.ask.length){
+      h+='<div id="readAsk" style="margin-top:8px">';
+      R.ask.forEach(function(q){
+        h+='<div style="display:flex;justify-content:flex-start;align-items:center;gap:10px;margin-top:6px">'
+          +'<span style="font-size:13px">'+q[1]+'</span>'
+          +'<button class="b3" type="button" data-ask="'+q[0]+'" data-val="1" style="width:auto;padding:7px 14px">نعم</button>'
+          +'<button class="b3" type="button" data-ask="'+q[0]+'" data-val="0" style="width:auto;padding:7px 14px">لا</button>'
+          +'</div>';
+      });
+      h+='</div>';
+    }
+    h+='<div style="display:flex;gap:8px;align-items:center;margin-top:10px">'
+      +'<button class="b1" type="button" id="readOk" style="width:auto;padding:10px 20px">تمام</button>'
+      +'<button class="b3" type="button" id="readEdit" style="width:auto;padding:10px 20px">عدّل</button>'
+      +'</div>';
+    box.innerHTML=h; box.hidden=false;
+    var ok=document.getElementById('readOk');
+    if(ok) ok.onclick=function(){
+      if(GUESS) setType(GUESS,false);
+      applyDetails(PHOTO);
+      var as=document.getElementById('readAsk'); if(as) as.hidden=true;
+      $('photoMsg').textContent='تمام — كمّل المقاس واضغط ارسم الباترون.';
+      try{ var s2=document.getElementById('sec3'); if(s2) s2.scrollIntoView({behavior:'smooth',block:'start'}); }catch(e){}
+    };
+    var ed=document.getElementById('readEdit');
+    if(ed) ed.onclick=function(){
+      var s2=document.getElementById('sec2'); if(s2) s2.scrollIntoView({behavior:'smooth',block:'start'});
+      $('photoMsg').textContent='عدّل النوع أو أي خيار تحت — كل حاجة قابلة للتغيير.';
+    };
+    [].slice.call(box.querySelectorAll('button[data-ask]')).forEach(function(b){
+      b.onclick=function(){
+        var k=b.getAttribute('data-ask'), yes=b.getAttribute('data-val')==='1';
+        var t=SELTYPE||GUESS; if(!t) return;
+        var d=DESIGN[t]||{}; DESIGN[t]=d;
+        if(k==='drawcord') d.drawcord=yes?'on':'off';
+        if(k==='stripes') d.stripes=yes?'side2':'off';
+        if(k==='pockets') d.pockets=yes?'cargo':'none';
+        var row=b.parentNode; if(row) row.style.display='none';
+        if(window.__renderDesignOpts) window.__renderDesignOpts(t);
+        renderReview();
+      };
+    });
+  }
   /* ---- photo: design input only. It names the construction, never a measurement. ---- */
   $('photo').addEventListener('change',function(ev){
     var f=ev.target.files&&ev.target.files[0];
@@ -511,11 +587,9 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
             if(cv&&box){box.hidden=false;box.width=cv.width;box.height=cv.height;
               var cap=$('maskCap'); if(cap) cap.hidden=false;
               var bg=box.getContext('2d');bg.clearRect(0,0,box.width,box.height);bg.drawImage(cv,0,0);}
+            try{ renderReadBox(r); }catch(e){}
             var SL={short:'قصير',long:'طويل',none:'بدون'}, NK={crew:'دائرية',v:'V',collar:'ياقة',hood:'كابوشون',stand:'واقفة',none:'—'};
-            var pn=(E.GARMENTS[r.type]||{}).name||r.type;
-            $('photoMsg').textContent='شكلها '+pn+' ('+Math.round(((r.conf&&r.conf.type)||0)*100)+'٪) — أكّد النوع تحت.'
-              +(r.sleeve&&r.sleeve!=='none'?(' الكم '+(SL[r.sleeve]||r.sleeve)+'.'):'')
-              +' المقاسات بتيجي من الجدول أو منك.';
+            $('photoMsg').textContent='الصورة اتقرأت — راجع اللي شفته تحت. لو حاجة غلط اضغط «عدّل»، ولو تمام اضغط «تمام».';
           }else{
             $('photoMsg').textContent='الصورة ما اتقرأتش ('+((r&&r.why)||'?')+') — اختار النوع والمقاس يدويًا.';
           }
@@ -553,6 +627,7 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
       var cf=$('confirmType'); if(cf) cf.hidden=true;
       if(window.__renderDesignOpts) window.__renderDesignOpts('tee');
     }catch(e){}
+    try{ var rb=$('readBox'); if(rb){ rb.hidden=true; rb.innerHTML=''; } }catch(e){}
     $('photoMsg').textContent='اتمسحت الصورة. ارفع غيرها، أو اختار النوع والمقاسات بنفسك.';
   });
 
