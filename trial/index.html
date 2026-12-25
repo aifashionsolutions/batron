@@ -1052,7 +1052,7 @@ function draftPants(C,design){
   }
   /* ---- the drawcord ----
      Two openings on the band, symmetric about its middle, and the cord itself. */
-  if(design.drawcord){
+  if(design.drawcord==='on'){   /* 'off' is a value, not a switch: the truthy string drew a cord even when it was off */
     const bl=segLen(band,'length');
     const half=Math.max(2.5,Math.min(6,bl*0.12));
     band.extraNotches=band.extraNotches||[];
