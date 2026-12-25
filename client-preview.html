@@ -537,22 +537,26 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
     [].slice.call(box.querySelectorAll('button[data-ask]')).forEach(function(b){
       b.onclick=function(){
         var k=b.getAttribute('data-ask'), yes=b.getAttribute('data-val')==='1';
-        var t=SELTYPE||GUESS; if(!t) return;
-        var d=DESIGN[t]||{}; DESIGN[t]=d;
-        if(k==='drawcord') d.drawcord=yes?'on':'off';
-        if(k==='stripes') d.legStripes=yes?'side2':'off';
-        if(k==='pockets') d.pockets=yes?'cargo':'none';
+        /* the answer is about the photo, so it is recorded even before the client picks a type:
+           an answer that quietly did nothing was the worst thing on this screen */
+        DET_YES[k]=!!yes;
         /* «نعم» says the detail is there, it does not say how it is made: the method is still
            owed, so the pending entry stays until the client confirms one */
-        DET_YES[k]=!!yes;
         if(yes){
-          if(!PENDING_DET.some(function(x){return x.k===k;}))
+          if((k==='stripes'||k==='drawcord')&&!PENDING_DET.some(function(x){return x.k===k;}))
             PENDING_DET.push({k:k,label:(k==='stripes'?'الشريطين على الجنب':'رباط الحزام'),state:'طريقة التنفيذ مش معروفة'});
         }else{
           PENDING_DET=PENDING_DET.filter(function(x){return x.k!==k;});
         }
+        var t=SELTYPE;
+        if(t){
+          var d=DESIGN[t]||{}; DESIGN[t]=d;
+          if(k==='drawcord') d.drawcord=yes?'on':'off';
+          if(k==='stripes') d.legStripes=yes?'side2':'off';
+          if(k==='pockets') d.pockets=yes?'cargo':'none';
+          if(window.__renderDesignOpts) window.__renderDesignOpts(t);
+        }
         var row=b.parentNode; if(row) row.style.display='none';
-        if(window.__renderDesignOpts) window.__renderDesignOpts(t);
         renderReview();
       };
     });
