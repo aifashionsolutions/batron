@@ -983,10 +983,13 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
       if(rv&&rv.parentNode) rv.parentNode.insertBefore(box,rv.nextSibling);
     }
     var keys=detailKeys();
-    if(keys.length){
+    /* only a detail still owed a method keeps the drawing shut; a confirmed one stays visible
+       as a green line but no longer blocks */
+    var need=keys.filter(function(k){return !methodOk(k);});
+    if(need.length){
       g.disabled=true;
-      box.innerHTML='<b>الرسم موقوف لحد ما تتأكد طريقة تنفيذ:</b> '+keys.map(detailName).join(' · ')+'.'
-        +keys.map(methodRow).join('')
+      box.innerHTML='<b>الرسم موقوف لحد ما تتأكد طريقة تنفيذ:</b> '+need.map(detailName).join(' · ')+'.'
+        +need.map(methodRow).join('')
         +'<div style="margin-top:8px;font-size:12px">راجع التصميم براحتك. الرسم يفتح لما كل تفصيلة تتأكد بطريقة المحرك يقدر ينفذها.</div>';
       box.hidden=false;
       [].slice.call(box.querySelectorAll('select[data-mk]')).forEach(function(sel){
