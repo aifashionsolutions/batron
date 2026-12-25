@@ -988,21 +988,19 @@ function draftPants(C,design){
       }
       return {lo:lo,hi:hi};
     };
-    /* the pocket mark is placed from the piece's own width at that height, never by eye */
-    let pw=panel*0.44;
+    /* the bag is 15x15 and the flap 16x5, the sizes the real pink trousers gave us; the mark on
+       the panel uses the same box, so what the machinist draws is what gets cut */
+    const bagH=15;
+    const bagW=Math.min(15,Math.max(12,panel-4));
     [front,back].forEach(function(p){
       const poly=p.pts||outline(p);
       const cy=legLen*0.50;
-      const b1=boundsAt(poly,cy),b2=boundsAt(poly,cy+ph);
+      const b1=boundsAt(poly,cy),b2=boundsAt(poly,cy+bagH);
       const lo=Math.max(b1.lo,b2.lo),hi=Math.min(b1.hi,b2.hi);
-      const w=Math.max(3,Math.min((hi-lo)*0.46,Math.max(3,(hi-lo)-1.6)));
+      const w=Math.min(bagW,Math.max(3,(hi-lo)-1.6));
       const cx=lo+(hi-lo)*0.24;
-      pw=w;
-      p.lines.push({type:'placement',name:'pocketPlace',pts:[P(cx,cy),P(cx+w,cy),P(cx+w,cy+ph),P(cx,cy+ph),P(cx,cy)]});
+      p.lines.push({type:'placement',name:'pocketPlace',pts:[P(cx,cy),P(cx+w,cy),P(cx+w,cy+bagH),P(cx,cy+bagH),P(cx,cy)]});
     });
-    /* the bag is the pocket; the flap closes it; the template marks the placement */
-    const bagW=Math.min(15,Math.max(10,pw));
-    const bagH=Math.min(15,Math.max(12,ph*0.92));
     pieces.push(cargoBag(bagW,bagH));
     pieces.push(cargoFlap(Math.min(16,bagW+1),5));
     pieces.push(cargoTemplate(bagW,bagH));
@@ -1037,7 +1035,18 @@ function draftPants(C,design){
       p.extraNotches.push({seg:'side',kind:'dist',v:at(fromHem+sw+gap+sw/2),type:'double',
                            widthMm:Math.round(sw*10),depthMm:6,mode:'cut'});
     });
-    const stLen=Math.round(Math.min(42,Math.max(12,fromHem+sw*2+gap+6))*10)/10;
+    /* the stripe runs the whole side seam (that is how the pink trousers are made), so the piece
+       is cut to the seam length and the marks sit at both ends to line it up */
+    const stLen=Math.round(segLen(front,'side')*10)/10;
+    [front,back].forEach(function(p){
+      const L=segLen(p,'side');
+      p.extraNotches=p.extraNotches||[];
+      const atTop=function(d){ return Math.max(0.6,Math.min(L-0.6,d)); };
+      p.extraNotches.push({seg:'side',kind:'dist',v:atTop(3+sw/2),type:'double',
+                           widthMm:Math.round(sw*10),depthMm:6,mode:'cut'});
+      p.extraNotches.push({seg:'side',kind:'dist',v:atTop(3+sw+gap+sw/2),type:'double',
+                           widthMm:Math.round(sw*10),depthMm:6,mode:'cut'});
+    });
     pieces.push(rectPiece('stripeA','شريط الجنب ١',stLen,sw+2.4,'قص ٢ — شريط على الجنب'));
     pieces.push(rectPiece('stripeB','شريط الجنب ٢',stLen,sw+2.4,'قص ٢ — شريط على الجنب'));
   }
@@ -3686,7 +3695,9 @@ function renderOut(res){
     const M=meas(), NM=(E.GARMENTS[st.garment]||{}).name||st.garment;
     const dsum=document.createElement('div');dsum.className='piece';
     let dh='<h3><span>تفاصيل القطع</span><span class="tag">'+res.pieces.length+' قطعة · '+NM+' '+((M&&M.eu)||'')+'</span></h3>';
-    let mm=[];if(M){if(M.B!=null)mm.push('الصدر '+M.B);if(M.W!=null)mm.push('الوسط '+M.W);if(M.Hip!=null)mm.push('الأرداف '+M.Hip);if(M.SL!=null)mm.push('طول الكم '+M.SL);if(M.L!=null)mm.push('الطول '+M.L);}
+    let mm=[];if(M){if(M.B!=null)mm.push('الصدر '+M.B);if(M.W!=null)mm.push('الوسط '+M.W);if(M.Hip!=null)mm.push('الأرداف '+M.Hip);if(M.SL!=null&&st.garment!=='pants')mm.push('طول الكم '+M.SL);
+      if((st.garment==='pants'||st.garment==='tracksuit')&&(M.TL||M.L)!=null)mm.push('طول البنطال '+(M.TL||M.L));
+      else if(M.L!=null)mm.push('الطول '+M.L);}
     dh+='<div class="muted" style="margin-bottom:6px">'+(mm.length?('مقاسات الجسم: '+mm.join(' · ')+' سم · '):'')
       +'التاريخ: '+new Date().toLocaleString('ar-EG')+'</div>';
     res.pieces.forEach(function(p){
