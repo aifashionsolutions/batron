@@ -438,7 +438,7 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
       $('typeState').className='typeState good';
       $('typeState').textContent='النوع المؤكد: '+nm+' — تقدر ترسم الباترون.';
       try{ var gb=$('guessBox'); if(gb) gb.hidden=true; }catch(e){}
-      g.disabled=!(S&&!BUSY);
+      g.disabled=!(S&&!BUSY)||pendingDetails().length>0;
       if(cf) cf.hidden=true;
       if(!S){$('typeState').textContent='النوع اتأكد — استنى ثانية لحد ما الدخول يخلص والرسم يفتح.';}
     }else{
@@ -506,6 +506,7 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
       +'<button class="b3" type="button" id="readEdit" style="width:auto;padding:10px 20px">عدّل</button>'
       +'</div>';
     box.innerHTML=h; box.hidden=false;
+    try{ refreshGate(); }catch(e){}
     var ok=document.getElementById('readOk');
     if(ok) ok.onclick=function(){
       if(GUESS) setType(GUESS,false);
