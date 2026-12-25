@@ -2188,20 +2188,29 @@ function psCutOf(p){
   return (p.cut&&p.cut.length>2)?p.cut:outline(p);
 }
 function psSheet(pieces,rowW,gap){
-  /* pack the pieces by their CUT outline, so a seam allowance can never push one into another */
+  /* pack the pieces by their CUT outline, so a seam allowance can never push one into another,
+     and top-align them in their row so the sheet reads like a cutting table */
   rowW=rowW||140;gap=(gap==null?3:gap);
-  let x=0,y=0,rowH=0,maxW=0;
-  const items=[];
+  const rows=[];let cur={y:0,h:0,items:[]},x=0;
   pieces.forEach(function(p){
     const b=bbox(psCutOf(p));
     const w=Math.max(b.w,0.1),h=Math.max(b.h,0.1);
-    if(x>0&&x+w>rowW){x=0;y+=rowH+gap;rowH=0;}
-    items.push({p:p,ox:x-b.x0,oy:y-b.y0,w:w,h:h,bx:b.x0,by:b.y0});
+    if(x>0&&x+w>rowW){rows.push(cur);cur={y:cur.y+cur.h+gap,h:0,items:[]};x=0;}
+    cur.items.push({p:p,w:w,h:h,bx:b.x0,by:b.y0,x:x});
     x+=w+gap;
-    maxW=Math.max(maxW,x-gap);
-    rowH=Math.max(rowH,h);
+    cur.h=Math.max(cur.h,h);
   });
-  return {items:items,W:Math.max(maxW,0.1),H:Math.max(y+rowH,0.1)};
+  rows.push(cur);
+  const items=[];let maxW=0;
+  rows.forEach(function(r){
+    r.items.forEach(function(it){
+      items.push({p:it.p,w:it.w,h:it.h,bx:it.bx,by:it.by,
+                  ox:it.x-it.bx,oy:(r.y+(r.h-it.h))-it.by});
+      maxW=Math.max(maxW,it.x+it.w);
+    });
+  });
+  const H=rows.length?(rows[rows.length-1].y+rows[rows.length-1].h):0;
+  return {items:items,W:Math.max(maxW,0.1),H:Math.max(H,0.1)};
 }
 function psPath(pts,K){
   if(!pts||!pts.length)return '';
@@ -2265,11 +2274,13 @@ function toSVGps(pieces,meta){
     }
     out.push('  </g>');
     /* the name is written outside the flipped sheet, so the letters stay upright in Photoshop */
-    const ly=(H-M-(it.oy+it.by+it.h)*K-2).toFixed(2);
+    const ly=(H-M-(it.oy+it.by+it.h)*K-3).toFixed(2);
     const lx=(M+(it.ox+it.bx)*K).toFixed(2);
+    /* the visible label is Latin on purpose: Photoshop does not shape Arabic inside an SVG, so the
+       Arabic name travels as the group's name (data-name/title) and the sheet carries a code */
     labels.push('  <g id="'+pid+'-LABEL" data-name="'+psEsc('اسم القطعة')+'"><text x="'+lx+'" y="'+ly
       +'" font-family="Helvetica,Arial,sans-serif" font-size="4.5" fill="#000000" stroke="none">'
-      +psEsc(pname)+'</text></g>');
+      +psEsc('P'+(idx+1)+' '+(psId(p.code||p.key||'')))+'</text></g>');
   });
   out.push('</g>');
   out.push('<g id="LABELS" data-name="'+psEsc('الأسماء')+'">');
@@ -2319,7 +2330,7 @@ function psPNG(pieces,opts){
       if(l.type!=='grain'&&l.type!=='fold'&&l.type!=='int'&&l.type!=='place'&&l.type!=='zip'&&l.type!=='seam')return;
       stroke(l.pts,PS_PENS.grain.color,PS_PENS.grain.widthMm);
     });
-    const nm=(p.label||p.name||p.code||p.key||'');
+    const nm=('P'+(sh.items.indexOf(it)+1)+' '+psId(p.code||p.key||'')).trim();
     if(nm){
       g.fillStyle='#000000';
       g.font=Math.round(4.5*pxPerMm)+'px Helvetica, Arial, sans-serif';
