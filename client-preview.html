@@ -280,6 +280,9 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
   /* details the photo showed but nobody has confirmed how they are made: they are shown as
      «تحتاج تأكيد» and they block the drawing. Nothing detected becomes a component by itself. */
   var PENDING_DET=[];
+  /* what the client answered about the photo: the detail belongs to the garment, not to the
+     type the reader guessed, so it follows the type the client actually picks */
+  var DET_YES={};
   var GEN=null,REQID=null,BUSY=false;
   function bridgeURL(){
     if(EP)return Promise.resolve(EP);
@@ -422,6 +425,13 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
     try{ if(window.__renderDesignOpts) setTimeout(function(){ window.__renderDesignOpts(k); },30); }catch(e){}
     SELTYPE=k;
     TYPE_OK=!fromGuess;
+    /* the details confirmed from the photo follow the garment, whichever type the client picks */
+    try{
+      var dd=DESIGN[k]; if(!dd){ dd=Object.assign({},DEFAULTS2[k]||{}); DESIGN[k]=dd; }
+      if(DET_YES.stripes) dd.legStripes='side2';
+      if(DET_YES.drawcord) dd.drawcord='on';
+      if(DET_YES.pockets) dd.pockets='cargo';
+    }catch(e){}
     var box=$('typeChips');
     /* one chip can look selected, and only when the type is confirmed: the guess stays a dashed
        hint with a label, so «بنطلون غير مؤكد» and «بنطلون مؤكد» never look the same. */
@@ -534,7 +544,13 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
         if(k==='pockets') d.pockets=yes?'cargo':'none';
         /* «نعم» says the detail is there, it does not say how it is made: the method is still
            owed, so the pending entry stays until the client confirms one */
-        if(!yes) PENDING_DET=PENDING_DET.filter(function(x){return x.k!==k;});
+        DET_YES[k]=!!yes;
+        if(yes){
+          if(!PENDING_DET.some(function(x){return x.k===k;}))
+            PENDING_DET.push({k:k,label:(k==='stripes'?'الشريطين على الجنب':'رباط الحزام'),state:'طريقة التنفيذ مش معروفة'});
+        }else{
+          PENDING_DET=PENDING_DET.filter(function(x){return x.k!==k;});
+        }
         var row=b.parentNode; if(row) row.style.display='none';
         if(window.__renderDesignOpts) window.__renderDesignOpts(t);
         renderReview();
@@ -649,7 +665,7 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
       if(window.__renderDesignOpts) window.__renderDesignOpts('tee');
     }catch(e){}
     try{ var rb=$('readBox'); if(rb){ rb.hidden=true; rb.innerHTML=''; } }catch(e){}
-    PENDING_DET=[]; try{ refreshGate(); }catch(e){}
+    PENDING_DET=[]; DET_YES={}; try{ refreshGate(); }catch(e){}
     $('photoMsg').textContent='اتمسحت الصورة. ارفع غيرها، أو اختار النوع والمقاسات بنفسك.';
   });
 
@@ -1394,7 +1410,7 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
   $('code').addEventListener('keydown',function(e){if(e.key==='Enter')$('loginBtn').click();});
   $('outBtn').addEventListener('click',function(){
     if(S){call({type:'logout',session:S}).catch(function(){});}
-    S=null;C=null;R=[];GEN=null;REQID=null;TYPE_OK=false;GUESS=null;SELTYPE=null;PHOTO=null;PENDING_DET=[];
+    S=null;C=null;R=[];GEN=null;REQID=null;TYPE_OK=false;GUESS=null;SELTYPE=null;PHOTO=null;PENDING_DET=[];DET_YES={};
     $('appCard').hidden=true;$('loginCard').hidden=false;$('code').value='';
     $('outCard').hidden=true;$('guessBox').hidden=true;$('mask').hidden=true;
     try{ var pvO=$('photoPrev'); if(pvO){ pvO.hidden=true; pvO.removeAttribute('src'); }
