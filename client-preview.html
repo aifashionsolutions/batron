@@ -1018,6 +1018,14 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
       box.hidden=true;
       if(S&&TYPE_OK&&!BUSY) g.disabled=false;
     }
+    /* the type line follows the gate: it must not keep saying «الرسم موقوف» after it opened */
+    try{
+      var ts=document.getElementById('typeState');
+      if(ts&&TYPE_OK){
+        var nm=(ENGINE&&ENGINE.GARMENTS&&ENGINE.GARMENTS[SELTYPE]&&ENGINE.GARMENTS[SELTYPE].name)||SELTYPE||'';
+        ts.textContent='النوع المؤكد: '+nm+(need.length?' — الرسم موقوف على تفاصيل تحتاج تأكيد — شوف تحت.':' — تقدر ترسم الباترون.');
+      }
+    }catch(e){}
   }
   window.__refreshGate=refreshGate;
   window.__review=renderReview;
