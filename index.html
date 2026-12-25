@@ -2176,7 +2176,7 @@ const PS_PENS={
   notch:{id:'NOTCH',name:'سنّات',color:'#1E8449',widthMm:0.3},
   grain:{id:'GRAIN',name:'اتجاه النسيج',color:'#000000',widthMm:0.2}
 };
-const PS_MARGIN_MM=10;
+const PS_MARGIN_MM=16;
 function psId(s){
   return String(s||'').toUpperCase().replace(/[^A-Z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'PIECE';
 }
@@ -2211,6 +2211,137 @@ function psSheet(pieces,rowW,gap){
   });
   const H=rows.length?(rows[rows.length-1].y+rows[rows.length-1].h):0;
   return {items:items,W:Math.max(maxW,0.1),H:Math.max(H,0.1)};
+}
+/* ---- Arabic labels as real outlines ----
+   Photoshop does not shape Arabic inside an SVG: it draws the letters disconnected and in the
+   wrong order. So the piece name is drawn once with the browser's own text engine (which shapes
+   Arabic correctly), then traced from that bitmap into closed contours and written as path data.
+   The result is a normal vector shape: no font needed, nothing to install, correct in Photoshop
+   and in Illustrator. */
+function psContoursFromMask(mask,W,H){
+  /* boundary following on a bitmap. Every ink component is traced, then every hole inside it is
+     traced on the inverted bitmap; with fill-rule evenodd the holes come out as holes. */
+  const dirs=[[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]];
+  const trace=function(get,startX,startY){
+    const at=function(x,y){return x>=0&&y>=0&&x<W&&y<H&&get(y*W+x);};
+    const sx=startX,sy=startY;
+    let cx=sx,cy=sy,d=0;
+    const loop=[[sx,sy]];
+    let guard=0;
+    do{
+      let moved=false;
+      for(let k=0;k<8;k++){
+        const nd=(d+6+k)%8;
+        const nx=cx+dirs[nd][0],ny=cy+dirs[nd][1];
+        if(at(nx,ny)){d=nd;cx=nx;cy=ny;loop.push([cx,cy]);moved=true;break;}
+      }
+      if(!moved)break;
+      if(++guard>W*H*8)break;
+    }while(!(cx===sx&&cy===sy));
+    return loop;
+  };
+  const flood=function(get,startX,startY,seen){
+    const stack=[[startX,startY]];
+    while(stack.length){
+      const p=stack.pop(),x=p[0],y=p[1];
+      if(x<0||y<0||x>=W||y>=H)continue;
+      const i=y*W+x;
+      if(seen[i]||!get(i))continue;
+      seen[i]=1;
+      stack.push([x+1,y],[x-1,y],[x,y+1],[x,y-1]);
+    }
+  };
+  const inkGet=function(i){return mask[i]===1;};
+  const bgGet=function(i){return mask[i]!==1;};
+  const loops=[];
+  const seenInk=new Uint8Array(W*H);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    if(!inkGet(y*W+x)||seenInk[y*W+x])continue;
+    const loop=trace(inkGet,x,y);
+    flood(inkGet,x,y,seenInk);
+    if(loop.length>6)loops.push(loop);
+  }
+  const seenBg=new Uint8Array(W*H);
+  const border=[];
+  for(let x=0;x<W;x++){border.push([x,0],[x,H-1]);}
+  for(let y=0;y<H;y++){border.push([0,y],[W-1,y]);}
+  border.forEach(function(p){ if(bgGet(p[1]*W+p[0])) flood(bgGet,p[0],p[1],seenBg); });
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    if(!bgGet(y*W+x)||seenBg[y*W+x])continue;
+    const loop=trace(bgGet,x,y);
+    flood(bgGet,x,y,seenBg);
+    if(loop.length>6)loops.push(loop);
+  }
+  return loops;
+}
+function psDist2(p,a,b){
+  let x=a[0],y=a[1];
+  const dx=b[0]-x,dy=b[1]-y;
+  if(dx||dy){
+    let t=((p[0]-x)*dx+(p[1]-y)*dy)/(dx*dx+dy*dy);
+    if(t>1){x=b[0];y=b[1];}
+    else if(t>0){x+=dx*t;y+=dy*t;}
+  }
+  return (p[0]-x)*(p[0]-x)+(p[1]-y)*(p[1]-y);
+}
+function psRDP(pts,eps){
+  if(pts.length<3)return pts;
+  let dmax=0,idx=0;
+  const a=pts[0],b=pts[pts.length-1];
+  for(let i=1;i<pts.length-1;i++){
+    const d=psDist2(pts[i],a,b);
+    if(d>dmax){dmax=d;idx=i;}
+  }
+  if(dmax>eps*eps){
+    const left=psRDP(pts.slice(0,idx+1),eps),right=psRDP(pts.slice(idx),eps);
+    return left.slice(0,-1).concat(right);
+  }
+  return [a,b];
+}
+function psTextPaths(text,fontMm,opts){
+  /* the ink of a text, as closed contours in mm: {d, widthMm, heightMm} or null without a canvas */
+  const txt=String(text||'').trim();
+  if(!txt||typeof document==='undefined'||!document.createElement)return null;
+  const S=(opts&&opts.pxPerMm)||12;
+  const cv=document.createElement('canvas');
+  const g0=cv.getContext&&cv.getContext('2d');
+  if(!g0)return null;
+  const fontPx=fontMm*S;
+  const F='600 '+fontPx+'px "Noto Naskh Arabic","Noto Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif';
+  g0.font=F;
+  const pad=Math.ceil(fontPx*0.35)+4;
+  const W=Math.ceil(g0.measureText(txt).width)+pad*2;
+  const H=Math.ceil(fontPx*1.9)+pad*2;
+  cv.width=W;cv.height=H;
+  const g=cv.getContext('2d');
+  if(!g)return null;
+  g.font=F;g.textBaseline='middle';g.textAlign='center';g.fillStyle='#000';
+  g.fillText(txt,W/2,H/2);
+  let data;
+  try{data=g.getImageData(0,0,W,H).data;}catch(e){return null;}
+  const mask=new Uint8Array(W*H);
+  let x0=W,y0=H,x1=-1,y1=-1;
+  for(let i=3,p=0;i<data.length;i+=4,p++){
+    if(data[i]>100){
+      mask[p]=1;
+      const x=p%W,y=(p-x)/W;
+      if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+    }
+  }
+  if(x1<0)return null;
+  const loops=psContoursFromMask(mask,W,H);
+  let d='';
+  loops.forEach(function(lp){
+    const s=psRDP(lp,0.3);
+    if(s.length<3)return;
+    for(let i=0;i<s.length;i++){
+      const px=(s[i][0]-x0)/S, py=(s[i][1]-y0)/S;
+      d+=(i?'L':'M')+px.toFixed(2)+' '+py.toFixed(2);
+    }
+    d+='Z';
+  });
+  if(!d)return null;
+  return {d:d,widthMm:(x1-x0+1)/S,heightMm:(y1-y0+1)/S,contours:loops.length};
 }
 function psPath(pts,K){
   if(!pts||!pts.length)return '';
@@ -2276,11 +2407,24 @@ function toSVGps(pieces,meta){
     /* the name is written outside the flipped sheet, so the letters stay upright in Photoshop */
     const ly=(H-M-(it.oy+it.by+it.h)*K-3).toFixed(2);
     const lx=(M+(it.ox+it.bx)*K).toFixed(2);
-    /* the visible label is Latin on purpose: Photoshop does not shape Arabic inside an SVG, so the
-       Arabic name travels as the group's name (data-name/title) and the sheet carries a code */
-    labels.push('  <g id="'+pid+'-LABEL" data-name="'+psEsc('اسم القطعة')+'"><text x="'+lx+'" y="'+ly
-      +'" font-family="Helvetica,Arial,sans-serif" font-size="4.5" fill="#000000" stroke="none">'
-      +psEsc('P'+(idx+1)+' '+(psId(p.code||p.key||'')))+'</text></g>');
+    /* the Arabic name is a real outline (see psTextPaths); the Latin code rides under it, small */
+    const arTxt=String(pname||'').trim();
+    const codeTxt='P'+(idx+1)+' '+psId(p.code||p.key||'');
+    const topY=H-M-(it.oy+it.by+it.h)*K;
+    const labX=M+(it.ox+it.bx)*K;
+    const tp=psTextPaths(arTxt,8,{pxPerMm:12});
+    if(tp){
+      labels.push('  <g id="'+pid+'-NAME" data-name="'+psEsc(arTxt)+'"><path d="'+tp.d
+        +'" transform="translate('+labX.toFixed(2)+' '+(topY-6.4-tp.heightMm).toFixed(2)
+        +')" fill="#000000" stroke="none" fill-rule="evenodd"/></g>');
+      labels.push('  <g id="'+pid+'-CODE" data-name="code"><text x="'+labX.toFixed(2)+'" y="'
+        +(topY-1.6).toFixed(2)+'" font-family="Helvetica,Arial,sans-serif" font-size="3" '
+        +'fill="#000000" stroke="none">'+psEsc(codeTxt)+'</text></g>');
+    }else{
+      labels.push('  <g id="'+pid+'-LABEL" data-name="'+psEsc('اسم القطعة')+'"><text x="'+labX.toFixed(2)
+        +'" y="'+ly+'" font-family="Helvetica,Arial,sans-serif" font-size="4.5" fill="#000000" '
+        +'stroke="none">'+psEsc(codeTxt+' - '+arTxt)+'</text></g>');
+    }
   });
   out.push('</g>');
   out.push('<g id="LABELS" data-name="'+psEsc('الأسماء')+'">');
@@ -2330,20 +2474,25 @@ function psPNG(pieces,opts){
       if(l.type!=='grain'&&l.type!=='fold'&&l.type!=='int'&&l.type!=='place'&&l.type!=='zip'&&l.type!=='seam')return;
       stroke(l.pts,PS_PENS.grain.color,PS_PENS.grain.widthMm);
     });
-    const nm=('P'+(sh.items.indexOf(it)+1)+' '+psId(p.code||p.key||'')).trim();
-    if(nm){
-      g.fillStyle='#000000';
-      g.font=Math.round(4.5*pxPerMm)+'px Helvetica, Arial, sans-serif';
-      g.textBaseline='top';
-      g.fillText(nm,(M+(it.ox+it.bx)*K)*pxPerMm,(Hmm-M-(it.oy+it.by+it.h)*K-5)*pxPerMm);
+    const idxN=sh.items.indexOf(it)+1;
+    const codeTxt='P'+idxN+' '+psId(p.code||p.key||'');
+    const arTxt=String(p.label||p.name||'').trim();
+    const topPx=(Hmm-M-(it.oy+it.by+it.h)*K)*pxPerMm;
+    g.fillStyle='#000000';
+    g.textBaseline='bottom';
+    if(arTxt){
+      g.font='600 '+Math.round(6.5*pxPerMm)+'px "Noto Naskh Arabic","Segoe UI",Tahoma,Arial,sans-serif';
+      g.fillText(arTxt,(M+(it.ox+it.bx)*K)*pxPerMm,topPx-1.2*pxPerMm);
     }
+    g.font=Math.round(3*pxPerMm)+'px Helvetica, Arial, sans-serif';
+    g.fillText(codeTxt,(M+(it.ox+it.bx)*K)*pxPerMm,topPx-0.2*pxPerMm);
   });
   return {dataUrl:cv.toDataURL('image/png'),width:cv.width,height:cv.height,
           widthMm:Math.round(Wmm*100)/100,heightMm:Math.round(Hmm*100)/100};
 }
 global.BatronEngine={
   SIZES:SIZES,GARMENTS:GARMENTS,draft:draft,K:K,CONSTANTS:CONSTANTS,CONSTRUCTION:CONSTRUCTION,TROUSER_CONSTRUCTION:TROUSER_CONSTRUCTION,outline:outline,segLen:segLen,bbox:bbox,flatViews:flatViews,ensureGrain:ensureGrain,auditPieces:auditPieces,
-  toPLT:toPLT,toDXF:toDXF,toPDF:toPDF,toSVG:toSVG,layout:layout,applySA:applySA,saOutline:saOutline,saReport:saReport,saSelfIntersects:saSelfIntersects,walkSeams:walkSeams,fixSeam:fixSeam,matchNotches:matchNotches,notchDist:notchDist,notchFrac:notchFrac,SA_RULES:SA_RULES,SEAM_PAIRS:SEAM_PAIRS,SEAM_MATCH_MM:SEAM_MATCH_MM,CORNER_NAMES:CORNER_NAMES,notchResolve:notchResolve,notchSpecs:notchSpecs,notchMarks:notchMarks,notchLegs:notchLegs,addNotch:addNotch,notchReport:notchReport,NOTCH_TYPES:NOTCH_TYPES,NOTCH_DEFAULTS:NOTCH_DEFAULTS,segByName:segByName,walkAllSizes:walkAllSizes,walkPairTarget:walkPairTarget,toSVGps:toSVGps,psPNG:psPNG,PS_PENS:PS_PENS
+  toPLT:toPLT,toDXF:toDXF,toPDF:toPDF,toSVG:toSVG,layout:layout,applySA:applySA,saOutline:saOutline,saReport:saReport,saSelfIntersects:saSelfIntersects,walkSeams:walkSeams,fixSeam:fixSeam,matchNotches:matchNotches,notchDist:notchDist,notchFrac:notchFrac,SA_RULES:SA_RULES,SEAM_PAIRS:SEAM_PAIRS,SEAM_MATCH_MM:SEAM_MATCH_MM,CORNER_NAMES:CORNER_NAMES,notchResolve:notchResolve,notchSpecs:notchSpecs,notchMarks:notchMarks,notchLegs:notchLegs,addNotch:addNotch,notchReport:notchReport,NOTCH_TYPES:NOTCH_TYPES,NOTCH_DEFAULTS:NOTCH_DEFAULTS,segByName:segByName,walkAllSizes:walkAllSizes,walkPairTarget:walkPairTarget,toSVGps:toSVGps,psPNG:psPNG,PS_PENS:PS_PENS,psTextPaths:psTextPaths,psContoursFromMask:psContoursFromMask
 };
 })(typeof window!=='undefined'?window:globalThis);
 /*ENGINE_END*/
