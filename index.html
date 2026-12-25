@@ -2497,6 +2497,37 @@ global.BatronEngine={
 };
 })(typeof window!=='undefined'?window:globalThis);
 /*ENGINE_END*/
+/* ---- every bridge request has a deadline and a verdict ----
+   Apps Script answers through a redirect, and a redirect that lands on an empty page, an HTML
+   error page, or a request that simply never comes back all look the same from here: nothing.
+   The page must never wait on that. Each call is capped, an empty or non-JSON body is a failure,
+   and the caller gets a reason it can print. */
+function fetchJ(url,opt,ms){
+  const lim=Math.min(ms||12000,15000);
+  const ctrl=(typeof AbortController==='function')?new AbortController():null;
+  const o=Object.assign({},opt||{});
+  if(ctrl)o.signal=ctrl.signal;
+  let timer=null;
+  const to=new Promise(function(_,rej){timer=setTimeout(function(){ if(ctrl){try{ctrl.abort();}catch(e){}} rej(new Error('timeout')); },lim);});
+  return Promise.race([fetch(url,o),to]).then(function(r){
+    clearTimeout(timer);
+    return r.text().then(function(t){
+      if(!t||!t.trim())throw new Error('noreply');
+      let j=null;
+      try{j=JSON.parse(t);}catch(e){throw new Error('noreply');}
+      if(!j||typeof j!=='object')throw new Error('noreply');
+      return j;
+    });
+  },function(e){ clearTimeout(timer); throw e; });
+}
+function whyFailed(e){
+  const m=String((e&&e.message)||e);
+  if(m==='noreply')return 'ما وصل رد مفهوم من الجسر (رد فاضي)';
+  if(m==='timeout'||/abort/i.test(m))return 'الجسر ما ردّش في الوقت';
+  return 'تعذّر الوصول للجسر';
+}
+window.__fetchJ=fetchJ;
+window.__whyFailed=whyFailed;
 /*PHOTO_START*/
 /* ---------- reading a garment photo, locally ---------- */
 /* No service, no key: the silhouette is cut out of the photo by colour, then measured as a
@@ -3621,13 +3652,13 @@ function ownSaveFromEngine(res){
     const photo=(typeof st.photo==='string'&&st.photo.indexOf('data:')===0)?st.photo:'';
     const note=document.getElementById('out-note');
     if(note)note.textContent='بحفظ الباترون في «باتروناتي»…';
-    fetch('./bridge-trial.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
+    fetchJ('./bridge-trial.json?t='+Date.now(),{cache:'no-store'},6000).then(function(j){
       const ep=j&&j.exec; if(!ep) throw new Error('no bridge');
-      return fetch(ep,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
+      return fetchJ(ep,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
         body:JSON.stringify({type:'owner_save_pattern',worker_id:w.id,worker_key:w.key,
           label:NM+' '+((M&&M.eu)||''),spec_version:'OWN-'+st.garment+'-'+((M&&M.eu)||''),
-          files:{plt:plt,dxf:dxf,photo:photo},meta:JSON.stringify(meta)})});
-    }).then(function(r){return r.json();}).then(function(o){
+          files:{plt:plt,dxf:dxf,photo:photo},meta:JSON.stringify(meta)})},15000);
+    }).then(function(o){
       if(note)note.textContent=(o&&o.ok)?'اتحفظ في «باتروناتي» — تلقائي.':('الحفظ في «باتروناتي» فشل ('+((o&&o.reason)||'?')+').');
       try{ if(o&&o.ok&&window.parent&&window.parent!==window) window.parent.postMessage({batron:'own-saved'},'*'); }catch(e){}
     }).catch(function(e){ if(note)note.textContent='الحفظ في «باتروناتي» فشل ('+String(e.message||e)+').'; });
@@ -4367,13 +4398,12 @@ renderGarments();renderOpts();renderTable();renderManual();renderReview();
   function $(i){return document.getElementById(i);}
   function editEndpoint(){
     if(EP) return Promise.resolve(EP);
-    return fetch('./bridge-trial.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();})
+    return fetchJ('./bridge-trial.json?t='+Date.now(),{cache:'no-store'},6000)
       .then(function(j){EP=(j&&j.exec)||null; if(!EP) throw new Error('no trial bridge'); return EP;});
   }
   function editCall(body){
     return editEndpoint().then(function(u){
-      return fetch(u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)})
-        .then(function(r){return r.json();});
+      return fetchJ(u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)},15000);
     });
   }
   function worker(){ try{ return JSON.parse(localStorage.getItem('batron.worker')||'null'); }catch(e){ return null; } }

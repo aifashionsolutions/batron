@@ -220,7 +220,9 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
       <div class="mut" id="genMsg"></div>
     </div>
 
-    <div class="card" id="editCard" hidden>
+    <!-- تعديل الـAI مخفي عن العميل بقرار لبيب (25 ديسمبر): العميل صورة ← نوع ← مقاسات ← راجع ← ارسم ← حمّل.
+         الكود كامل زي ما هو، وبيرجع بضبط CLIENT_EDIT_UI على true. -->
+    <div class="card" id="editCard" hidden data-client-edit="off">
       <h2>تعديل التصميم <span class="tag">قبل الباترون</span></h2>
       <p class="muted" style="margin:0 0 10px">عايز تغيير في القطعة؟ اكتبه أو ارسمه على صورة القطعة، والورشة تنفّذه وترجّعلك الصورة هنا تشوفها وتوافق قبل ما نرسم الباترون.</p>
       <label class="field"><span>اطلب تعديل</span>
@@ -275,7 +277,7 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
   var GEN=null,REQID=null,BUSY=false;
   function bridgeURL(){
     if(EP)return Promise.resolve(EP);
-    return fetch('./bridge-trial.json?_t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()})
+    return fetchT('./bridge-trial.json?_t='+Date.now(),{cache:'no-store'},6000).then(function(r){return r.json();})
       .then(function(j){EP=(j&&j.exec)||null;if(!EP)throw new Error('no bridge');return EP;})
       .catch(function(){throw new Error('تعذّر قراءة رابط الجسر.');});
   }
@@ -291,11 +293,51 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
   }
   function call(p,ms){
     return bridgeURL().then(function(u){
-      return fetchT(u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(p)},ms||12000)
-        .then(function(r){return r.json();});
+      return fetchT(u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(p)},Math.min(ms||12000,15000))
+        .then(function(r){
+          return r.text().then(function(t){
+            if(!t||!t.trim())throw noReply();
+            var o=null;
+            try{o=JSON.parse(t);}catch(e){throw noReply();}
+            if(!o||typeof o!=='object')throw noReply();
+            return o;
+          });
+        });
     });
   }
-  function slowMsg(e){ return (e&&(e.name==='AbortError'||/abort/i.test(String(e.message||''))))? 'الجسر ما ردّش في الوقت — مفيش خصم. جرّب تاني.': 'تعذّر الوصول للجسر — ماتخصمش حاجة. جرّب تاني.'; }
+  /* ---- nothing on this page may wait forever ----
+     A button that has been put into a waiting state always comes back: a dead bridge, a redirect
+     that lands on an empty body, a JSON parse that fails or a promise that never settles all end
+     in the same place, a restored button and a sentence the client can act on. */
+  var BUSY_MAX=20000;
+  function busyMark(el,html){
+    if(!el)return;
+    if(!el.getAttribute('data-busy-text'))el.setAttribute('data-busy-text',el.innerHTML);
+    el.setAttribute('data-busy-since',String(Date.now()));
+    el.disabled=true;
+    if(html)el.innerHTML=html;
+  }
+  function busyDone(el){
+    if(!el)return;
+    el.removeAttribute('data-busy-since');
+    el.disabled=false;
+    var t=el.getAttribute('data-busy-text');
+    if(t!==null)el.innerHTML=t;
+    el.removeAttribute('data-busy-text');
+  }
+  window.__busyDone=busyDone;
+  setInterval(function(){
+    var now=Date.now();
+    [].slice.call(document.querySelectorAll('[data-busy-since]')).forEach(function(el){
+      if(now-Number(el.getAttribute('data-busy-since'))>BUSY_MAX)busyDone(el);
+    });
+  },2000);
+  function noReply(){return new Error('noreply');}
+  function slowMsg(e){
+    if(e&&e.message==='noreply')return 'ما وصل رد من الجسر (رد فاضي) — جرّب مرة تانية.';
+    if(e&&(e.name==='AbortError'||/abort/i.test(String(e.message||''))))return 'الجسر ما ردّش في الوقت — جرّب مرة تانية.';
+    return 'تعذّر الوصول للجسر — جرّب مرة تانية.';
+  }
   function chip(s){var m={submitted:'مُرسل',queued:'انتظار',claimed:'تنفيذ',analysing:'تحليل',drafting:'رسم',delivered:'جاهز',failed_delivery:'تعذّر',failed_needs_attention:'مراجعة'};
     return '<span class="st '+s+'">'+(m[s]||s)+'</span>';}
   function render(){
@@ -634,7 +676,7 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
     if(!m){$('genErr').textContent='اختار مقاس من الجدول أو اكتب مقاساتك.';return;}
     var MODELNAME=(($('modelName')&&$('modelName').value)||'').trim();
     var type=SELTYPE||'tee';
-    var b=$('genBtn');BUSY=true;b.disabled=true;
+    var b=$('genBtn');BUSY=true;busyMark(b,'<span class="spin dark"></span>جارٍ التوليد');
     b.innerHTML='<span class="spin dark"></span>جارٍ التوليد';
     /* one request id per attempt: a retry after a lost answer lands on the same row, and the
        bridge refuses to debit it twice */
@@ -651,13 +693,13 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
       label=((E.GARMENTS[type]||{}).name||type)+' '+m.eu;
       ver='a2-'+type+'-'+m.eu;
     }catch(e){
-      BUSY=false;b.disabled=false;b.textContent='ولّد الباترون (نقطة واحدة)';
+      BUSY=false;busyDone(b);
       $('genErr').textContent='الرسم وقف: '+String(e.message||e);return;
     }
     /* the trial bridge needs a long breath for a PLT+DXF payload: 60s, not 12 */
     call({type:'client_generate',session:S,request_id:rid,spec_version:ver,spec_label:label,
           rules_fingerprint:'rf-a2-1',files:{plt:plt,dxf:dxf}},60000).then(function(o){
-      BUSY=false;b.disabled=false;b.textContent='ولّد الباترون (نقطة واحدة)';
+      BUSY=false;busyDone(b);
       if(!o||!o.ok){$('genErr').textContent=reason(o&&o.reason);return;}
       GEN={plt:plt,dxf:dxf,type:type,eu:m.eu,rid:rid,pieces:r.pieces};
       if(typeof o.balance==='number'&&C)C.balance=o.balance;
@@ -674,7 +716,7 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
       $('outCard').scrollIntoView({behavior:'smooth',block:'start'});
       refresh();
     }).catch(function(e){
-      BUSY=false;b.disabled=false;b.textContent='ولّد الباترون (نقطة واحدة)';
+      BUSY=false;busyDone(b);
       $('genErr').textContent=slowMsg(e)+' ('+String(e.message||e)+')';
     });
   }
@@ -843,13 +885,20 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
     function $(i){return document.getElementById(i);}
     function ep(){
       if(EP2) return Promise.resolve(EP2);
-      return fetch('./bridge-trial.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();})
+      return fetchT('./bridge-trial.json?t='+Date.now(),{cache:'no-store'},6000).then(function(r){return r.json();})
         .then(function(j){EP2=(j&&j.exec)||null; if(!EP2) throw new Error('no bridge'); return EP2;});
     }
     function callEd(body,ms){
       return ep().then(function(u){
-        return fetchT(u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)},ms||12000)
-          .then(function(r){return r.json();});
+        return fetchT(u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)},Math.min(ms||12000,15000))
+          .then(function(r){
+            return r.text().then(function(t){
+              if(!t||!t.trim())throw new Error('noreply');
+              var o=null;
+              try{o=JSON.parse(t);}catch(e){throw new Error('noreply');}
+              return o||{};
+            });
+          });
       });
     }
     function photoSrc(){
@@ -897,20 +946,29 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
       if(!photo){ $('edMsg').textContent='ارفع صورة القطعة الأول.'; return; }
       if(!note&&!drawing){ $('edMsg').textContent='اكتب التعديل أو ارسمه — أي واحد يكفي.'; return; }
       var key='rk-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
-      var b=$('edSend'); b.disabled=true; b.textContent='جارٍ الإرسال…';
+      var b=$('edSend'); busyMark(b,'جارٍ الإرسال…');
       $('edMsg').textContent='الطلب محفوظ على جهازك — بيتبعت…';
       callEd({type:'client_edit_request',session:S,request_key:key,note:note,label:'قطعة',
               details:'{"src":"client"}',
-              files:{photo:photo,drawing:drawing}}).then(function(o){
-        b.disabled=false; b.textContent='ابعت طلب التعديل';
-        if(!o||!o.ok){ $('edMsg').textContent='الطلب محفوظ وهيرفع لوحده ('+((o&&o.reason)||'?')+').'; return; }
+      }).then(function(o){
+        busyDone(b);
+        if(!o||!o.ok){ $('edMsg').textContent='ما وصلش تأكيد من الجسر ('+((o&&o.reason)||'?')+') — جرّب تاني. الطلب محفوظ على جهازك.'; return; }
         $('edMsg').textContent='الطلب وصل — رقم '+o.edit_id+'. الورشة بتنفّذه، والنتيجة هتظهر هنا.';
         $('edNote').value=''; if(cv.width)cv.getContext('2d').clearRect(0,0,cv.width,cv.height); DRAWN=false;
         load();
-      }).catch(function(e){ b.disabled=false; b.textContent='ابعت طلب التعديل';
-        $('edMsg').textContent='النت فصل — الطلب محفوظ وهيرفع لوحده أول ما يرجع.'; });
+      }).catch(function(e){ busyDone(b);
+        $('edMsg').textContent=slowMsg(e)+' الطلب محفوظ على جهازك.'; });
     });
     var ST={open:'مستني التنفيذ',working:'بيتنفّذ',done:'جاهز للاعتماد',approved:'معتمد',rejected:'مرفوض'};
+    /* an approval is a decision the client made: it is kept on this device so a refresh or the
+       5-second list refresh cannot quietly take it back */
+    function approvedSet(){
+      try{ var a=JSON.parse(localStorage.getItem('batron.approved')||'[]'); return a&&a.length?a:[]; }catch(e){ return []; }
+    }
+    function markApproved(id){
+      var a=approvedSet();
+      if(a.indexOf(id)<0){ a.push(id); try{ localStorage.setItem('batron.approved',JSON.stringify(a)); }catch(e){} }
+    }
     var FILECACHE={},INFLIGHT={},SIG='';
     function load(){
       if(!S) return;
@@ -946,7 +1004,9 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
         var top=document.createElement('div');
         top.style.cssText='display:flex;justify-content:space-between;gap:8px;align-items:baseline';
         var t=document.createElement('b'); t.textContent=e.note||'تعديل على الصورة';
-        var bd=document.createElement('span'); bd.className='st '+(e.status==='done'?'delivered':''); bd.textContent=ST[e.status]||e.status;
+        var bd=document.createElement('span'); bd.className='st '+(e.status==='done'?'delivered':'');
+        var isApproved=(e.status==='approved')||approvedSet().indexOf(e.edit_id)>=0;
+        bd.textContent=isApproved?'معتمد':(ST[e.status]||e.status);
         top.appendChild(t); top.appendChild(bd); row.appendChild(top);
         if(e.status==='done'&&e.result_file){
           var im=document.createElement('img');
@@ -959,9 +1019,38 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
             wait.textContent=ok?'':'الصورة مش راضية تتحمّل — اضغط اعتمد التعديل أو جرّب تحديث الصفحة.';
           });
           var bar=document.createElement('div'); bar.style.cssText='display:flex;gap:8px;margin-top:8px';
-          var ok=document.createElement('button'); ok.className='b2'; ok.type='button'; ok.textContent='اعتمد التعديل';
-          ok.addEventListener('click',function(){ ok.disabled=true; ok.textContent='اتعتمد ✓';
-            var m=document.getElementById('edMsg'); if(m) m.textContent='التعديل اتاعتمد — كمّل المقاس واضغط ولّد الباترون.'; });
+          var ok=document.createElement('button'); ok.className='b2'; ok.type='button';
+          var wasApproved=approvedSet().indexOf(e.edit_id)>=0;
+          ok.textContent=wasApproved?'اتعتمد ✓':'اعتمد التعديل';
+          ok.disabled=wasApproved;
+          ok.addEventListener('click',function(){
+            if(ok.disabled)return;
+            var m=document.getElementById('edMsg');
+            busyMark(ok,'جارٍ الاعتماد…');
+            callEd({type:'client_edit_approve',session:S,edit_id:e.edit_id}).then(function(o){
+              busyDone(ok);
+              if(o&&o.ok){
+                markApproved(e.edit_id);
+                ok.textContent='اتعتمد ✓'; ok.disabled=true;
+                if(m)m.textContent='التعديل اتاعتمد — كمّل المقاس واضغط ولّد الباترون.';
+                return;
+              }
+              var why=(o&&o.reason)||'?';
+              if(why==='unknown_action'){
+                /* the bridge has no approve action yet: keep the client's decision here and say so
+                   plainly instead of pretending it reached the workshop */
+                markApproved(e.edit_id);
+                ok.textContent='اتعتمد ✓ (محفوظ على جهازك)'; ok.disabled=true;
+                if(m)m.textContent='اعتمادك محفوظ على جهازك — والورشة عندها الطلب نفسه. كمّل المقاس واضغط ولّد الباترون.';
+                return;
+              }
+              if(m)m.textContent='ما وصل تأكيد من الجسر ('+why+') — جرّب تاني.';
+            }).catch(function(err){
+              busyDone(ok);
+              var m2=document.getElementById('edMsg');
+              if(m2)m2.textContent=slowMsg(err);
+            });
+          });
           bar.appendChild(ok); row.appendChild(bar);
         }else{
           var w=document.createElement('div'); w.className='mut'; w.style.marginTop='6px';
@@ -972,11 +1061,11 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
       });
     }
     window.__clientEditsLoad=load;
-    window.__clientEditShow=function(){ $('editCard').hidden=false; load(); };
+    /* the card stays hidden for the client; the workshop page keeps the edit flow */
+    window.__clientEditShow=function(){ if(window.CLIENT_EDIT_UI===true){ $('editCard').hidden=false; load(); } };
     setInterval(function(){
       if(!S) return;
-      if($('editCard').hidden) $('editCard').hidden=false;
-      if(!document.hidden) load();
+      if(!document.hidden && window.CLIENT_EDIT_UI===true) load();
     },5000);
   })();
 
@@ -1008,7 +1097,7 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
           if(!o||!o.ok){ return; }
           S=s.session; C=s.client||C;
           $('loginCard').hidden=true;$('appCard').hidden=false;
-      try{ if(window.__clientEditShow) window.__clientEditShow(); }catch(e){}
+      try{ if(window.CLIENT_EDIT_UI===true&&window.__clientEditShow) window.__clientEditShow(); }catch(e){}
           render();
           withEngine().then(function(E){fillPickers(E);fillSizes(E);if(window.__renderDesignOpts)window.__renderDesignOpts(SELTYPE||'tee');}).catch(function(){});
           if(s.type){
@@ -1066,7 +1155,7 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
   $('loginBtn').addEventListener('click',function(){
     var code=($('code').value||'').trim();$('loginErr').textContent='';
     if(!code){$('loginErr').textContent='أدخل الكود أولًا.';return;}
-    var b=$('loginBtn');b.disabled=true;b.innerHTML='<span class="spin"></span>جارٍ الدخول';
+    var b=$('loginBtn');busyMark(b,'<span class="spin"></span>جارٍ الدخول');
     call({type:'login',code:code}).then(function(o){
       b.disabled=false;b.textContent='دخول';
       if(!o||!o.ok){$('loginErr').textContent=(o&&o.reason==='bad_code')?'الكود غير صحيح أو موقوف.':'تعذّر الدخول، حاول مرة أخرى.';return;}
@@ -1089,6 +1178,7 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
     $('typeState').className='typeState bad';$('typeState').textContent='النوع مش مؤكد — اضغط على النوع الصح فوق.';
     $('genBtn').disabled=true;
   });
+  try{ var ec=document.getElementById('editCard'); if(ec&&window.CLIENT_EDIT_UI!==true) ec.hidden=true; }catch(e){}
   bridgeURL().then(function(u){return fetch(u+'?health=1',{cache:'no-store'});}).then(function(r){return r.json();})
     .then(function(o){if(o&&o.bridge)$('ver').textContent='الإصدار '+o.bridge;}).catch(function(){});
   /* warm the engine so the first generate is not waiting on it */
