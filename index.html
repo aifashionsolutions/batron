@@ -3041,7 +3041,7 @@ const OPTS={
              {k:'zip',label:'سحاب الجاكيت',v:[['on','سحاب أمامي'],['off','بدون']]},
              {k:'neck',label:'ياقة الجاكيت',v:[['stand','ياقة واقفة'],['collar','ياقة عادية'],['crew','باند رقبة']]},
              {k:'stripes',label:'شرايط الكم',v:[['on','شريطين (علامة)'],['off','بدون']]},
-             {k:'pocketsP',label:'جيوب البنطال',v:[['cargo','كارجو بفلاب'],['patch','خلفي'],['none','بدون']]},
+             {k:'pocketsP',label:'جيوب البنطال',v:[['cargo','كارجو بقلاب'],['patch','خلفي'],['none','بدون']]},
              {k:'stripes',label:'شرايط الساق',v:[['on','شريطين (علامة)'],['off','بدون']]}],
   coat:[{k:'fit',label:'القصة',v:[['regular','عادية'],['oversize','واسعة']]},
         {k:'pockets',label:'الجيوب',v:[['patch','مربعة'],['none','بدون']]}],
@@ -3131,7 +3131,7 @@ const LBL={tee:'تيشيرت',hoodie:'هودي',sweat:'سويت شيرت',jacket
 const FIT={slim:'ضيقة',regular:'عادية',oversize:'واسعة'};
 const SLV={short:'قصير',long:'طويل',none:'بدون'};
 const NCK={crew:'رقبة دائرية بباند',hood:'كابوشون',collar:'ياقة',stand:'ياقة واقفة',none:'—'};
-const PKT={none:'بدون',kangaroo:'جيب كنغر',patch:'جيب',cargo:'كارجو بفلاب'};
+const PKT={none:'بدون',kangaroo:'جيب كنغر',patch:'جيب',cargo:'كارجو بقلاب'};
 function renderReview(){
   try{ window.__st=st; }catch(e){}
   const m=meas();
@@ -3146,7 +3146,9 @@ function renderReview(){
     ['السحاب',st.design.zip==='on'?('سحاب أمامي — من الذيل لحردة الرقبة (بيتحسب بالظبط في الرسم) · بدل ١٫٥ سم لكل ناحية'):'بدون',''],
     ['المقاس',m.label+(m.cat?' · '+m.cat:''),st.mode==='table'?'من الجدول':'يدوي'],
     ['طول / صدر / وسط / أرداف',m.H+' / '+m.B+' / '+m.W+' / '+m.Hip+' سم',''],
-    ['طول الكم / طول القطعة',m.SL+' / '+m.L+' سم',''],
+    (st.garment==='pants'||st.garment==='tracksuit'
+      ? ['طول البنطال (كامل)',(m.TL||m.L)+' سم','']
+      : ['طول الكم / طول القطعة',m.SL+' / '+m.L+' سم','']),
     ['بدل الخياطة',SAVED_SA[st.garment]+' سم · الذيل ٤ سم · الثنية ٠','']
   ];
   $('review').innerHTML=rows.map(function(r){
