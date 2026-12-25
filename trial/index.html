@@ -3158,7 +3158,7 @@ function renderReview(){
     ['المقاس',m.label+(m.cat?' · '+m.cat:''),st.mode==='table'?'من الجدول':'يدوي'],
     ['طول / صدر / وسط / أرداف',m.H+' / '+m.B+' / '+m.W+' / '+m.Hip+' سم',''],
     (st.garment==='pants'||st.garment==='tracksuit'
-      ? ['طول البنطال (كامل)',(m.TL||m.L)+' سم','']
+      ? ['طول البنطال',(m.TL||m.L)+' سم','']
       : ['طول الكم / طول القطعة',m.SL+' / '+m.L+' سم','']),
     ['بدل الخياطة',SAVED_SA[st.garment]+' سم · الذيل ٤ سم · الثنية ٠','']
   ];
@@ -4062,7 +4062,7 @@ function renderRead(res,maskUrl){
   const det=res.details||{};
   const bits=[];
   bits.push((LBL[res.type]||res.type));
-  if(det.pocket&&det.pocket.type==='cargo')bits.push('جيب كارجو بقلاب '+Math.round(det.pocket.w)+'×'+Math.round(det.pocket.h));
+  if(det.pocket&&det.pocket.type==='cargo')bits.push('جيب كارجو بقلاب '+Math.round(det.pocket.w)+'×'+Math.round(det.pocket.h)+' سم');
   else if(det.pocket&&det.pocket.type==='back')bits.push('جيب خلفي');
   if(det.drawcord&&det.drawcord.on)bits.push('رباط على الحزام');
   if(det.stripes&&det.stripes.on)bits.push('شريطين على الجنب');
@@ -4087,7 +4087,7 @@ function renderRead(res,maskUrl){
   h+='<div style="display:flex;gap:8px;margin:10px 0;align-items:center">'
     +'<button class="btn gold" type="button" id="read-ok">تمام</button>'
     +'<button class="btn" type="button" id="read-edit">عدّل</button>'
-    +(guess.length?'<span class="muted" style="font-size:12px">مش متأكد من: '+guess.join(' · ')+'</span>':'')
+    +(guess.length?'<span class="muted" style="font-size:12px">مش متأكد من '+guess.join(' · ')+' — عدّلها من «عدّل»</span>':'')
     +'</div>';
   h+='<div class="review" id="read-fix" style="display:none">';
   h+=readRow('type','نوع القطعة',gm,res.type,res.conf.type);

@@ -440,7 +440,7 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
       if(!S){$('typeState').textContent='النوع اتأكد — استنى ثانية لحد ما الدخول يخلص والرسم يفتح.';}
     }else{
       $('typeState').className='typeState bad';
-      $('typeState').textContent='النوع اتقرأ من الصورة — عدّله لو غلط.';
+      $('typeState').textContent='قرأنا النوع من الصورة: '+nm+'. أكّده لو صح، أو اختار النوع الصح.';
       g.disabled=true;
       if(cf){ cf.hidden=false; cf.textContent='أكّد النوع: '+nm; }
     }
@@ -589,7 +589,7 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
               var bg=box.getContext('2d');bg.clearRect(0,0,box.width,box.height);bg.drawImage(cv,0,0);}
             try{ renderReadBox(r); }catch(e){}
             var SL={short:'قصير',long:'طويل',none:'بدون'}, NK={crew:'دائرية',v:'V',collar:'ياقة',hood:'كابوشون',stand:'واقفة',none:'—'};
-            $('photoMsg').textContent='الصورة اتقرأت — راجع اللي شفته تحت. لو حاجة غلط اضغط «عدّل»، ولو تمام اضغط «تمام».';
+            $('photoMsg').textContent='شفنا التفاصيل دي في الصورة. أكّد طريقة تنفيذها قبل الرسم عشان الباترون ما يطلعش ناقص.';
           }else{
             $('photoMsg').textContent='الصورة ما اتقرأتش ('+((r&&r.why)||'?')+') — اختار النوع والمقاس يدويًا.';
           }
@@ -862,7 +862,7 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
     rows.push(['المقاس',m.label+(m.cat?(' · '+m.cat):''),SZ.mode==='table'?'من الجدول':'يدوي']);
     rows.push(['طول / صدر / وسط / أرداف',m.H+' / '+m.B+' / '+m.W+' / '+m.Hip+' سم','']);
     rows.push(isPants
-      ? ['طول البنطال (كامل)',(m.TL||m.L)+' سم','']
+      ? ['طول البنطال',(m.TL||m.L)+' سم','']
       : ['طول الكم / طول القطعة',m.SL+' / '+m.L+' سم','']);
     /* the trouser fields replace the shirt ones, both ways, every time the type changes */
     try{
