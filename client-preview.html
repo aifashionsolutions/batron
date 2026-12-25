@@ -1434,7 +1434,9 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
     qty=Math.round(qty);
     var made=mkPieces(), ps=made.pieces;
     var items=[];
-    ps.forEach(function(p){ for(var i=0;i<qty;i++) items.push(p); });
+    /* الكمية اللي بيدخلها العميل = عدد القطع اللي هيتقصّها من القطعة دي، مضروبة في كمية القطعة نفسها
+       (أمام وخلف البنطال ×2، الحزام ×1) */
+    ps.forEach(function(p){ var n=Math.max(1,Number(p.qty||1))*qty; for(var i=0;i<n;i++) items.push(p); });
     var biggest=0; items.forEach(function(p){ biggest=Math.max(biggest,p.box.w,p.box.h); });
     var usable=W-2*edge;
     if(biggest>usable+1e-6){
