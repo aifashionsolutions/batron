@@ -277,6 +277,9 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
   var EP=null,S=null,C=null,R=[];
   var ENGINE=null,ENGWIN=null,ENGP=null;
   var SELTYPE=null,GUESS=null,TYPE_OK=false,PHOTO=null,PHOTOBYTES=null;
+  /* details the photo showed but nobody has confirmed how they are made: they are shown as
+     «تحتاج تأكيد» and they block the drawing. Nothing detected becomes a component by itself. */
+  var PENDING_DET=[];
   var GEN=null,REQID=null,BUSY=false;
   function bridgeURL(){
     if(EP)return Promise.resolve(EP);
@@ -474,9 +477,19 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
   function renderReadBox(r){
     var box=document.getElementById('readBox'); if(!box) return;
     var R=readDetails(r);
+    PENDING_DET=[];
+    /* the four states, and the only one that may become a component by itself is «مؤكد» */
+    if(R.det.stripes&&R.det.stripes.on) PENDING_DET.push({k:'stripes',label:'الشريطين على الجنب',state:'غير معروف'});
+    if(R.det.drawcord&&R.det.drawcord.on) PENDING_DET.push({k:'drawcord',label:'رباط الحزام',state:'غير معروف'});
     if(!R.bits.length){ box.hidden=true; box.innerHTML=''; return; }
     var h='<div style="padding:10px 12px;border-radius:12px;background:rgba(11,31,58,.05);border:1px solid var(--line)">'
       +'<b>شفت: '+R.bits.join(' · ')+'</b></div>';
+    if(PENDING_DET.length){
+      h+='<div class="locked" style="margin-top:8px"><b>تفاصيل تحتاج تأكيد:</b><br>'
+        +PENDING_DET.map(function(x){return '• '+x.label+' — <b>'+x.state+'</b>';}).join('<br>')
+        +'<br>دي حاجات شفناها في الصورة ومش عارفين طريقة تنفيذها. الرسم مقفول لحد ما تتأكد طريقة التنفيذ، '
+        +'ومش بنحذفها عشان الباترون ما يطلعش ناقص من غير ما تعرف.</div>';
+    }
     if(R.ask.length){
       h+='<div id="readAsk" style="margin-top:8px">';
       R.ask.forEach(function(q){
@@ -496,7 +509,8 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
     var ok=document.getElementById('readOk');
     if(ok) ok.onclick=function(){
       if(GUESS) setType(GUESS,false);
-      applyDetails(PHOTO);
+      /* the type is the client's own confirmation. The details are not applied here: each one
+         waits for its own answer, and until then the drawing stays closed. */
       var as=document.getElementById('readAsk'); if(as) as.hidden=true;
       $('photoMsg').textContent='تمام — كمّل المقاس واضغط ارسم الباترون.';
       try{ var s2=document.getElementById('sec3'); if(s2) s2.scrollIntoView({behavior:'smooth',block:'start'}); }catch(e){}
@@ -514,6 +528,7 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
         if(k==='drawcord') d.drawcord=yes?'on':'off';
         if(k==='stripes') d.stripes=yes?'side2':'off';
         if(k==='pockets') d.pockets=yes?'cargo':'none';
+        PENDING_DET=PENDING_DET.filter(function(x){return x.k!==k;});
         var row=b.parentNode; if(row) row.style.display='none';
         if(window.__renderDesignOpts) window.__renderDesignOpts(t);
         renderReview();
@@ -747,6 +762,8 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
     if(!S||BUSY)return;
     $('genErr').textContent='';$('outMsg').textContent='';
     if(!TYPE_OK){$('genErr').textContent='أكّد نوع القطعة الأول — اضغط على النوع الصح.';return;}
+    var _pd=pendingDetails();
+    if(_pd.length){$('genErr').textContent='الرسم موقوف: '+_pd.join(' · ')+' — محتاجة تأكيد طريقة التنفيذ.';return;}
     if(C&&Number(C.balance)<1){$('genErr').textContent='مفيش نقط كافية على الكود ('+C.balance+'). كلّم الورشة تجددلك.';return;}
     if(!ENGINE){$('genErr').textContent='المحرك لسه بيحمّل — استنى لحظة وجرّب.';return;}
     var E=ENGINE;
@@ -874,11 +891,45 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
     box.innerHTML=rows.map(function(r){
       return '<div class="r"><span>'+r[0]+'</span><b>'+r[1]+(r[2]?(' <span class="tag">'+r[2]+'</span>'):'')+'</b></div>';
     }).join('');
+    try{ refreshGate(); }catch(e){}
     var note=$('sizeNote');
     if(note) note.textContent=(SZ.mode==='table')
       ? 'الجدول ده مقاسات جسم — المحرك بيضيف الراحة حسب نوع القطعة.'
       : 'المقاسات اللي بتدخلها هي مقاسات الجسم بالسنتيمتر.';
   }
+  /* ---- the export gate: a model that carries stripes or a drawcord has a method nobody has
+     confirmed yet, so its pattern is not drawn at all. Nothing is dropped silently either: the
+     model is held, with the reason in front of the client, and the review stays readable. ---- */
+  function pendingDetails(){
+    var out=[];
+    PENDING_DET.forEach(function(x){ if(out.indexOf(x.label)<0) out.push(x.label); });
+    var d=DESIGN[SELTYPE||'']||{};
+    if(d.legStripes==='side2'&&out.indexOf('الشريطين على الجنب — غير معروف')<0) out.push('الشريطين على الجنب — غير معروف');
+    if(d.drawcord==='on'&&out.indexOf('رباط الحزام — غير معروف')<0) out.push('رباط الحزام — غير معروف');
+    return out;
+  }
+  window.__pendingDetails=pendingDetails;
+  function refreshGate(){
+    var g=document.getElementById('genBtn'); if(!g) return;
+    var p=pendingDetails();
+    var box=document.getElementById('gateMsg');
+    if(!box){
+      box=document.createElement('div'); box.id='gateMsg'; box.className='locked';
+      box.style.marginTop='8px';
+      var rv=document.getElementById('review');
+      if(rv&&rv.parentNode) rv.parentNode.insertBefore(box,rv.nextSibling);
+    }
+    if(p.length){
+      g.disabled=true;
+      box.innerHTML='<b>الرسم موقوف:</b> '+p.join(' · ')+'.<br>'
+        +'دي تفاصيل محتاجة تأكيد طريقة التنفيذ قبل ما يتولّد باترون. راجع التصميم براحتك، والرسم هيفتح لما تتأكد.';
+      box.hidden=false;
+    }else{
+      box.hidden=true;
+      if(S&&TYPE_OK&&!BUSY) g.disabled=false;
+    }
+  }
+  window.__refreshGate=refreshGate;
   window.__review=renderReview;
   window.__szRefresh=function(){ renderSizeTable(); renderReview(); };
   (function(){
@@ -967,7 +1018,9 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
         if(String(d[k])===v) o.selected=true;
         sel.appendChild(o);
       });
-      sel.addEventListener('change',function(){ d[k]=sel.value; try{ if(window.__review) window.__review(); }catch(e){} });
+      sel.addEventListener('change',function(){ d[k]=sel.value;
+        if(k==='legStripes'||k==='drawcord') PENDING_DET=PENDING_DET.filter(function(x){return x.k!==(k==='legStripes'?'stripes':'drawcord');});
+        try{ if(window.__review) window.__review(); }catch(e){} });
       wrap.appendChild(lab); wrap.appendChild(sel);
       box.appendChild(wrap);
     });
