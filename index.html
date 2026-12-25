@@ -4041,17 +4041,16 @@ function renderRead(res,maskUrl){
   const names={type:'نوع القطعة',sleeve:'الكم',neck:'الرقبة',fit:'القصة'};
   const guess=Object.keys(names).filter(function(k){return !(res.conf[k]>=0.4);}).map(function(k){return names[k];});
   let h='';
-  if(guess.length)h+='<div class="guessbar"><b>!</b><span>راجع دول الأول: '+guess.join(' · ')+' — دول اللي التطبيق مش متأكد منهم.</span></div>';
   if(res.worn)h+='<div class="wornbar"><b>!</b><span>الصورة لبس على جسم: النوع والطول بيتقروا تقريبًا، لكن <b>القصة مش بتتقري من صورة لبس</b> — اختارها بنفسك.</span></div>';
   /* one plain sentence of what the reader saw, then two buttons: the client should be able to
      accept in one press and never read a technical list unless he wants to */
   const det=res.details||{};
   const bits=[];
   bits.push((LBL[res.type]||res.type));
-  if(det.pocket&&det.pocket.type==='cargo')bits.push('كارجو بقلاب');
+  if(det.pocket&&det.pocket.type==='cargo')bits.push('جيب كارجو بقلاب '+Math.round(det.pocket.w)+'×'+Math.round(det.pocket.h));
+  else if(det.pocket&&det.pocket.type==='back')bits.push('جيب خلفي');
   if(det.drawcord&&det.drawcord.on)bits.push('رباط على الحزام');
   if(det.stripes&&det.stripes.on)bits.push('شريطين على الجنب');
-  if(det.pocket&&det.pocket.type==='cargo')bits.push('جيب '+Math.round(det.pocket.w)+'×'+Math.round(det.pocket.h));
   h+='<div style="padding:10px 12px;border-radius:12px;background:rgba(231,199,102,.10);border:1px solid var(--line);margin-bottom:10px">'
     +'<b>شفت: '+bits.join(' · ')+'</b></div>';
   /* the details the reader could not settle: one short question each, not a silent assumption */
@@ -4062,7 +4061,7 @@ function renderRead(res,maskUrl){
   if(ask.length){
     h+='<div id="read-ask">';
     ask.forEach(function(q){
-      h+='<div class="r" style="display:flex;justify-content:space-between;align-items:center;gap:8px">'
+      h+='<div class="r" style="display:flex;justify-content:flex-start;align-items:center;gap:10px">'
         +'<span>'+q[1]+'</span><b style="display:flex;gap:6px">'
         +'<button class="btn" type="button" data-ask="'+q[0]+'" data-val="1" style="padding:6px 12px">نعم</button>'
         +'<button class="btn" type="button" data-ask="'+q[0]+'" data-val="0" style="padding:6px 12px">لا</button>'
@@ -4070,9 +4069,11 @@ function renderRead(res,maskUrl){
     });
     h+='</div>';
   }
-  h+='<div style="display:flex;gap:8px;margin:10px 0">'
+  h+='<div style="display:flex;gap:8px;margin:10px 0;align-items:center">'
     +'<button class="btn gold" type="button" id="read-ok">تمام</button>'
-    +'<button class="btn" type="button" id="read-edit">عدّل</button></div>';
+    +'<button class="btn" type="button" id="read-edit">عدّل</button>'
+    +(guess.length?'<span class="muted" style="font-size:12px">مش متأكد من: '+guess.join(' · ')+'</span>':'')
+    +'</div>';
   h+='<div class="review" id="read-fix" style="display:none">';
   h+=readRow('type','نوع القطعة',gm,res.type,res.conf.type);
   h+=readRow('sleeve','الكم',[['none','بدون'],['short','قصير'],['long','طويل']],res.sleeve,res.conf.sleeve);
@@ -4084,7 +4085,6 @@ function renderRead(res,maskUrl){
   h+='<div style="display:flex;gap:10px;align-items:center;margin-top:10px">'
     +(maskUrl?'<img src="'+maskUrl+'" alt="شكل القطعة بعد القص" style="width:86px;border-radius:10px;border:1px solid var(--line);background:#04182C">':'')
     +'<div class="muted" style="font-size:12px">ده اللي التطبيق شافه في الصورة بعد ما فصل الخلفية. عدّل أي حاجة من فوق وهي بتتطبق على التصميم فورًا.</div></div>';
-  h+='<p class="note">الجيوب والأزرار مش بتحدد مكانها من الصورة — اختار الجيوب من خيارات القطعة تحت.</p>';
   box.innerHTML=h;
   const okB=box.querySelector('#read-ok'), edB=box.querySelector('#read-edit'), fixB=box.querySelector('#read-fix');
   if(okB)okB.onclick=function(){
