@@ -436,7 +436,10 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
     var nm=(ENGINE&&ENGINE.GARMENTS[k]&&ENGINE.GARMENTS[k].name)||k;
     if(TYPE_OK){
       $('typeState').className='typeState good';
-      $('typeState').textContent='النوع المؤكد: '+nm+' — تقدر ترسم الباترون.';
+      var _pnd=pendingDetails();
+      $('typeState').textContent='النوع المؤكد: '+nm+(_pnd.length
+        ? ' — بس الرسم موقوف على تفاصيل تحتاج تأكيد (شوف تحت).'
+        : ' — تقدر ترسم الباترون.');
       try{ var gb=$('guessBox'); if(gb) gb.hidden=true; }catch(e){}
       g.disabled=!(S&&!BUSY)||pendingDetails().length>0;
       if(cf) cf.hidden=true;
