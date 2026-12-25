@@ -244,6 +244,10 @@ html.embed main.wrap{padding-top:10px}
     <div class="pieces" id="pieces"></div>
     <button class="btn" id="sa-audit" style="margin-top:10px">فحص بدل الخياطة (لكل قطعة)</button>
     <div id="sa-out" class="muted" style="margin-top:8px;font-size:12px;line-height:1.9"></div>
+    <button class="btn" id="notch-audit" style="margin-top:10px">السنّات (notch) — المكان والنوع لكل قطعة</button>
+    <div id="notch-out" class="muted" style="margin-top:8px;font-size:12px;line-height:1.9"></div>
+    <button class="btn" id="walk-audit" style="margin-top:10px">فحص الوصلات في كل المقاسات (مم)</button>
+    <div id="walk-out" class="muted" style="margin-top:8px;font-size:12px;line-height:1.9"></div>
     <h3 style="font-size:14px;color:var(--gold2);margin:14px 0 4px">فحص الدرزات</h3>
     <div class="checks" id="checks"></div>
     <div class="dl">
@@ -1920,9 +1924,235 @@ function applySA(pieces,sa,opts){
     box.innerHTML=h;
   });
 })();
+/* ================= notches: the model =================
+   A notch is a position ALONG a named seam, not a pair of coordinates: a distance in cm from the
+   start of that seam, or a ratio of its length. That way it survives a measurement change and it
+   grades with the piece. Everything else about it is a property of the notch:
+     type      single | double | v | t
+     depthMm   how far the mark goes into the piece
+     widthMm   the gap between the two legs of a double notch, or the bar of a T
+     angleDeg  0 = square to the edge; positive turns toward the start of the seam
+     mode      cut (a slit into the seam allowance, how a production pattern is cut) | draw (a mark only)
+   The sewing room reads a notch as "so many cm from the underarm", which is why the distance is
+   the stored value and the point is derived. */
+const NOTCH_TYPES={single:'سنّة واحدة',double:'سنّة مزدوجة',v:'سنّة V',t:'سنّة T'};
+const NOTCH_DEFAULTS={depthMm:5,widthMm:4,angleDeg:0,mode:'cut'};
+function segByName(p,nm){
+  return (p.segs||[]).filter(function(s){return s.name===nm;})[0]||null;
+}
+function pieceInside(p){
+  /* which way is INTO the piece: from the edge toward the middle of the cut outline */
+  const poly=(p.cut&&p.cut.length>3)?p.cut:(p.pts||[]);
+  let cx=0,cy=0;
+  poly.forEach(function(q){cx+=q.x;cy+=q.y;});
+  const n=poly.length||1;
+  return P(cx/n,cy/n);
+}
+function notchResolve(p,spec){
+  const sg=segByName(p,spec.seg);
+  if(!sg||!sg.pts||sg.pts.length<2)
+    return {ok:false,why:'مفيش وصلة اسمها «'+(spec.seg||'')+'» على '+(p.name||p.key)};
+  const len=plen(sg.pts);
+  const atCm=(spec.kind==='ratio')?(spec.v||0)*len:(spec.v||0);
+  if(atCm<-0.01||atCm>len+0.01)
+    return {ok:false,why:'المسافة '+(atCm||0).toFixed(1)+' سم برة وصلة طولها '+len.toFixed(1)+' سم'};
+  const q=pointAtFraction(sg.pts,len>0?Math.max(0,Math.min(1,atCm/len)):0);
+  let nx=-q.dir.y,ny=q.dir.x;
+  const mid=pieceInside(p);
+  if((mid.x-q.p.x)*nx+(mid.y-q.p.y)*ny<0){nx=-nx;ny=-ny;}
+  const ang=(spec.angleDeg||0)*Math.PI/180;
+  const ux=nx*Math.cos(ang)-ny*Math.sin(ang),uy=nx*Math.sin(ang)+ny*Math.cos(ang);
+  return {ok:true,seg:spec.seg,lenCm:len,atCm:atCm,ratio:len?atCm/len:0,at:q.p,
+          along:P(q.dir.x,q.dir.y),into:P(ux,uy),type:spec.type||'single',
+          depthCm:(spec.depthMm!=null?spec.depthMm:NOTCH_DEFAULTS.depthMm)/10,
+          widthCm:(spec.widthMm!=null?spec.widthMm:NOTCH_DEFAULTS.widthMm)/10,
+          angleDeg:spec.angleDeg||0,mode:spec.mode||NOTCH_DEFAULTS.mode};
+}
+function notchSpecs(p){
+  /* one shape for a notch, whether it was written by the model or is an older pair of points */
+  const out=[];
+  (p.notches||[]).forEach(function(n,i){
+    if(n.spec){out.push(Object.assign({index:i,from:'model'},n.spec));return;}
+    const m=P((n.a.x+n.b.x)/2,(n.a.y+n.b.y)/2);
+    let best=null,bestD=1e9,bestAt=0;
+    (p.segs||[]).forEach(function(sg){
+      let acc=0;
+      for(let k=1;k<sg.pts.length;k++){
+        const a=sg.pts[k-1],b=sg.pts[k],L=D(a,b)||1;
+        const t=Math.max(0,Math.min(1,((m.x-a.x)*(b.x-a.x)+(m.y-a.y)*(b.y-a.y))/(L*L)));
+        const q=P(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t),dd=D(m,q);
+        if(dd<bestD){bestD=dd;best=sg.name;bestAt=acc+L*t;}
+        acc+=L;
+      }
+    });
+    const depthCm=(n.a&&n.b)?D(n.a,n.b):(NOTCH_DEFAULTS.depthMm/10);
+    out.push({index:i,seg:best,kind:'dist',v:bestAt,type:'single',
+              depthMm:Math.round(depthCm*100)/10,widthMm:NOTCH_DEFAULTS.widthMm,angleDeg:0,mode:'cut',
+              from:'mark',offEdgeCm:Math.round(bestD*100)/100});
+  });
+  return out;
+}
+function notchLegs(r){
+  /* the geometry of one resolved notch, in cm: one line for a single notch, two for the rest */
+  const legs=[];
+  const o=r.at,into=r.into,along=r.along;
+  const leg=function(from,depth,side){
+    const s=P(from.x+along.x*side,from.y+along.y*side);
+    return [s,P(s.x+into.x*depth,s.y+into.y*depth)];
+  };
+  if(r.type==='double'){
+    const hw=r.widthCm/2;
+    legs.push(leg(o,r.depthCm,-hw));
+    legs.push(leg(o,r.depthCm,hw));
+  }else if(r.type==='v'){
+    const a=(r.angleDeg||18)*Math.PI/180;
+    [-1,1].forEach(function(sgn){
+      const ux=into.x*Math.cos(sgn*a)-into.y*Math.sin(sgn*a);
+      const uy=into.x*Math.sin(sgn*a)+into.y*Math.cos(sgn*a);
+      legs.push([o,P(o.x+ux*r.depthCm,o.y+uy*r.depthCm)]);
+    });
+  }else if(r.type==='t'){
+    const tip=P(o.x+into.x*r.depthCm,o.y+into.y*r.depthCm);
+    legs.push([o,tip]);
+    legs.push([P(tip.x+along.x*r.widthCm/2,tip.y+along.y*r.widthCm/2),
+               P(tip.x-along.x*r.widthCm/2,tip.y-along.y*r.widthCm/2)]);
+  }else{
+    legs.push(leg(o,r.depthCm,0));
+  }
+  return legs;
+}
+function addNotch(p,spec){
+  /* write a notch the model's way: the position is stored as a distance along the seam, the
+     pair of points is derived so the drawing, PLT and DXF keep working */
+  const r=notchResolve(p,spec);
+  if(!r.ok)return r;
+  const legs=notchLegs(r);
+  p.notches=p.notches||[];
+  p.notches.push({a:legs[0][0],b:legs[0][1],seg:r.seg,atCm:r.atCm,spec:Object.assign({},spec,{seg:r.seg})});
+  return {ok:true,seg:r.seg,atCm:r.atCm,legs:legs};
+}
+function notchMarks(p){
+  /* every notch on the piece, as lines */
+  const marks=[];
+  notchSpecs(p).forEach(function(spec){
+    const r=notchResolve(p,spec);
+    if(!r.ok)return;
+    notchLegs(r).forEach(function(l){marks.push(l);});
+  });
+  return marks;
+}
+function notchReport(p){
+  const rows=[],bad=[];
+  notchSpecs(p).forEach(function(spec){
+    const r=notchResolve(p,spec);
+    if(!r.ok){bad.push({index:spec.index,seg:spec.seg,why:r.why});return;}
+    rows.push({index:spec.index,seg:r.seg,distCm:Math.round(r.atCm*100)/100,
+               ratio:Math.round(r.ratio*1000)/1000,type:r.type,typeAr:NOTCH_TYPES[r.type]||r.type,
+               depthMm:Math.round(r.depthCm*100)/10,widthMm:Math.round(r.widthCm*100)/10,
+               angleDeg:r.angleDeg,mode:r.mode,seamLenCm:Math.round(r.lenCm*100)/100,
+               from:spec.from||'model',offEdgeCm:spec.offEdgeCm});
+  });
+  const seams=(p.segs||[]).map(function(sg){return sg.name;});
+  return {piece:(p.name||p.key||''),count:rows.length,notches:rows,bad:bad,
+          seamsWithoutNotch:seams.filter(function(nm){
+            return !rows.some(function(r){return r.seg===nm;});
+          })};
+}
+/* ================= the walk, in every size =================
+   A seam that matches in one size and not in the next is the failure a single drawing hides.
+   This drafts the garment in every size of the group and reports the same seam pairs in
+   millimetres, with the cap-to-armhole difference per size and a tolerance per pair. */
+function walkPairTarget(sp,garment){
+  if(sp.id==='armF'||sp.id==='armB'){
+    const se=(GARMENTS[garment]&&GARMENTS[garment].sleeveEase)||0;
+    return {targetMm:Math.round(se*10/2*10)/10,tolMm:3};
+  }
+  if((sp.expected&&sp.expected!==1)||sp.offsetCm)return {targetMm:0,tolMm:3};
+  return {targetMm:0,tolMm:SEAM_MATCH_MM};
+}
+function walkAllSizes(garment,group,design){
+  const list=(SIZES[group]||[]);
+  const sizes=[];
+  list.forEach(function(m){
+    let res=null;
+    try{res=draft(garment,m,design||{});}catch(e){sizes.push({size:m.eu,label:m.ar,error:String((e&&e.message)||e)});return;}
+    sizes.push({size:m.eu,label:m.ar,B:m.B,seams:walkSeams(res.pieces)});
+  });
+  const pairs=[];
+  const kind=(GARMENTS[garment]&&GARMENTS[garment].kind)||'top';
+  SEAM_PAIRS.forEach(function(sp){
+    /* a top's seam pairs are not a trouser's: showing the bodice waist check on a pair of
+       trousers is noise that hides the pair that matters */
+    const isPants=sp.id.slice(0,1)==='p'&&sp.id!=='p';
+    if(kind==='top'&&isPants)return;
+    if(kind==='bottom'&&!isPants)return;
+    const t=walkPairTarget(sp,garment);
+    const perSize=[];
+    sizes.forEach(function(s){
+      if(!s.seams)return;
+      const x=s.seams.filter(function(y){return y.id===sp.id;})[0];
+      if(!x)return;
+      const dmm=Math.round(x.diffMm*10)/10;
+      perSize.push({size:s.size,diffMm:dmm,
+                    ok:Math.abs(dmm-t.targetMm)<=t.tolMm+0.05});
+    });
+    if(!perSize.length)return;
+    const worst=perSize.reduce(function(a,b){return Math.abs(b.diffMm-t.targetMm)>Math.abs(a.diffMm-t.targetMm)?b:a;},perSize[0]);
+    pairs.push({id:sp.id,label:sp.label,targetMm:t.targetMm,tolMm:t.tolMm,perSize:perSize,
+                worstMm:worst.diffMm,failCount:perSize.filter(function(s){return !s.ok;}).length});
+  });
+  return {garment:garment,group:group,sizeCount:list.length,sizes:sizes,pairs:pairs};
+}
+/* ---- the notch list and the per-size walk, on the page ---- */
+(function(){
+  var nb=document.getElementById('notch-audit');
+  if(nb)nb.addEventListener('click',function(){
+    var box=document.getElementById('notch-out'),E=window.BatronEngine,st=window.__st;
+    if(!E||!E.notchReport){ box.textContent='المحرك لسه بيحمّل.'; return; }
+    if(!st||!st.out||!st.out.pieces){ box.textContent='ارسم الباترون الأول.'; return; }
+    var h='';
+    st.out.pieces.forEach(function(p){
+      var r=E.notchReport(p);
+      h+='<div style="padding:8px 0;border-top:1px solid var(--line)"><b>'+(p.name||p.key)+'</b> — '
+        +r.count+' سنّة';
+      if(r.notches.length){
+        h+='<br>'+r.notches.map(function(n){
+          return n.seg+' · '+n.distCm+' سم ('+Math.round(n.ratio*100)+'%) · '+n.typeAr
+            +' · عمق '+n.depthMm+' مم · عرض '+n.widthMm+' مم · '+n.angleDeg+'°'
+            +' · '+(n.mode==='cut'?'قص':'رسم');
+        }).join('<br>');
+      }
+      if(r.bad.length)h+='<br><span style="color:#C0392B">'+r.bad.map(function(b){return b.why;}).join(' · ')+'</span>';
+      h+='<br><span class="muted">وصلات من غير سنّة: '+(r.seamsWithoutNotch.join(' · ')||'—')+'</span></div>';
+    });
+    box.innerHTML=h;
+  });
+  var wb=document.getElementById('walk-audit');
+  if(wb)wb.addEventListener('click',function(){
+    var box=document.getElementById('walk-out'),E=window.BatronEngine,st=window.__st;
+    if(!E||!E.walkAllSizes){ box.textContent='المحرك لسه بيحمّل.'; return; }
+    if(!st){ box.textContent='افتح الباترون الأول.'; return; }
+    var r=E.walkAllSizes(st.garment,st.group,st.design);
+    var h='<div style="margin-bottom:6px">'+((E.GARMENTS[st.garment]||{}).name||st.garment)
+      +' — '+r.sizeCount+' مقاس، كل رقم بالمليمتر (موجب = القطعة ب أطول)</div>';
+    r.pairs.forEach(function(p){
+      h+='<div style="padding:8px 0;border-top:1px solid var(--line)"><b>'+p.label+'</b>'
+        +' · المستهدف '+(p.targetMm>0?'+':'')+p.targetMm+' مم ±'+p.tolMm
+        +'<br>'+p.perSize.map(function(s){
+            return s.size+': '+(s.diffMm>0?'+':'')+s.diffMm;
+          }).join(' · ')+' مم'
+        +'<br>'+(p.failCount
+            ? '<span style="color:#C0392B">'+p.failCount+' مقاس برة التسماحية (أوحش '+p.worstMm+' مم)</span>'
+            : '<span style="color:#1E8449">كل المقاسات جوه التسماحية (أوحش '+p.worstMm+' مم)</span>')
+        +'</div>';
+    });
+    box.innerHTML=h;
+  });
+})();
+
 global.BatronEngine={
   SIZES:SIZES,GARMENTS:GARMENTS,draft:draft,K:K,CONSTANTS:CONSTANTS,CONSTRUCTION:CONSTRUCTION,TROUSER_CONSTRUCTION:TROUSER_CONSTRUCTION,outline:outline,segLen:segLen,bbox:bbox,flatViews:flatViews,ensureGrain:ensureGrain,auditPieces:auditPieces,
-  toPLT:toPLT,toDXF:toDXF,toPDF:toPDF,toSVG:toSVG,layout:layout,applySA:applySA,saOutline:saOutline,saReport:saReport,saSelfIntersects:saSelfIntersects,walkSeams:walkSeams,fixSeam:fixSeam,matchNotches:matchNotches,notchDist:notchDist,notchFrac:notchFrac,SA_RULES:SA_RULES,SEAM_PAIRS:SEAM_PAIRS,SEAM_MATCH_MM:SEAM_MATCH_MM,CORNER_NAMES:CORNER_NAMES
+  toPLT:toPLT,toDXF:toDXF,toPDF:toPDF,toSVG:toSVG,layout:layout,applySA:applySA,saOutline:saOutline,saReport:saReport,saSelfIntersects:saSelfIntersects,walkSeams:walkSeams,fixSeam:fixSeam,matchNotches:matchNotches,notchDist:notchDist,notchFrac:notchFrac,SA_RULES:SA_RULES,SEAM_PAIRS:SEAM_PAIRS,SEAM_MATCH_MM:SEAM_MATCH_MM,CORNER_NAMES:CORNER_NAMES,notchResolve:notchResolve,notchSpecs:notchSpecs,notchMarks:notchMarks,notchLegs:notchLegs,addNotch:addNotch,notchReport:notchReport,NOTCH_TYPES:NOTCH_TYPES,NOTCH_DEFAULTS:NOTCH_DEFAULTS,segByName:segByName,walkAllSizes:walkAllSizes,walkPairTarget:walkPairTarget
 };
 })(typeof window!=='undefined'?window:globalThis);
 /*ENGINE_END*/
