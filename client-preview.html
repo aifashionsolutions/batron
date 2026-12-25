@@ -1322,6 +1322,9 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
       try{
         var s={ts:Date.now(),session:S||'',client:C||null,type:SELTYPE||'',typeOk:!!TYPE_OK,
                photo:PHOTO||null,scroll:(window.scrollY||0),
+               /* the photo's details and the method the client confirmed for each one travel with
+                  the draft: a refresh must never reopen the drawing without them */
+               method:METHOD,detYes:DET_YES,pending:PENDING_DET,
                sz:{mode:SZ.mode,group:SZ.group,row:SZ.row,system:SZ.system,manual:SZ.manual},
                model:(($('modelName')&&$('modelName').value)||'')};
         localStorage.setItem(KEY,JSON.stringify(s));
@@ -1341,6 +1344,9 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
         call({type:'requests',session:s.session}).then(function(o){
           if(!o||!o.ok){ return; }
           S=s.session; C=s.client||C;
+          try{ if(s.detYes) DET_YES=s.detYes||{};
+               if(s.method) METHOD=s.method||{};
+               if(s.pending&&s.pending.length) PENDING_DET=s.pending; }catch(e){}
           $('loginCard').hidden=true;$('appCard').hidden=false;
       try{ if(window.CLIENT_EDIT_UI===true&&window.__clientEditShow) window.__clientEditShow(); }catch(e){}
           render();
@@ -1368,6 +1374,9 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
           if(s.model){ var mn=$('modelName'); if(mn){ mn.value=s.model; try{ if(window.__review) window.__review(); }catch(e){} } }
           if(s.photo){ PHOTO=s.photo; }
           refresh();
+          /* the gate is rebuilt from the restored details, so a refresh lands exactly where the
+             client stopped — still closed while any method is owed */
+          setTimeout(function(){ try{ refreshGate(); }catch(e){} },400);
           setTimeout(function(){ if(s.scroll) window.scrollTo(0,s.scroll); },700);
         }).catch(function(){});
       }
