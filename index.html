@@ -395,6 +395,20 @@ const GARMENTS={
   camisole:{name:'كميزول',ease:10,sleeveEase:1.5,kind:'top'},
   pants:{name:'بنطال',ease:6,sleeveEase:0,kind:'bottom'}
 };
+/* ---------- trouser length, per size ----------
+   The size table's L is the LENGTH OF A TOP. A trouser needs waist-to-hem, which is a different
+   number: a size 128 child's full-length trouser is around 66 cm, not the 50 cm of his tee. The
+   old engine reused L (or a bare 60% of height) and produced a short trouser on a tall child. */
+const TROUSER_LEN={
+  kids:{'92':46,'104':52,'116':58,'128':66,'140':73,'152':80,'164':87,'176':93},
+  women:{'34':100,'36':101,'38':102,'40':103,'42':104,'44':105,'46':106,'48':107},
+  men:{'44':101,'46':103,'48':105,'50':107,'52':109,'54':111}
+};
+Object.keys(TROUSER_LEN).forEach(function(g){
+  (SIZES[g]||[]).forEach(function(r){
+    if(TROUSER_LEN[g][r.eu]!=null)r.TL=TROUSER_LEN[g][r.eu];
+  });
+});
 /* ---------- body block ---------- */
 /* ---------- the standard construction sequence ----------
    The block is built in the order a pattern maker builds it (tailorBowen, Ep.1):
@@ -492,7 +506,7 @@ function bodyDims(C,flare){
 /* the printable constants table: value for this size, its formula, and whether it is a standard
    rule or my own choice */
 function CONSTANTS(m,design){
-  const C={H:m.H,B:m.B,W:m.W,Hip:m.Hip,SL:m.SL,L:m.L};
+  const C={H:m.H,B:m.B,W:m.W,Hip:m.Hip,SL:m.SL,L:m.L,TL:m.TL};
   const gk=(design&&design.garment)||'tee';
   if((GARMENTS[gk]||{}).kind==='bottom'){
     const easeB=(GARMENTS[gk]||{ease:6}).ease;
@@ -890,24 +904,37 @@ function roundRectPts(w,h,r){
     .concat(arc(r,r,-Math.PI/2,-Math.PI))
     .concat([P(0,h)]);
 }
-function cargoPocket(w,h){
-  const p=mkPiece('cargo','جيب كارجو',{qty:2,note:'قص ٢ — خيّط على الفخذ'});
-  seg(p,'edge',roundRectPts(w,h,1.4));
-  p.lines.push({type:'fold',name:'fold',pts:[P(0,h*0.88),P(w,h*0.88)]});
-  p.lines.push({type:'grain',name:'grain',pts:[P(w/2,2),P(w/2,h*0.6)]});
+/* A cargo pocket is three things, not one: the bag that holds, the flap that closes it, and the
+   template that tells the machinist where it sits. The old single 16x7 piece was the flap only,
+   which is why the bag had no pattern piece at all. */
+function cargoBag(w,h){
+  const p=mkPiece('cargo','كيس جيب كارجو',{qty:2,note:'قص ٢ — كيس الجيب'});
+  seg(p,'edge',roundRectPts(w,h,1.2));
+  p.lines.push({type:'fold',name:'fold',pts:[P(0,h-3),P(w,h-3)]});
+  p.lines.push({type:'grain',name:'grain',pts:[P(w/2,2),P(w/2,h*0.62)]});
   return normalize(p);
 }
+function cargoPocket(w,h){ return cargoBag(w,h); }
 function cargoFlap(w,h){
-  const p=mkPiece('flap','فلاب الجيب',{qty:2,note:'قص ٢'});
-  seg(p,'edge',roundRectPts(w,h,Math.min(1.3,h*0.3)));
-  p.lines.push({type:'grain',name:'grain',pts:[P(w/2,2),P(w/2,h*0.5)]});
+  const p=mkPiece('flap','قلاب جيب كارجو',{qty:2,note:'قص ٢ — قلاب الجيب'});
+  seg(p,'edge',roundRectPts(w,h,Math.min(1.0,h*0.3)));
+  p.lines.push({type:'grain',name:'grain',pts:[P(w/2,1.5),P(w/2,h*0.5)]});
+  return normalize(p);
+}
+function cargoTemplate(w,h){
+  /* a marking template: the pocket's own outline, no seam allowance, marked so nobody cuts it */
+  const p=mkPiece('pockettpl','قالب جيب كارجو',{qty:1,note:'قالب تعليم — مش للقص'});
+  seg(p,'edge',roundRectPts(w,h,1.2));
+  p.template=true;
+  p.lines.push({type:'grain',name:'grain',pts:[P(w/2,1.2),P(w/2,h-1.2)]});
   return normalize(p);
 }
 /* ---------- draft: pants ---------- */
 function draftPants(C,design){
   design=design||{};
   C.ease=6;
-  const Hip=C.Hip+C.ease, panel=Hip/4, legLen=design.legLen||(C.H*(design.legFactor||0.60));
+  const Hip=C.Hip+C.ease, panel=Hip/4,
+        legLen=design.legLen||C.TL||(C.H*(design.legFactor||0.60));
   /* S2.5 front/back hip split — a trouser back is wider at the hip than its front: the front
      piece takes a quarter of the hip minus 2 cm and the back takes the quarter plus 2 cm, so the
      two pieces still add up to half the body. This is a drafting rule, not a choice. */
@@ -973,8 +1000,12 @@ function draftPants(C,design){
       pw=w;
       p.lines.push({type:'placement',name:'pocketPlace',pts:[P(cx,cy),P(cx+w,cy),P(cx+w,cy+ph),P(cx,cy+ph),P(cx,cy)]});
     });
-    pieces.push(cargoPocket(pw,ph));
-    pieces.push(cargoFlap(pw*1.06,ph*0.30));
+    /* the bag is the pocket; the flap closes it; the template marks the placement */
+    const bagW=Math.min(15,Math.max(10,pw));
+    const bagH=Math.min(15,Math.max(12,ph*0.92));
+    pieces.push(cargoBag(bagW,bagH));
+    pieces.push(cargoFlap(Math.min(16,bagW+1),5));
+    pieces.push(cargoTemplate(bagW,bagH));
   }
   const bom=[
     'قماش أساسي: '+(Math.round(legLen*panel*4/150/0.62)/100).toFixed(2)+' م تقريبًا (عرض ١٥٠)',
@@ -989,6 +1020,38 @@ function draftPants(C,design){
     ratioCheck('باند الوسط = ٩٩٪ من حرف الوسط',segLen(band,'length'),segLen(front,'waist')*2,0.99,1.2),
     mkCheck('حرف الوسط: أمام = خلف',segLen(front,'waist'),segLen(back,'waist'),0.2)
   ];
+  /* ---- the two side stripes ----
+     Real marks on the leg's side seam: the distance from the hem, the width of each stripe and the
+     gap between them, and each stripe is a DOUBLE notch so both its edges are on the pattern.
+     Nothing is drawn unless the option is on, and no existing piece is changed by it. */
+  if(design.stripes==='side2'){
+    const fromHem=design.stripeFrom!=null?design.stripeFrom:12;
+    const gap=design.stripeGap!=null?design.stripeGap:3;
+    const sw=design.stripeW!=null?design.stripeW:1.5;
+    [front,back].forEach(function(p){
+      const L=segLen(p,'side');
+      const at=function(d){ return Math.max(0.6,Math.min(L-0.6,L-d)); };
+      p.extraNotches=p.extraNotches||[];
+      p.extraNotches.push({seg:'side',kind:'dist',v:at(fromHem+sw/2),type:'double',
+                           widthMm:Math.round(sw*10),depthMm:6,mode:'cut'});
+      p.extraNotches.push({seg:'side',kind:'dist',v:at(fromHem+sw+gap+sw/2),type:'double',
+                           widthMm:Math.round(sw*10),depthMm:6,mode:'cut'});
+    });
+    const stLen=Math.round(Math.min(42,Math.max(12,fromHem+sw*2+gap+6))*10)/10;
+    pieces.push(rectPiece('stripeA','شريط الجنب ١',stLen,sw+2.4,'قص ٢ — شريط على الجنب'));
+    pieces.push(rectPiece('stripeB','شريط الجنب ٢',stLen,sw+2.4,'قص ٢ — شريط على الجنب'));
+  }
+  /* ---- the drawcord ----
+     Two openings on the band, symmetric about its middle, and the cord itself. */
+  if(design.drawcord){
+    const bl=segLen(band,'length');
+    const half=Math.max(2.5,Math.min(6,bl*0.12));
+    band.extraNotches=band.extraNotches||[];
+    band.extraNotches.push({seg:'length',kind:'dist',v:bl/2-half,type:'single',depthMm:5,mode:'cut'});
+    band.extraNotches.push({seg:'length',kind:'dist',v:bl/2+half,type:'single',depthMm:5,mode:'cut'});
+    const cordLen=Math.round((C.W*1.3+20)*10)/10;
+    pieces.push(rectPiece('cord','رباط الحزام',cordLen,1.2,'قص ١ — ٢×'+Math.round(cordLen/2)+' سم أو قطعة واحدة'));
+  }
   if(design.pockets==='patch'){pieces.push(patchPocket(13,15));}
   const cmp={waist:(segLen(front,'waist')+segLen(back,'waist'))*2,
              length:legLen,
@@ -1002,11 +1065,11 @@ function stampCodes(pieces){
   return pieces;
 }
 function draft(key,m,design){
-  const C={H:m.H,B:m.B,W:m.W,Hip:m.Hip,SL:m.SL,L:m.L};
+  const C={H:m.H,B:m.B,W:m.W,Hip:m.Hip,SL:m.SL,L:m.L,TL:m.TL};
   if(GARMENTS[key].kind==='combo'){
     design=design||{};
     const top=draftTop({H:m.H,B:m.B,W:m.W,Hip:m.Hip,SL:m.SL,L:m.L},'jacket',design);
-    const bot=draftPants({H:m.H,B:m.B,W:m.W,Hip:m.Hip,SL:m.SL,L:m.L},
+    const bot=draftPants({H:m.H,B:m.B,W:m.W,Hip:m.Hip,SL:m.SL,L:m.L,TL:m.TL},
       {pockets:design.pocketsP||'cargo',stripes:(design.stripes!=='off'),legFactor:0.60});
     top.pieces.forEach(function(p){p.part='JKT';p.name='جاكيت · '+p.name;});
     bot.pieces.forEach(function(p){p.part='PNT';p.name='بنطال · '+p.name;});
@@ -1893,6 +1956,8 @@ function applySA(pieces,sa,opts){
       const o=at.p,off=saAllowanceFor(sg.name,sa,ov);
       p.notches.push({a:P(o.x+nx*off,o.y+ny*off),b:P(o.x+nx*Math.max(0.2,off-0.7),o.y+ny*Math.max(0.2,off-0.7))});
     });
+    /* the marks a design asks for (stripes, cord openings) survive this rebuild */
+    (p.extraNotches||[]).forEach(function(spec){ addNotch(p,spec); });
   });
   return pieces;
 }
@@ -1965,7 +2030,8 @@ function notchResolve(p,spec){
   const ang=(spec.angleDeg||0)*Math.PI/180;
   const ux=nx*Math.cos(ang)-ny*Math.sin(ang),uy=nx*Math.sin(ang)+ny*Math.cos(ang);
   return {ok:true,seg:spec.seg,lenCm:len,atCm:atCm,ratio:len?atCm/len:0,at:q.p,
-          along:P(q.dir.x,q.dir.y),into:P(ux,uy),type:spec.type||'single',
+          along:P(q.dir.x,q.dir.y),into:P(ux,uy),outward:P(-ux,-uy),
+          saCm:(typeof p.sa==='number'?p.sa:1),type:spec.type||'single',
           depthCm:(spec.depthMm!=null?spec.depthMm:NOTCH_DEFAULTS.depthMm)/10,
           widthCm:(spec.widthMm!=null?spec.widthMm:NOTCH_DEFAULTS.widthMm)/10,
           angleDeg:spec.angleDeg||0,mode:spec.mode||NOTCH_DEFAULTS.mode};
@@ -1997,29 +2063,35 @@ function notchSpecs(p){
 function notchLegs(r){
   /* the geometry of one resolved notch, in cm: one line for a single notch, two for the rest */
   const legs=[];
-  const o=r.at,into=r.into,along=r.along;
+  const o=r.at,along=r.along;
+  /* a notch that is CUT is a slit that runs from the cut line, across the seam allowance, to the
+     stitch line: it has to reach the cut edge or the cutter cannot see it. A notch that is only
+     DRAWN stays inside the piece. */
+  const isCut=(r.mode==='cut');
+  const into=isCut?r.outward:r.into;
+  const reach=isCut?Math.max(r.depthCm,(r.saCm||1)+0.4):r.depthCm;
   const leg=function(from,depth,side){
     const s=P(from.x+along.x*side,from.y+along.y*side);
     return [s,P(s.x+into.x*depth,s.y+into.y*depth)];
   };
   if(r.type==='double'){
     const hw=r.widthCm/2;
-    legs.push(leg(o,r.depthCm,-hw));
-    legs.push(leg(o,r.depthCm,hw));
+    legs.push(leg(o,reach,-hw));
+    legs.push(leg(o,reach,hw));
   }else if(r.type==='v'){
     const a=(r.angleDeg||18)*Math.PI/180;
     [-1,1].forEach(function(sgn){
       const ux=into.x*Math.cos(sgn*a)-into.y*Math.sin(sgn*a);
       const uy=into.x*Math.sin(sgn*a)+into.y*Math.cos(sgn*a);
-      legs.push([o,P(o.x+ux*r.depthCm,o.y+uy*r.depthCm)]);
+      legs.push([o,P(o.x+ux*reach,o.y+uy*reach)]);
     });
   }else if(r.type==='t'){
-    const tip=P(o.x+into.x*r.depthCm,o.y+into.y*r.depthCm);
+    const tip=P(o.x+into.x*reach,o.y+into.y*reach);
     legs.push([o,tip]);
     legs.push([P(tip.x+along.x*r.widthCm/2,tip.y+along.y*r.widthCm/2),
                P(tip.x-along.x*r.widthCm/2,tip.y-along.y*r.widthCm/2)]);
   }else{
-    legs.push(leg(o,r.depthCm,0));
+    legs.push(leg(o,reach,0));
   }
   return legs;
 }
@@ -2829,11 +2901,97 @@ function read(px,W,H,maskIn){
     fit:0,
     buttons:0.45
   };
+  /* ---- the design details, read from the photo ----
+     The client should not have to re-describe a garment he is holding a photo of. What can be
+     measured is measured (stripes as bright bands across the leg, the piece's own length), and
+     what cannot be measured comes back with a low confidence so the page asks ONE short question
+     instead of quietly assuming it. */
+  const details=(function(){
+    const out={stripes:{on:false,fromHem:12,conf:0},drawcord:{on:false,conf:0},
+               pocket:{type:'none',w:15,h:15,conf:0},lengthClass:{kind:'regular',conf:0}};
+    try{
+      const bw2=Math.max(1,x1-x0+1),bh2=Math.max(1,y1-y0+1);
+      const luma=function(i){return (px[i*4]*0.299+px[i*4+1]*0.587+px[i*4+2]*0.114)/255;};
+      /* the garment's own colour: the median-ish of a few hundred inside pixels */
+      let sum=[0,0,0],cnt=0;
+      for(let y=y0;y<=y1;y+=3)for(let x=x0;x<=x1;x+=3){
+        const i=y*W+x; if(!mask[i])continue;
+        sum[0]+=px[i*4];sum[1]+=px[i*4+1];sum[2]+=px[i*4+2];cnt++;
+      }
+      const base=cnt?[sum[0]/cnt,sum[1]/cnt,sum[2]/cnt]:[128,128,128];
+      const baseL=(base[0]*0.299+base[1]*0.587+base[2]*0.114)/255;
+      const bright=function(i){
+        const l=luma(i);
+        const dd=Math.abs(px[i*4]-base[0])+Math.abs(px[i*4+1]-base[1])+Math.abs(px[i*4+2]-base[2]);
+        return (l>Math.max(0.62,baseL+0.18))&&dd>60;
+      };
+      /* stripes: rows in the lower part where a good share of the garment is a different, lighter
+         colour, grouped into bands */
+      const rows=[];
+      const yA=Math.round(y0+bh2*0.45);
+      for(let y=yA;y<=y1;y++){
+        let inN=0,brN=0;
+        for(let x=x0;x<=x1;x++){
+          const i=y*W+x; if(!mask[i])continue;
+          inN++; if(bright(i))brN++;
+        }
+        rows.push(inN?brN/inN:0);
+      }
+      const bands=[];
+      let cur=null;
+      rows.forEach(function(f,idx){
+        if(f>0.18&&f<0.85){ if(!cur)cur={a:idx,b:idx,n:1}; else {cur.b=idx;cur.n++;} }
+        else if(cur){ bands.push(cur); cur=null; }
+      });
+      if(cur)bands.push(cur);
+      const solid=bands.filter(function(b){return b.n>=Math.max(2,bh2*0.008);});
+      if(solid.length>=2&&isPants){
+        /* two bands that are not the hem itself: a twin side stripe */
+        const last=solid[solid.length-1],prev=solid[solid.length-2];
+        const fromHemFrac=Math.max(0,(y1-last.b)/bh2);
+        out.stripes={on:true,fromHem:Math.round(Math.max(6,Math.min(30,fromHemFrac*bh2*0.55))*10)/10,
+                     conf:0.62,bands:solid.length};
+      }
+      /* the cord: a short high-contrast pair right at the middle of the waist */
+      if(isPants){
+        let hot=0,tot=0;
+        const yb=Math.round(y0+bh2*0.04),yb2=Math.round(y0+bh2*0.16);
+        for(let y=yb;y<=yb2;y++)for(let x=Math.round(x0+bw2*0.35);x<=Math.round(x0+bw2*0.65);x++){
+          const i=y*W+x; if(!mask[i])continue;
+          tot++; if(bright(i)||luma(i)<Math.max(0.08,baseL-0.35))hot++;
+        }
+        const r=tot?hot/tot:0;
+        out.drawcord={on:r>0.10,conf:r>0.16?0.55:0.3};
+      }
+      /* the pocket: a rectangular patch on the thigh shows as a band of edges at mid height */
+      if(isPants){
+        let edge=0,tot2=0;
+        const ya=Math.round(y0+bh2*0.42),yb3=Math.round(y0+bh2*0.72);
+        for(let y=ya;y<yb3;y++)for(let x=x0+1;x<x1;x++){
+          const i=y*W+x; if(!mask[i])continue;
+          tot2++;
+          const dl=Math.abs(luma(i)-luma(i-1))+Math.abs(luma(i)-luma(i+W));
+          if(dl>0.18)edge++;
+        }
+        const er=tot2?edge/tot2:0;
+        out.pocket={type:er>0.16?'cargo':'none',w:15,h:er>0.16?15:15,conf:er>0.16?0.5:0.25};
+      }
+      /* the length: a full-length trouser is a tall silhouette, shorts are not */
+      const asp=bh2/bw2;
+      if(isPants){
+        const kind=asp>2.1?'long':(asp<1.35?'short':'regular');
+        out.lengthClass={kind:kind,conf:0.6,aspect:Math.round(asp*100)/100};
+      }else{
+        out.lengthClass={kind:lengthOnBody||'regular',conf:lengthOnBody?0.5:0};
+      }
+    }catch(e){}
+    return out;
+  })();
   return {ok:true,type:type,sleeve:sleeve,neck:neck,fit:fit,buttons:buttons,pockets:'none',
     conf:conf,aspect:aspect,legFrac:legFrac,armH:armH,protrusion:protrusion,neckDrop:neckDrop,
     torsoW:torsoW,maxCount:maxCount,box:{x0:x0,y0:y0,x1:x1,y1:y1},mask:mask,W:W,H:H,
     bg:bg,thr:thr,massH:massH,massW:massW,hood:hood,
-    worn:worn,garmentFrac:garmentFrac,lengthOnBody:lengthOnBody};
+    worn:worn,garmentFrac:garmentFrac,lengthOnBody:lengthOnBody,details:details};
 }
 /* the silhouette drawn on a small canvas, so the reader can see what the app cut out */
 function maskCanvas(res,maxW){
@@ -2889,8 +3047,9 @@ const OPTS={
         {k:'pockets',label:'الجيوب',v:[['patch','مربعة'],['none','بدون']]}],
   shirt:[{k:'sleeve',label:'الكم',v:[['long','طويل'],['short','قصير']]},
          {k:'pockets',label:'الجيوب',v:[['patch','جيب صدر'],['none','بدون']]}],
-  pants:[{k:'pockets',label:'الجيوب',v:[['cargo','كارجو بفلاب'],['patch','خلفي'],['none','بدون']]},
-         {k:'stripes',label:'شرايط الساق',v:[['on','شريطين (علامة)'],['off','بدون']]}],
+  pants:[{k:'pockets',label:'الجيوب',v:[['cargo','كارجو بقلاب'],['patch','خلفي'],['none','بدون']]},
+         {k:'stripes',label:'شريطين على الجنب',v:[['side2','شريطين'],['off','بدون']]},
+         {k:'drawcord',label:'رباط على الحزام',v:[['on','رباط'],['off','بدون']]}],
   nightdress:[{k:'sleeve',label:'الكم',v:[['none','بدون'],['short','قصير'],['long','طويل']]},
               {k:'neck',label:'الرقبة',v:[['crew','دائرية'],['v','V']]},
               {k:'length',label:'الطول',v:[['knee','تحت الركبة'],['long','طويل']]},
@@ -2905,7 +3064,7 @@ const DEFAULTS={
   tracksuit:{sleeve:'long',fit:'regular',neck:'stand',pockets:'none',cuff:'none',zip:'on',pocketsP:'cargo',stripes:'on'},
   coat:{sleeve:'long',fit:'regular',neck:'collar',pockets:'patch',cuff:'none'},
   shirt:{sleeve:'long',fit:'regular',neck:'collar',pockets:'patch',cuff:'rib'},
-  pants:{sleeve:'none',fit:'regular',neck:'none',pockets:'cargo',cuff:'none',stripes:'on'},
+  pants:{sleeve:'none',fit:'regular',neck:'none',pockets:'cargo',cuff:'none',stripes:'off',drawcord:'off'},
   nightdress:{sleeve:'short',fit:'regular',neck:'crew',pockets:'none',cuff:'none',length:'knee',slit:'off'},
   camisole:{sleeve:'none',fit:'regular',neck:'v',pockets:'none',cuff:'none',length:'short',slit:'off'}
 };
@@ -3859,6 +4018,12 @@ function readRow(key,label,opts,val,conf){
 }
 function applyRead(){
   const r=st.read;if(!r)return;
+  /* the details the reader is sure about are applied; the unsure ones are asked about, never
+     assumed (see the questions in renderRead) */
+  const det=r.details||{};
+  if(det.stripes&&det.stripes.on&&det.stripes.conf>=0.55)st.design.stripes='side2';
+  if(det.drawcord&&det.drawcord.on&&det.drawcord.conf>=0.55)st.design.drawcord='on';
+  if(det.pocket&&det.pocket.type==='cargo'&&det.pocket.conf>=0.45)st.design.pockets='cargo';
   if(E.GARMENTS[r.type]){
     const keep=(st.garment===r.type)?st.design:null;
     st.garment=r.type;
@@ -3878,7 +4043,37 @@ function renderRead(res,maskUrl){
   let h='';
   if(guess.length)h+='<div class="guessbar"><b>!</b><span>راجع دول الأول: '+guess.join(' · ')+' — دول اللي التطبيق مش متأكد منهم.</span></div>';
   if(res.worn)h+='<div class="wornbar"><b>!</b><span>الصورة لبس على جسم: النوع والطول بيتقروا تقريبًا، لكن <b>القصة مش بتتقري من صورة لبس</b> — اختارها بنفسك.</span></div>';
-  h+='<div class="review">';
+  /* one plain sentence of what the reader saw, then two buttons: the client should be able to
+     accept in one press and never read a technical list unless he wants to */
+  const det=res.details||{};
+  const bits=[];
+  bits.push((LBL[res.type]||res.type));
+  if(det.pocket&&det.pocket.type==='cargo')bits.push('كارجو بقلاب');
+  if(det.drawcord&&det.drawcord.on)bits.push('رباط على الحزام');
+  if(det.stripes&&det.stripes.on)bits.push('شريطين على الجنب');
+  if(det.pocket&&det.pocket.type==='cargo')bits.push('جيب '+Math.round(det.pocket.w)+'×'+Math.round(det.pocket.h));
+  h+='<div style="padding:10px 12px;border-radius:12px;background:rgba(231,199,102,.10);border:1px solid var(--line);margin-bottom:10px">'
+    +'<b>شفت: '+bits.join(' · ')+'</b></div>';
+  /* the details the reader could not settle: one short question each, not a silent assumption */
+  const ask=[];
+  if(det.drawcord&&det.drawcord.conf<0.55)ask.push(['drawcord','في رباط على الحزام؟']);
+  if(det.stripes&&(!det.stripes.on||det.stripes.conf<0.55))ask.push(['stripes','في شريطين على الجنب؟']);
+  if(det.pocket&&det.pocket.conf<0.45)ask.push(['pockets','الجيب كارجو بقلاب؟']);
+  if(ask.length){
+    h+='<div id="read-ask">';
+    ask.forEach(function(q){
+      h+='<div class="r" style="display:flex;justify-content:space-between;align-items:center;gap:8px">'
+        +'<span>'+q[1]+'</span><b style="display:flex;gap:6px">'
+        +'<button class="btn" type="button" data-ask="'+q[0]+'" data-val="1" style="padding:6px 12px">نعم</button>'
+        +'<button class="btn" type="button" data-ask="'+q[0]+'" data-val="0" style="padding:6px 12px">لا</button>'
+        +'</b></div>';
+    });
+    h+='</div>';
+  }
+  h+='<div style="display:flex;gap:8px;margin:10px 0">'
+    +'<button class="btn gold" type="button" id="read-ok">تمام</button>'
+    +'<button class="btn" type="button" id="read-edit">عدّل</button></div>';
+  h+='<div class="review" id="read-fix" style="display:none">';
   h+=readRow('type','نوع القطعة',gm,res.type,res.conf.type);
   h+=readRow('sleeve','الكم',[['none','بدون'],['short','قصير'],['long','طويل']],res.sleeve,res.conf.sleeve);
   h+=readRow('neck','الرقبة',[['crew','دائرية بباند'],['hood','كابوشون'],['collar','ياقة'],['stand','ياقة واقفة'],['none','—']],res.neck,res.conf.neck);
@@ -3891,6 +4086,25 @@ function renderRead(res,maskUrl){
     +'<div class="muted" style="font-size:12px">ده اللي التطبيق شافه في الصورة بعد ما فصل الخلفية. عدّل أي حاجة من فوق وهي بتتطبق على التصميم فورًا.</div></div>';
   h+='<p class="note">الجيوب والأزرار مش بتحدد مكانها من الصورة — اختار الجيوب من خيارات القطعة تحت.</p>';
   box.innerHTML=h;
+  const okB=box.querySelector('#read-ok'), edB=box.querySelector('#read-edit'), fixB=box.querySelector('#read-fix');
+  if(okB)okB.onclick=function(){
+    applyRead();
+    if(fixB)fixB.style.display='none';
+    const stt=document.getElementById('read-status');
+    if(stt)stt.textContent='تمام — كمّل المقاس واضغط ارسم الباترون.';
+  };
+  if(edB)edB.onclick=function(){ if(fixB)fixB.style.display=fixB.style.display==='none'?'block':'none'; };
+  Array.prototype.forEach.call(box.querySelectorAll('button[data-ask]'),function(b){
+    b.onclick=function(){
+      const k=b.getAttribute('data-ask'), yes=b.getAttribute('data-val')==='1';
+      if(k==='drawcord')st.design.drawcord=yes?'on':'off';
+      if(k==='stripes')st.design.stripes=yes?'side2':'off';
+      if(k==='pockets')st.design.pockets=yes?'cargo':'none';
+      renderOpts();renderReview();
+      const stt=document.getElementById('read-status');
+      if(stt)stt.textContent='تمام — سجّلت الإجابة.';
+    };
+  });
   Array.prototype.forEach.call(box.querySelectorAll('select[data-rk]'),function(sel){
     sel.onchange=function(){
       const k=sel.getAttribute('data-rk');
