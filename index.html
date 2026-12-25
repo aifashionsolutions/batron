@@ -2116,11 +2116,23 @@ function walkAllSizes(garment,group,design){
       h+='<div style="padding:8px 0;border-top:1px solid var(--line)"><b>'+(p.name||p.key)+'</b> — '
         +r.count+' سنّة';
       if(r.notches.length){
-        h+='<br>'+r.notches.map(function(n){
-          return n.seg+' · '+n.distCm+' سم ('+Math.round(n.ratio*100)+'%) · '+n.typeAr
-            +' · عمق '+n.depthMm+' مم · عرض '+n.widthMm+' مم · '+n.angleDeg+'°'
-            +' · '+(n.mode==='cut'?'قص':'رسم');
-        }).join('<br>');
+        h+='<table dir="rtl" style="width:100%;border-collapse:collapse;margin-top:6px;font-size:12px">'
+          +'<tr class="muted"><th style="text-align:right;padding:2px 4px">الوصلة</th>'
+          +'<th style="padding:2px 4px">المسافة من بدايتها</th><th style="padding:2px 4px">النسبة</th>'
+          +'<th style="padding:2px 4px">النوع</th><th style="padding:2px 4px">العمق</th>'
+          +'<th style="padding:2px 4px">العرض</th><th style="padding:2px 4px">الزاوية</th>'
+          +'<th style="padding:2px 4px">التنفيذ</th></tr>'
+          +r.notches.map(function(n){
+            return '<tr style="border-top:1px solid var(--line)">'
+              +'<td style="text-align:right;padding:3px 4px" dir="ltr">'+n.seg+'</td>'
+              +'<td style="padding:3px 4px" dir="ltr">'+n.distCm+' سم</td>'
+              +'<td style="padding:3px 4px" dir="ltr">'+Math.round(n.ratio*100)+'%</td>'
+              +'<td style="padding:3px 4px">'+n.typeAr+'</td>'
+              +'<td style="padding:3px 4px" dir="ltr">'+n.depthMm+' مم</td>'
+              +'<td style="padding:3px 4px" dir="ltr">'+n.widthMm+' مم</td>'
+              +'<td style="padding:3px 4px" dir="ltr">'+n.angleDeg+'°</td>'
+              +'<td style="padding:3px 4px">'+(n.mode==='cut'?'قص':'رسم')+'</td></tr>';
+          }).join('')+'</table>';
       }
       if(r.bad.length)h+='<br><span style="color:#C0392B">'+r.bad.map(function(b){return b.why;}).join(' · ')+'</span>';
       h+='<br><span class="muted">وصلات من غير سنّة: '+(r.seamsWithoutNotch.join(' · ')||'—')+'</span></div>';
