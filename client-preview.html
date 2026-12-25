@@ -470,7 +470,7 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
   function applyDetails(r){
     var t=SELTYPE; if(!t) return;
     var det=(r&&r.details)||{}, d=DESIGN[t]; if(!d) return;
-    if(det.stripes&&det.stripes.conf>=0.55) d.stripes=det.stripes.on?'side2':'off';
+    if(det.stripes&&det.stripes.conf>=0.55) d.legStripes=det.stripes.on?'side2':'off';
     if(det.drawcord&&det.drawcord.conf>=0.55) d.drawcord=det.drawcord.on?'on':'off';
     if(det.pocket&&det.pocket.conf>=0.45&&det.pocket.type==='cargo') d.pockets='cargo';
     DESIGN[t]=d;
@@ -530,7 +530,7 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
         var t=SELTYPE||GUESS; if(!t) return;
         var d=DESIGN[t]||{}; DESIGN[t]=d;
         if(k==='drawcord') d.drawcord=yes?'on':'off';
-        if(k==='stripes') d.stripes=yes?'side2':'off';
+        if(k==='stripes') d.legStripes=yes?'side2':'off';
         if(k==='pockets') d.pockets=yes?'cargo':'none';
         PENDING_DET=PENDING_DET.filter(function(x){return x.k!==k;});
         var row=b.parentNode; if(row) row.style.display='none';
