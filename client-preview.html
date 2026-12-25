@@ -532,7 +532,9 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
         if(k==='drawcord') d.drawcord=yes?'on':'off';
         if(k==='stripes') d.legStripes=yes?'side2':'off';
         if(k==='pockets') d.pockets=yes?'cargo':'none';
-        PENDING_DET=PENDING_DET.filter(function(x){return x.k!==k;});
+        /* «نعم» says the detail is there, it does not say how it is made: the method is still
+           owed, so the pending entry stays until the client confirms one */
+        if(!yes) PENDING_DET=PENDING_DET.filter(function(x){return x.k!==k;});
         var row=b.parentNode; if(row) row.style.display='none';
         if(window.__renderDesignOpts) window.__renderDesignOpts(t);
         renderReview();
@@ -917,6 +919,8 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
               ['one','حبل خارج من فتحة واحدة في النص',0]]
   };
   function detailKeys(){
+    /* a detail stays pending until its own method is confirmed — changing the garment type
+       or re-picking an option must not quietly empty the list and open the drawing */
     var out=[];
     PENDING_DET.forEach(function(x){ if(out.indexOf(x.k)<0) out.push(x.k); });
     var d=DESIGN[SELTYPE||'']||{};
@@ -1082,7 +1086,12 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
         sel.appendChild(o);
       });
       sel.addEventListener('change',function(){ d[k]=sel.value;
-        if(k==='legStripes'||k==='drawcord') PENDING_DET=PENDING_DET.filter(function(x){return x.k!==(k==='legStripes'?'stripes':'drawcord');});
+        if(k==='legStripes'||k==='drawcord'){
+          var kk=(k==='legStripes'?'stripes':'drawcord');
+          var off=(k==='legStripes'?sel.value!=='side2':sel.value!=='on');
+          if(off){ PENDING_DET=PENDING_DET.filter(function(x){return x.k!==kk;}); }
+          else if(!PENDING_DET.some(function(x){return x.k===kk;})) PENDING_DET.push({k:kk,label:(kk==='stripes'?'الشريطين على الجنب':'رباط الحزام'),state:'طريقة التنفيذ مش معروفة'});
+        }
         try{ if(window.__review) window.__review(); }catch(e){} });
       wrap.appendChild(lab); wrap.appendChild(sel);
       box.appendChild(wrap);
