@@ -110,7 +110,11 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
 #stepBar{position:sticky;top:0;z-index:30;display:flex;gap:6px;overflow-x:auto;padding:8px 4px;background:rgba(246,244,239,.97);border-bottom:1px solid var(--line);-webkit-overflow-scrolling:touch}
 #stepBar button{flex:0 0 auto;width:auto;padding:7px 11px;border-radius:20px;border:1px solid var(--line);background:#fff;color:var(--navy);font-family:inherit;font-size:12.5px;font-weight:600}
 #stepBar button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
-.stepH,#outCard{scroll-margin-top:64px}
+.stepH,#outCard,#mkCard{scroll-margin-top:64px}
+.mkbox{background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px;margin:10px 0;overflow:auto;max-height:520px}
+.mkbox svg{display:block;max-width:100%;height:auto}
+.row2{display:flex;gap:8px}
+.row2>div{flex:1}
 </style>
 </head>
 <body>
@@ -254,6 +258,28 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
       <button class="b1" id="dlPs">تصدير للفوتوشوب (SVG ١:١ بالمليمتر + PNG)</button>
       <div class="okmsg" id="outMsg"></div>
       <div class="locked"><b>نسخة معاينة.</b> الملف اللي نزّلته اتولد من محرك البرنامج وحفظ نسخة منه في مجلد الورشة. ما ينفعش يتبعت للإنتاج التجاري قبل اعتماد الورشة وعينة فعلية على الماكينة.</div>
+    </div>
+
+    <div class="card" id="mkCard" hidden>
+      <h2><span class="n">٦</span> ملف التعشيق</h2>
+      <p class="mut">ترتيب قطع الباترون على عرض القماش. العرض والكمية بيدخلهم العميل — مفيش قيمة افتراضية ومفيش تخمين، ولو العرض فاضي مفيش ماركر.</p>
+      <label for="mkW">عرض القماش (سم)</label>
+      <input id="mkW" inputmode="decimal" placeholder="">
+      <label for="mkQty">الكمية (عدد القطع اللي عايز تقصها)</label>
+      <input id="mkQty" inputmode="numeric" placeholder="">
+      <div class="row2">
+        <div><label for="mkGap">المسافة بين القطع (سم)</label><input id="mkGap" inputmode="decimal" value="2"></div>
+        <div><label for="mkEdge">هامش الحرف (سم)</label><input id="mkEdge" inputmode="decimal" value="1"></div>
+      </div>
+      <button class="b1" id="mkBtn" type="button">اعمل الماركر</button>
+      <div class="locked" id="mkMsg" hidden></div>
+      <div id="mkOut" hidden>
+        <div class="det" id="mkNums"></div>
+        <div class="mkbox" id="mkArt"></div>
+        <button class="b1" id="mkPlt" type="button">تنزيل ماركر PLT</button>
+        <button class="b1" id="mkPdf" type="button">تنزيل ماركر PDF ١:١</button>
+        <button class="b3" id="mkSvg" type="button">تنزيل ماركر SVG</button>
+      </div>
     </div>
 
     <div class="card">
@@ -836,6 +862,7 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
       $('pieceArt').innerHTML=artHTML(E,r.pieces);
       $('pieceArt').hidden=false;
       $('outCard').scrollIntoView({behavior:'smooth',block:'start'});
+      try{ mkReset(); $('mkCard').hidden=false; }catch(e){}
       refresh();
     }).catch(function(e){
       BUSY=false;busyDone(b);
@@ -1322,6 +1349,236 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
     },5000);
   })();
 
+  /* ---- ملف التعشيق (الماركر) ----
+     العرض والكمية بيدخلهم العميل. الترتيب والتعشيق علينا. الحساب كله محلي في المتصفح:
+     مفيش نداء للجسر، ومفيش خصم نقط تاني — النقطة المدفوعة هي نقطة الباترون نفسها. */
+  var MK=null;
+  function mkMsg(t){ var m=$('mkMsg'); if(m){ m.hidden=!t; m.textContent=t||''; } }
+  function mkArea(pts){ var a=0; for(var i=0;i<pts.length;i++){ var p=pts[i],q=pts[(i+1)%pts.length]; a+=p.x*q.y-q.x*p.y; } return Math.abs(a/2); }
+  function mkNum(id){ var v=parseFloat(($(id)&&$(id).value)||''); return isFinite(v)?v:null; }
+  function mkReset(){
+    MK=null;
+    var o=$('mkOut'); if(o) o.hidden=true;
+    var a=$('mkArt'); if(a) a.innerHTML='';
+    var n=$('mkNums'); if(n) n.innerHTML='';
+    mkMsg('');
+    var c=$('mkCard'); if(c) c.hidden=!GEN;
+  }
+  /* a piece copied deep enough that applySA can rebuild its cut line without touching the
+     pattern the client already generated */
+  function mkPieces(){
+    var sa=({tee:1.0,hoodie:1.0,sweat:1.0,jacket:1.0,tracksuit:1.0,coat:1.5,shirt:1.5,pants:1.2,nightdress:1.0,camisole:1.0})[GEN.type]||1.0;
+    var out=(GEN.pieces||[]).map(function(p){
+      return {key:p.key,name:p.name,code:p.code,label:p.code||p.name,qty:Number(p.qty||1),
+        segs:(p.segs||[]).map(function(sg){ return {name:sg.name,pts:(sg.pts||[]).map(function(q){return {x:q.x,y:q.y};})}; }),
+        pts:(p.pts||[]).map(function(q){return {x:q.x,y:q.y};}),
+        lines:(p.lines||[]).map(function(l){ return {type:l.type,name:l.name,pts:(l.pts||[]).map(function(q){return {x:q.x,y:q.y};})}; }),
+        extraNotches:(p.extraNotches||[]).map(function(n){return {type:n.type,seg:n.seg,cm:n.cm,f:n.f};})};
+    });
+    ENGINE.applySA(out,sa);
+    /* the bounding box the old layout used was measured before the allowance was added: it is
+       rebuilt here from the cut line, otherwise two pieces can overlap by the allowance */
+    out.forEach(function(p){ p.box=ENGINE.bbox((p.cut&&p.cut.length)?p.cut:p.pts); });
+    return {pieces:out,sa:sa};
+  }
+  function mkSegX(a,b,c,d){
+    var d1=(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x), d2=(b.x-a.x)*(d.y-a.y)-(b.y-a.y)*(d.x-a.x);
+    var d3=(d.x-c.x)*(a.y-c.y)-(d.y-c.y)*(a.x-c.x), d4=(d.x-c.x)*(b.y-c.y)-(d.y-c.y)*(b.x-c.x);
+    return ((d1>0)!==(d2>0))&&((d3>0)!==(d4>0));
+  }
+  function mkIn(pt,poly){
+    var c=false;
+    for(var i=0,j=poly.length-1;i<poly.length;j=i++){
+      var a=poly[i],b=poly[j];
+      if(((a.y>pt.y)!==(b.y>pt.y))&&(pt.x<(b.x-a.x)*(pt.y-a.y)/(b.y-a.y)+a.x)) c=!c;
+    }
+    return c;
+  }
+  function mkHit(A,B,gap){
+    if(A.b.x1+gap<=B.b.x0||B.b.x1+gap<=A.b.x0||A.b.y1+gap<=B.b.y0||B.b.y1+gap<=A.b.y0) return false;
+    var a=A.p,b=B.p;
+    for(var i=0;i<a.length;i++){
+      var a1=a[i],a2=a[(i+1)%a.length];
+      for(var j=0;j<b.length;j++){ if(mkSegX(a1,a2,b[j],b[(j+1)%b.length])) return true; }
+    }
+    if(mkIn(a[0],b)||mkIn(b[0],a)) return true;
+    return false;
+  }
+  function mkNest(items,W,gap){
+    var placed=[],maxY=0;
+    items.slice().sort(function(x,y){ return (y.box.h-x.box.h)||(mkArea(y.pts)-mkArea(x.pts)); }).forEach(function(p){
+      var poly=(p.cut&&p.cut.length)?p.cut:p.pts, bb=p.box, spot=null;
+      var yTop=Math.round(maxY);
+      for(var y=0;y<=yTop&&!spot;y+=1){
+        for(var x=0;x+bb.w<=W+1e-6;x+=1){
+          var cand={p:poly,b:{x0:x,y0:y,x1:x+bb.w,y1:y+bb.h}};
+          var ok=true;
+          for(var i=0;i<placed.length;i++){ if(mkHit(cand,placed[i],gap)){ ok=false; break; } }
+          if(ok){ spot={x:x,y:y}; break; }
+        }
+      }
+      if(!spot) spot={x:0,y:maxY+gap};
+      placed.push({p:poly,b:{x0:spot.x,y0:spot.y,x1:spot.x+bb.w,y1:spot.y+bb.h},pc:p,dx:spot.x,dy:spot.y});
+      maxY=Math.max(maxY,spot.y+bb.h);
+    });
+    return {placed:placed,H:maxY};
+  }
+  function mkBuild(){
+    if(!GEN||!GEN.pieces){ mkMsg('ارسم الباترون الأول، وبعدها اتعمل الماركر.'); return; }
+    var W=mkNum('mkW'), qty=mkNum('mkQty');
+    var gap=mkNum('mkGap'); if(gap===null||gap<0) gap=2;
+    var edge=mkNum('mkEdge'); if(edge===null||edge<0) edge=1;
+    var o=$('mkOut'); if(o) o.hidden=true;
+    if(W===null||W<=0){ mkMsg('اكتب عرض القماش بالسنتيمتر الأول — مفيش ماركر من غير العرض.'); return; }
+    if(qty===null||qty<1){ mkMsg('اكتب الكمية (عدد القطع) الأول — مفيش ماركر من غير كمية.'); return; }
+    qty=Math.round(qty);
+    var made=mkPieces(), ps=made.pieces;
+    var items=[];
+    ps.forEach(function(p){ for(var i=0;i<qty;i++) items.push(p); });
+    var biggest=0; items.forEach(function(p){ biggest=Math.max(biggest,p.box.w,p.box.h); });
+    var usable=W-2*edge;
+    if(biggest>usable+1e-6){
+      mkMsg('عرض القماش ('+W+' سم) أصغر من أكبر قطعة ('+Math.round(biggest)+' سم) — زوّد العرض أو قلّل هامش الحرف.');
+      return;
+    }
+    mkMsg('');
+    var t0=Date.now();
+    var nest=mkNest(items,usable,gap);
+    var ms=Date.now()-t0;
+    var pieceArea=0; items.forEach(function(p){ pieceArea+=mkArea((p.cut&&p.cut.length)?p.cut:p.pts); });
+    var L=nest.H+2*edge;
+    var rowH=ENGINE.layout(items,usable,gap).H+2*edge;
+    MK={W:W,L:L,gap:gap,edge:edge,qty:qty,sa:made.sa,nest:nest,pieces:items,
+        area:pieceArea,eff:pieceArea/(W*L)*100,rowH:rowH,ms:ms,type:GEN.type,eu:GEN.eu};
+    mkRender();
+  }
+  function mkRender(){
+    var W=MK.W,L=MK.L,e=MK.edge;
+    var parts=[];
+    MK.nest.placed.forEach(function(it){
+      var poly=it.p, d=poly.map(function(q,i){ return (i?'L':'M')+(q.x+it.dx+e).toFixed(2)+' '+(q.y+it.dy+e).toFixed(2); }).join(' ')+' Z';
+      parts.push('<path d="'+d+'" fill="rgba(11,31,58,.05)" stroke="#0b1f3a" stroke-width="0.8"/>');
+      (it.pc.lines||[]).forEach(function(l){
+        if(!l.pts||!l.pts.length) return;
+        var dd=l.pts.map(function(q,i){ return (i?'L':'M')+(q.x+it.dx+e).toFixed(2)+' '+(q.y+it.dy+e).toFixed(2); }).join(' ');
+        parts.push('<path d="'+dd+'" fill="none" stroke="'+(l.type==='grain'?'#1b8a3a':'#c0392b')+'" stroke-width="0.5" stroke-dasharray="'+(l.type==='grain'?'8 3':'3 2')+'"/>');
+      });
+      (it.pc.notches||[]).forEach(function(n){
+        parts.push('<path d="M'+(n.a.x+it.dx+e).toFixed(2)+' '+(n.a.y+it.dy+e).toFixed(2)+' L'+(n.b.x+it.dx+e).toFixed(2)+' '+(n.b.y+it.dy+e).toFixed(2)+'" stroke="#c0392b" stroke-width="0.7"/>');
+      });
+      var cx=it.dx+e+it.pc.box.w/2, cy=it.dy+e+it.pc.box.h-1.5;
+      parts.push('<text x="'+cx.toFixed(2)+'" y="'+cy.toFixed(2)+'" font-size="2.6" text-anchor="middle" fill="#0b1f3a" font-family="Helvetica,Arial">'+(it.pc.code||it.pc.name||'')+'</text>');
+    });
+    var art=$('mkArt');
+    if(art){
+      art.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+L+'" width="100%" height="'+(Math.round(420*L/W))+'">'
+        +'<rect x="0" y="0" width="'+W+'" height="'+L+'" fill="#fff"/>'+parts.join('')+'</svg>';
+    }
+    var saved=(MK.rowH-MK.L)/100;
+    var nums=$('mkNums');
+    if(nums) nums.innerHTML=
+      '<div class="dh">ماركر '+MK.W+' × '+Math.round(MK.L)+' سم · '+MK.pieces.length+' قطعة</div>'+
+      '<div class="dr"><b>عرض القماش</b><span>'+MK.W+' سم</span></div>'+
+      '<div class="dr"><b>طول الماركر</b><span>'+Math.round(MK.L)+' سم ('+(MK.L/100).toFixed(2)+' م)</span></div>'+
+      '<div class="dr"><b>مساحة القطع</b><span>'+Math.round(MK.area)+' سم²</span></div>'+
+      '<div class="dr"><b>نسبة الاستغلال</b><span>'+MK.eff.toFixed(1)+'٪</span></div>'+
+      '<div class="dr"><b>التخطيط القديم (صفوف)</b><span>'+Math.round(MK.rowH)+' سم · '+((MK.area/(MK.W*MK.rowH))*100).toFixed(1)+'٪</span></div>'+
+      '<div class="dr"><b>المتر المتوفر</b><span>'+(saved>=0?(saved.toFixed(2)+' م'):('أطول بـ '+Math.abs(saved).toFixed(2)+' م'))+'</span></div>'+
+      '<div class="dr"><b>بدل الخياطة داخل القطع</b><span>'+MK.sa+' سم</span></div>';
+    var out=$('mkOut'); if(out) out.hidden=false;
+  }
+  function mkSVGText(){
+    var W=MK.W,L=MK.L,e=MK.edge,p=[];
+    MK.nest.placed.forEach(function(it){
+      var d=it.p.map(function(q,i){ return (i?'L':'M')+(q.x+it.dx+e).toFixed(2)+' '+(q.y+it.dy+e).toFixed(2); }).join(' ')+' Z';
+      p.push('<path d="'+d+'" fill="none" stroke="#000" stroke-width="0.05"/>');
+      (it.pc.lines||[]).forEach(function(l){
+        if(!l.pts||!l.pts.length) return;
+        var dd=l.pts.map(function(q,i){ return (i?'L':'M')+(q.x+it.dx+e).toFixed(2)+' '+(q.y+it.dy+e).toFixed(2); }).join(' ');
+        p.push('<path d="'+dd+'" fill="none" stroke="'+(l.type==='grain'?'#0a0':'#a00')+'" stroke-width="0.04" stroke-dasharray="0.6 0.3"/>');
+      });
+      (it.pc.notches||[]).forEach(function(n){
+        p.push('<path d="M'+(n.a.x+it.dx+e).toFixed(2)+' '+(n.a.y+it.dy+e).toFixed(2)+' L'+(n.b.x+it.dx+e).toFixed(2)+' '+(n.b.y+it.dy+e).toFixed(2)+'" stroke="#a00" stroke-width="0.06"/>');
+      });
+      p.push('<text x="'+(it.dx+e+it.pc.box.w/2).toFixed(2)+'" y="'+(it.dy+e+it.pc.box.h-1).toFixed(2)+'" font-size="2.4" text-anchor="middle" fill="#000" font-family="Helvetica,Arial">'+(it.pc.code||it.pc.name||'')+'</text>');
+    });
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="'+(W*10)+'mm" height="'+(L*10)+'mm" viewBox="0 0 '+W+' '+L+'">'
+      +'<rect x="0" y="0" width="'+W+'" height="'+L+'" fill="#fff"/>'+p.join('')+'</svg>';
+  }
+  function mkPLTText(){
+    var e=MK.edge,U=40,out=['IN;SP1;'];
+    MK.nest.placed.forEach(function(it){
+      var d=it.p.map(function(q,i){ return (i?'':'PU')+Math.round((q.x+it.dx+e)*U)+','+Math.round((q.y+it.dy+e)*U)+(i?'':';PD;'); }).join('');
+      out.push(d+';PU;');
+    });
+    out.push('SP0;');
+    return out.join('\n');
+  }
+  function mkPDFText(){
+    var k=72/2.54, W=MK.W, L=MK.L, e=MK.edge;
+    var pw=W*k+2*28.35, ph=L*k+2*28.35;
+    var cs='q 1 0 0 -1 28.35 '+(ph-28.35).toFixed(2)+' cm\n'+k.toFixed(5)+' 0 0 '+k.toFixed(5)+' 0 0 cm\n';
+    MK.nest.placed.forEach(function(it){
+      var first=true;
+      it.p.forEach(function(q){
+        cs+=((q.x+it.dx+e).toFixed(2)+' '+(q.y+it.dy+e).toFixed(2)+' '+(first?'m':'l')+'\n'); first=false;
+      });
+      cs+='h S\n';
+      (it.pc.lines||[]).forEach(function(l){
+        if(!l.pts||l.pts.length<2) return;
+        cs+='[2 1] 0 d\n';
+        l.pts.forEach(function(q,i){ cs+=((q.x+it.dx+e).toFixed(2)+' '+(q.y+it.dy+e).toFixed(2)+' '+(i?'l':'m')+'\n'); });
+        cs+='[] 0 d S\n';
+      });
+      (it.pc.notches||[]).forEach(function(n){
+        cs+=(n.a.x+it.dx+e).toFixed(2)+' '+(n.a.y+it.dy+e).toFixed(2)+' m '+(n.b.x+it.dx+e).toFixed(2)+' '+(n.b.y+it.dy+e).toFixed(2)+' l S\n';
+      });
+    });
+    cs+='0.5 w\n';
+    cs+='Q\n';
+    var head='BT /F1 9 Tf 1 0 0 1 28.35 '+(ph-16).toFixed(2)+' Tm (Batron marker '+W+' x '+Math.round(L)+' cm - scale 1:1 - print at 100%) Tj ET\n';
+    var objs=[], body='';
+    function add(o){ objs.push(o); return objs.length; }
+    var font=add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
+    var cont=cs;
+    var contObj=add('<< /Length '+cont.length+' >>\nstream\n'+cont+'\nendstream');
+    var pagesObjIdx=objs.length+2;
+    var pageObj=add('<< /Type /Page /Parent '+pagesObjIdx+' 0 R /MediaBox [0 0 '+pw.toFixed(2)+' '+ph.toFixed(2)+'] /Resources << /Font << /F1 '+font+' 0 R >> >> /Contents '+contObj+' 0 R >>');
+    var pages=add('<< /Type /Pages /Kids ['+pageObj+' 0 R] /Count 1 >>');
+    var cat=add('<< /Type /Catalog /Pages '+pages+' 0 R >>');
+    var out='%PDF-1.4\n', offs=[];
+    objs.forEach(function(o,i){ offs.push(out.length); out+=(i+1)+' 0 obj\n'+o+'\nendobj\n'; });
+    var xref=out.length;
+    out+='xref\n0 '+(objs.length+1)+'\n0000000000 65535 f \n';
+    offs.forEach(function(o){ out+=('0000000000'+o).slice(-10)+' 00000 n \n'; });
+    out+='trailer\n<< /Size '+(objs.length+1)+' /Root '+cat+' 0 R >>\nstartxref\n'+xref+'\n%%EOF';
+    return {pdf:out,head:head};
+  }
+  window.__mkBuild=mkBuild;
+  /* test hooks (preview only): build a marker from a draft without spending a point */
+  window.__mkTest=function(type,eu,group,design){
+    return withEngine().then(function(E){
+      var row=null; (E.SIZES[group||'men']||[]).forEach(function(r){ if(String(r.eu)===String(eu)) row=r; });
+      if(!row) return 'no size';
+      GEN={type:type,eu:eu,pieces:E.draft(type,row,design||{}).pieces};
+      mkReset(); $('mkCard').hidden=false;
+      return 'ok';
+    });
+  };
+  window.__mkOut=function(){
+    if(!MK) return 'no marker';
+    var pdf=mkPDFText().pdf, plt=mkPLTText(), svg=mkSVGText();
+    return JSON.stringify({L:Math.round(MK.L),W:MK.W,eff:Math.round(MK.eff*10)/10,rowH:Math.round(MK.rowH),
+      pieces:MK.pieces.length,pltLen:plt.length,pdfLen:pdf.length,svgLen:svg.length,
+      pdfOk:pdf.indexOf('%PDF-1.4')===0&&pdf.indexOf('%%EOF')>0, pltOk:plt.indexOf('IN;SP1;')===0});
+  };
+  (function(){
+    var btn=$('mkBtn'); if(btn) btn.addEventListener('click',mkBuild);
+    var p1=$('mkPlt'); if(p1) p1.addEventListener('click',function(){ if(!MK) return; saveFile('marker-'+MK.type+'-'+MK.eu+'-'+MK.W+'x'+Math.round(MK.L)+'.plt',mkPLTText(),'text/plain;charset=utf-8'); });
+    var p2=$('mkPdf'); if(p2) p2.addEventListener('click',function(){ if(!MK) return; saveFile('marker-'+MK.type+'-'+MK.eu+'-'+MK.W+'x'+Math.round(MK.L)+'.pdf',mkPDFText().pdf,'application/pdf'); });
+    var p3=$('mkSvg'); if(p3) p3.addEventListener('click',function(){ if(!MK) return; saveFile('marker-'+MK.type+'-'+MK.eu+'-'+MK.W+'x'+Math.round(MK.L)+'.svg',mkSVGText(),'image/svg+xml'); });
+  })();
+
   /* ---- the client's place is kept: same photo, same type, same session, same scroll ----
      Leaving the page, a refresh, or coming back hours later all land where he stopped. */
   (function(){
@@ -1436,7 +1693,7 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
     if(S){call({type:'logout',session:S}).catch(function(){});}
     S=null;C=null;R=[];GEN=null;REQID=null;TYPE_OK=false;GUESS=null;SELTYPE=null;PHOTO=null;PENDING_DET=[];DET_YES={};
     $('appCard').hidden=true;$('loginCard').hidden=false;$('code').value='';
-    $('outCard').hidden=true;$('guessBox').hidden=true;$('mask').hidden=true;
+    $('outCard').hidden=true;$('guessBox').hidden=true;$('mask').hidden=true; try{ mkReset(); }catch(e){}
     try{ var pvO=$('photoPrev'); if(pvO){ pvO.hidden=true; pvO.removeAttribute('src'); }
          var pcO=$('photoClear'); if(pcO) pcO.hidden=true;
          window.__CLIENT_PHOTO=''; }catch(e){}
