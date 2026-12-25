@@ -107,7 +107,7 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
 .pieces .pc span{display:block;font-size:10px;color:var(--muted)}
 
 #stepBar{position:sticky;top:0;z-index:30;display:flex;gap:6px;overflow-x:auto;padding:8px 4px;background:rgba(246,244,239,.97);border-bottom:1px solid var(--line);-webkit-overflow-scrolling:touch}
-#stepBar button{flex:0 0 auto;padding:7px 11px;border-radius:20px;border:1px solid var(--line);background:#fff;color:var(--navy);font-family:inherit;font-size:12.5px;font-weight:600}
+#stepBar button{flex:0 0 auto;width:auto;padding:7px 11px;border-radius:20px;border:1px solid var(--line);background:#fff;color:var(--navy);font-family:inherit;font-size:12.5px;font-weight:600}
 #stepBar button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
 .stepH,#outCard{scroll-margin-top:64px}
 </style>
@@ -200,8 +200,9 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
           <label>الصدر (سم)<input id="m-B" type="number" inputmode="decimal" step="0.5" value="63"></label>
           <label>الوسط (سم)<input id="m-W" type="number" inputmode="decimal" step="0.5" value="56"></label>
           <label>الأرداف (سم)<input id="m-Hip" type="number" inputmode="decimal" step="0.5" value="68"></label>
-          <label>طول الكم (سم)<input id="m-SL" type="number" inputmode="decimal" step="0.5" value="42"></label>
-          <label>طول القطعة (سم)<input id="m-L" type="number" inputmode="decimal" step="0.5" value="50"></label>
+          <label id="lblSL">طول الكم (سم)<input id="m-SL" type="number" inputmode="decimal" step="0.5" value="42"></label>
+          <label id="lblL">طول القطعة (سم)<input id="m-L" type="number" inputmode="decimal" step="0.5" value="50"></label>
+          <label id="lblTL" hidden>طول البنطال (سم)<input id="m-TL" type="number" inputmode="decimal" step="0.5" value="66"></label>
         </div>
       </div>
       <details id="quickPick"><summary>اختيار سريع بالمقاس (الطريقة القديمة)</summary>
@@ -510,9 +511,10 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
               var cap=$('maskCap'); if(cap) cap.hidden=false;
               var bg=box.getContext('2d');bg.clearRect(0,0,box.width,box.height);bg.drawImage(cv,0,0);}
             var SL={short:'قصير',long:'طويل',none:'بدون'}, NK={crew:'دائرية',v:'V',collar:'ياقة',hood:'كابوشون',stand:'واقفة',none:'—'};
-            $('photoMsg').textContent='الصورة: '+((E.GARMENTS[r.type]||{}).name||r.type)
-              +' · الكم '+(SL[r.sleeve]||r.sleeve||'—')+' · الرقبة '+(NK[r.neck]||r.neck||'—')
-              +' · ثقة النوع '+Math.round(((r.conf&&r.conf.type)||0)*100)+'% — المقاسات من الجدول مش من الصورة.';
+            var pn=(E.GARMENTS[r.type]||{}).name||r.type;
+            $('photoMsg').textContent='شكلها '+pn+' ('+Math.round(((r.conf&&r.conf.type)||0)*100)+'٪) — أكّد النوع تحت.'
+              +(r.sleeve&&r.sleeve!=='none'?(' الكم '+(SL[r.sleeve]||r.sleeve)+'.'):'')
+              +' المقاسات بتيجي من الجدول أو منك.';
           }else{
             $('photoMsg').textContent='الصورة ما اتقرأتش ('+((r&&r.why)||'?')+') — اختار النوع والمقاس يدويًا.';
           }
@@ -686,7 +688,7 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
     try{
       var r=E.draft(type,m,DESIGN[type]||{});
       pieces=r.pieces.length;
-      pcs=pieceRows(E,r); meas={B:m.B,W:m.W,Hip:m.Hip,SL:m.SL,L:m.L};
+      pcs=pieceRows(E,r); meas={B:m.B,W:m.W,Hip:m.Hip,SL:m.SL,L:m.L,TL:m.TL};
       var NOTES='Batron '+type+' '+m.eu+(MODELNAME?(' — '+MODELNAME):'');
       plt=E.toPLT(r.pieces,{notes:NOTES});
       dxf=E.toDXF(r.pieces,{notes:NOTES});
@@ -723,7 +725,7 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
   $('genBtn').addEventListener('click',generate);
   /* ---- steps ٣ و٤: جدول المقاسات / مقاساتي، والمراجعة قبل الرسم ----
      نفس جدول المحرك ونفس منطق المقاسات، بس جوّه صفحة العميل. */
-  var SZ={mode:'table',group:'kids',row:3,system:'eu',manual:{H:128,B:63,W:56,Hip:68,SL:42,L:50}};
+  var SZ={mode:'table',group:'kids',row:3,system:'eu',manual:{H:128,B:63,W:56,Hip:68,SL:42,L:50,TL:66}};
   var LBL={tee:'تيشيرت',hoodie:'هودي',sweat:'سويت شيرت',jacket:'جاكيت بسحاب',tracksuit:'ترينج (جاكيت + بنطال)',coat:'بالطو',shirt:'قميص',pants:'بنطال',nightdress:'قميص نوم',camisole:'كميزول'};
   var FIT={slim:'ضيقة',regular:'عادية',oversize:'واسعة'};
   var SLV={short:'قصير',long:'طويل',none:'بدون'};
@@ -734,7 +736,8 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
   window.__meas=function(){
     if(SZ.mode==='manual'){
       var mm={H:numv(SZ.manual.H,128),B:numv(SZ.manual.B,63),W:numv(SZ.manual.W,56),
-              Hip:numv(SZ.manual.Hip,68),SL:numv(SZ.manual.SL,42),L:numv(SZ.manual.L,50)};
+              Hip:numv(SZ.manual.Hip,68),SL:numv(SZ.manual.SL,42),L:numv(SZ.manual.L,50),
+              TL:numv(SZ.manual.TL,66)};
       mm.eu='CUSTOM'; mm.ar='مقاساتي'; mm.label='مقاساتي'; return mm;
     }
     var rows=sizeRows(); if(!rows.length) return null;
@@ -757,7 +760,7 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
     });
   }
   function renderManual(){
-    ['H','B','W','Hip','SL','L'].forEach(function(k){
+    ['H','B','W','Hip','SL','L','TL'].forEach(function(k){
       var el=$('m-'+k); if(!el) return;
       el.value=SZ.manual[k];
       el.oninput=function(){ SZ.manual[k]=el.value; renderReview(); };
@@ -769,17 +772,29 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
     var type=SELTYPE||'tee', d=designNow(), m=window.__meas();
     var model=(($('modelName')&&$('modelName').value)||'').trim();
     if(!m){ box.innerHTML='<div class="mut">المحرك لسه بيحمّل — الجدول هيظهر بعد لحظة.</div>'; return; }
+    var isPants=(type==='pants');
     var rows=[
       ['نوع القطعة',LBL[type]||type,''],
-      ['القصة',FIT[d.fit]||'عادية',''],
-      ['الكم',SLV[d.sleeve]||'—',''],
-      ['الرقبة',NCK[d.neck]||'—',''],
-      ['الجيوب',PKT[d.pockets]||'—',''],
-      ['الموديل',model||'—',''],
-      ['المقاس',m.label+(m.cat?(' · '+m.cat):''),SZ.mode==='table'?'من الجدول':'يدوي'],
-      ['طول / صدر / وسط / أرداف',m.H+' / '+m.B+' / '+m.W+' / '+m.Hip+' سم',''],
-      ['طول الكم / طول القطعة',m.SL+' / '+m.L+' سم','']
+      ['القصة',FIT[d.fit]||'عادية','']
     ];
+    if(!isPants){
+      rows.push(['الكم',SLV[d.sleeve]||'—','']);
+      rows.push(['الرقبة',NCK[d.neck]||'—','']);
+    }
+    rows.push(['الجيوب',PKT[d.pockets]||'—','']);
+    rows.push(['الموديل',model||'—','']);
+    rows.push(['المقاس',m.label+(m.cat?(' · '+m.cat):''),SZ.mode==='table'?'من الجدول':'يدوي']);
+    rows.push(['طول / صدر / وسط / أرداف',m.H+' / '+m.B+' / '+m.W+' / '+m.Hip+' سم','']);
+    rows.push(isPants
+      ? ['طول البنطال (كامل)',(m.TL||m.L)+' سم','']
+      : ['طول الكم / طول القطعة',m.SL+' / '+m.L+' سم','']);
+    /* the trouser fields replace the shirt ones, both ways, every time the type changes */
+    try{
+      var lTL=$('lblTL'),lSL=$('lblSL'),lL=$('lblL');
+      if(lTL) lTL.hidden=!isPants;
+      if(lSL) lSL.hidden=isPants;
+      if(lL) lL.hidden=isPants;
+    }catch(e){}
     box.innerHTML=rows.map(function(r){
       return '<div class="r"><span>'+r[0]+'</span><b>'+r[1]+(r[2]?(' <span class="tag">'+r[2]+'</span>'):'')+'</b></div>';
     }).join('');
@@ -832,7 +847,7 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
     tracksuit:{sleeve:'long',fit:'regular',neck:'stand',pockets:'none',cuff:'none',zip:'on',pocketsP:'cargo',stripes:'on'},
     coat:{sleeve:'long',fit:'regular',neck:'collar',pockets:'patch',cuff:'none'},
     shirt:{sleeve:'long',fit:'regular',neck:'collar',pockets:'patch',cuff:'rib'},
-    pants:{sleeve:'none',fit:'regular',neck:'none',pockets:'cargo',cuff:'none',stripes:'on'},
+    pants:{sleeve:'none',fit:'regular',neck:'none',pockets:'cargo',cuff:'none',stripes:'off',drawcord:'off'},
     nightdress:{sleeve:'short',fit:'regular',neck:'crew',pockets:'none',cuff:'none',length:'knee',slit:'off'},
     camisole:{sleeve:'none',fit:'regular',neck:'v',pockets:'none',cuff:'none',length:'short',slit:'off'}
   };
@@ -840,7 +855,9 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
     sleeve:{label:'الكم',map:{none:'بدون',short:'قصير',long:'طويل'}},
     fit:{label:'القصة',map:{slim:'ضيقة',regular:'عادية',oversize:'واسعة'}},
     neck:{label:'الرقبة',map:{crew:'دائرية',v:'V',collar:'ياقة',hood:'كابوشون',stand:'واقفة',none:'—'}},
-    pockets:{label:'الجيوب',map:{none:'بدون',patch:'مربع',kangaroo:'كانغر',cargo:'كارجو'}},
+    pockets:{label:'الجيوب',map:{none:'بدون',patch:'خلفي',kangaroo:'كنغر',cargo:'كارجو بقلاب'}},
+    stripes:{label:'شريطين على الجنب',map:{side2:'شريطين',off:'بدون'}},
+    drawcord:{label:'رباط الحزام',map:{on:'رباط',off:'بدون'}},
     zip:{label:'السحاب',map:{on:'بسحاب',off:'بدون سحاب'}},
     cuff:{label:'الأساور',map:{none:'بدون',rib:'مطاط'}},
     length:{label:'الطول',map:{knee:'للركبة',short:'قصير',long:'طويل'}}
@@ -860,6 +877,9 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
     box.innerHTML='';
     Object.keys(OPT_LABELS).forEach(function(k){
       if(base[k]===undefined) return;
+      /* a control that does not apply to this garment (a trouser has no sleeve or neck) is not
+         shown at all: a dead dropdown reads like a mistake to the client */
+      if(base[k]==='none'&&k!=='pockets') return;
       var wrap=document.createElement('div');
       var lab=document.createElement('div'); lab.className='mut'; lab.style.fontSize='11px'; lab.textContent=OPT_LABELS[k].label;
       var sel=document.createElement('select');
@@ -1173,6 +1193,9 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
     S=null;C=null;R=[];GEN=null;REQID=null;TYPE_OK=false;GUESS=null;SELTYPE=null;PHOTO=null;
     $('appCard').hidden=true;$('loginCard').hidden=false;$('code').value='';
     $('outCard').hidden=true;$('guessBox').hidden=true;$('mask').hidden=true;
+    try{ var pvO=$('photoPrev'); if(pvO){ pvO.hidden=true; pvO.removeAttribute('src'); }
+         var pcO=$('photoClear'); if(pcO) pcO.hidden=true;
+         window.__CLIENT_PHOTO=''; }catch(e){}
     $('photoMsg').textContent='';$('photoBtn').textContent='ارفع صورة القطعة';
     [].slice.call($('typeChips').children).forEach(function(b){b.className='';});
     $('typeState').className='typeState bad';$('typeState').textContent='النوع مش مؤكد — اضغط على النوع الصح فوق.';
