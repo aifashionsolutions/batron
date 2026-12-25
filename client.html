@@ -22,6 +22,7 @@ header{display:flex;align-items:center;gap:11px;padding:4px 0 13px}
 .notice{background:rgba(201,162,39,.12);border:1px solid rgba(201,162,39,.4);border-radius:13px;padding:11px 12px;font-size:12px;line-height:1.8;color:#F3E6BE;margin-bottom:13px}
 .card{background:var(--paper);color:var(--navy);border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:0 8px 22px rgba(0,0,0,.18);width:100%}
 .card h2{margin:0 0 8px;font-size:15px}
+[hidden]{display:none !important}
 label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:8px 0 5px}
 input{width:100%;padding:13px;border-radius:10px;border:1px solid var(--line);font-size:17px;letter-spacing:2px;text-align:center;background:#fff;color:var(--navy)}
 select{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);font-size:15px;background:#fff;color:var(--navy)}
@@ -730,7 +731,7 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
   var FIT={slim:'ضيقة',regular:'عادية',oversize:'واسعة'};
   var SLV={short:'قصير',long:'طويل',none:'بدون'};
   var NCK={crew:'دائري',v:'V',collar:'ياقة',hood:'كابوشون',stand:'واقفة',none:'—'};
-  var PKT={none:'بدون',patch:'مربع',kangaroo:'كانغر',cargo:'كارجو'};
+  var PKT={none:'بدون',patch:'خلفي',kangaroo:'كنغر',cargo:'كارجو بقلاب'};
   function numv(v,d){var n=parseFloat(v);return isFinite(n)&&n>0?n:d;}
   function sizeRows(){ return (ENGINE&&ENGINE.SIZES&&ENGINE.SIZES[SZ.group])||[]; }
   window.__meas=function(){
@@ -885,6 +886,7 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
       var sel=document.createElement('select');
       sel.style.cssText='width:100%;padding:9px;border-radius:9px;border:1px solid var(--line);font-family:inherit;font-size:13px';
       var map=OPT_LABELS[k].map;
+      if(k==='pockets'&&type==='pants') map={none:'بدون',patch:'خلفي',cargo:'كارجو بقلاب'};
       Object.keys(map).forEach(function(v){
         var o=document.createElement('option'); o.value=v; o.textContent=map[v];
         if(String(d[k])===v) o.selected=true;
