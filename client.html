@@ -1161,7 +1161,9 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
     function targets(){ return ids.map(function(id){return document.getElementById(id);}); }
     function mark(){
       var y=90,cur=ids[0],ts=targets();
-      ts.forEach(function(el,i){ if(el&&el.getBoundingClientRect().top<=y) cur=ids[i]; });
+      /* a hidden section reports top 0 and would always win the highlight, so only sections
+         that are actually on the page can be the current one */
+      ts.forEach(function(el,i){ if(el&&el.offsetParent!==null&&el.getBoundingClientRect().top<=y) cur=ids[i]; });
       btns.forEach(function(b){ b.className=(b.getAttribute('data-t')===cur)?'on':''; });
     }
     btns.forEach(function(b){
