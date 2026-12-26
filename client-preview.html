@@ -817,7 +817,8 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
     if(!TYPE_OK){$('genErr').textContent='أكّد نوع القطعة الأول — اضغط على النوع الصح.';return;}
     var _pd=pendingDetails();
     if(_pd.length){$('genErr').textContent='الرسم موقوف — فيه تفاصيل محتاجة تأكيد. شوف تحت.';return;}
-    if(C&&Number(C.balance)<1){$('genErr').textContent='مفيش نقط كافية على الكود ('+C.balance+'). كلّم الورشة تجددلك.';return;}
+    /* قرار Labeeb: رصيد صفر = الحساب موقوف. مفيش رسم ولا تنفيذ لحد ما العميل يكلم الورشة. */
+    if(C&&Number(C.balance)<1){$('genErr').textContent='الرصيد صفر ('+C.balance+') — الحساب موقوف. مفيش رسم ولا تنفيذ لحد ما تكلم الورشة ويجدّدوا الرصيد.';return;}
     if(!ENGINE){$('genErr').textContent='المحرك لسه بيحمّل — استنى لحظة وجرّب.';return;}
     var E=ENGINE;
     var m=(window.__meas&&window.__meas())||null;
@@ -862,7 +863,10 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
       $('pieceArt').innerHTML=artHTML(E,r.pieces);
       $('pieceArt').hidden=false;
       $('outCard').scrollIntoView({behavior:'smooth',block:'start'});
-      try{ mkReset(); $('mkCard').hidden=false; }catch(e){}
+      try{ mkReset(); $('mkCard').hidden=false;
+        var mb=$('mkBtn');
+        if(mb&&C&&Number(C.balance)<1){ mb.disabled=true; mb.textContent='الحساب موقوف — الرصيد صفر'; mkMsg('الرصيد صفر — الحساب موقوف. مفيش رسم ولا تنفيذ لحد ما تكلم الورشة ويجدّدوا الرصيد.'); }
+      }catch(e){}
       refresh();
     }).catch(function(e){
       BUSY=false;busyDone(b);
@@ -1438,6 +1442,8 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
     return best;
   }
   function mkBuild(){
+    /* نفس قرار الرصيد: حساب موقوف ما بيعملش ماركر ولا ينفّذ حاجة */
+    if(C&&Number(C.balance)<1){ mkMsg('الرصيد صفر — الحساب موقوف. مفيش رسم ولا تنفيذ لحد ما تكلم الورشة ويجدّدوا الرصيد.'); var o0=$('mkOut'); if(o0) o0.hidden=true; return; }
     if(!GEN||!GEN.pieces){ mkMsg('ارسم الباترون الأول، وبعدها اتعمل الماركر.'); return; }
     var W=mkNum('mkW'), qty=mkNum('mkQty');
     var gap=mkNum('mkGap'); if(gap===null||gap<0) gap=2;
