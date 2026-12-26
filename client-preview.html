@@ -301,6 +301,10 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
 (function(){
   var $=function(i){return document.getElementById(i)};
   var EP=null,S=null,C=null,R=[];
+  /* true only when the balance came fresh from the bridge in this page life. A draft restored
+     from the browser carries the number from when it was written, so it is shown but never used
+     to lock the account — the bridge is the one that decides on points. */
+  var BAL_FRESH=false;
   var ENGINE=null,ENGWIN=null,ENGP=null;
   var SELTYPE=null,GUESS=null,TYPE_OK=false,PHOTO=null,PHOTOBYTES=null;
   /* details the photo showed but nobody has confirmed how they are made: they are shown as
@@ -1015,7 +1019,7 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
       if(rv&&rv.parentNode) rv.parentNode.insertBefore(box,rv.nextSibling);
     }
     /* zero balance = account stopped: the drawing button itself says so, not only the click */
-    if(C && Number(C.balance)<1){
+    if(BAL_FRESH && C && Number(C.balance)<1){
       g.disabled=true; g.textContent='الحساب موقوف — الرصيد صفر';
       box.innerHTML='<b>الحساب موقوف:</b> الرصيد صفر — مفيش رسم ولا تنفيذ لحد ما تكلم الورشة ويجدّدوا الرصيد.';
       box.hidden=false; return;
@@ -1655,7 +1659,7 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
       if(s.session){
         call({type:'requests',session:s.session}).then(function(o){
           if(!o||!o.ok){ return; }
-          S=s.session; C=s.client||C;
+          S=s.session; C=s.client||C; BAL_FRESH=false;
           try{ if(s.detYes) DET_YES=s.detYes||{};
                if(s.method) METHOD=s.method||{};
                if(s.pending&&s.pending.length) PENDING_DET=s.pending; }catch(e){}
@@ -1727,7 +1731,7 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
     call({type:'login',code:code}).then(function(o){
       b.disabled=false;b.textContent='دخول';
       if(!o||!o.ok){$('loginErr').textContent=(o&&o.reason==='bad_code')?'الكود غير صحيح أو موقوف.':'تعذّر الدخول، حاول مرة أخرى.';return;}
-      S=o.session;C={name:o.name,client_id:o.client_id,workshop_id:o.workshop_id,balance:o.balance};
+      S=o.session;C={name:o.name,client_id:o.client_id,workshop_id:o.workshop_id,balance:o.balance};BAL_FRESH=true;
       $('loginCard').hidden=true;$('appCard').hidden=false;
       render();
       if(TYPE_OK){$('genBtn').disabled=false;}
