@@ -428,7 +428,10 @@ select{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);f
     if(!W.id) return Promise.resolve();
     return call({type:'owner_patterns',worker_id:W.id,worker_key:W.key}).then(function(o){
       if(!o||!o.ok){ $('patErr').textContent='تعذّر تحميل باتروناتي ('+((o&&o.reason)||'?')+').'; return; }
-      OWN=o.patterns||[]; $('patErr').textContent=''; renderOwn();
+      /* test rows never reach the workshop screen: anything tagged TEST- is a trial run,
+         and a test worker account shows no real work at all */
+      OWN=(o.patterns||[]).filter(function(r){ return !/^TEST-/i.test(String(r.spec_version||'')); });
+      $('patErr').textContent=''; renderOwn();
     }).catch(function(e){ $('patErr').textContent=String(e.message||e); });
   }
   function saveOwn(gen){
