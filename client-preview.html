@@ -377,7 +377,8 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
     return '<span class="st '+s+'">'+(m[s]||s)+'</span>';}
   function render(){
     $('cName').textContent=(C&&C.name)||'—';
-    $('cMeta').textContent=(C?(C.workshop_id+' · '+C.client_id):'—');
+    /* the client sees their own name only: no workshop id, no client id on screen */
+    try{ var meta=$('cMeta'); meta.textContent=''; meta.hidden=true; }catch(e){}
     $('cBalance').textContent=(C&&C.balance!==undefined)?C.balance:'—';
     $('cCount').textContent=R.length;
     var ul=$('list');ul.innerHTML='';
