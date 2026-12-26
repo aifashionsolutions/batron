@@ -1587,6 +1587,21 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
       return 'ok';
     });
   };
+  /* preview-only: draw the pattern card from a draft so the client view can be inspected
+     without spending a point on the account */
+  window.__testArt=function(){
+    return withEngine().then(function(E){
+      if(!GEN) return 'no draft';
+      var pcs=GEN.pieces;
+      $('outCard').hidden=false;
+      $('outInfo').textContent=pcs.length+' قطعة · '+((E.GARMENTS[GEN.type]||{}).name||GEN.type)+' '+GEN.eu;
+      $('outDet').innerHTML=detHTML({garment:((E.GARMENTS[GEN.type]||{}).name||GEN.type),size:GEN.eu,date:new Date().toISOString(),meas:null,pcs:pieceRows(E,{pieces:pcs})});
+      $('outDet').hidden=false;
+      $('pieceArt').innerHTML=artHTML(E,pcs);
+      $('pieceArt').hidden=false;
+      return 'ok';
+    });
+  };
   window.__mkOut=function(){
     if(!MK) return 'no marker';
     var pdf=mkPDFText().pdf, plt=mkPLTText(), svg=mkSVGText();
