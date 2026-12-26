@@ -1,0 +1,1764 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B1F3A">
+<title>Batron — طلباتي</title>
+<style>
+:root{--navy:#0B1F3A;--gold:#C9A227;--paper:#F6F4EF;--line:rgba(11,31,58,.12);--muted:#5C6B80}
+*{box-sizing:border-box}html{height:100%}body{margin:0;font-family:"Segoe UI",Tahoma,system-ui,sans-serif;background:var(--navy);color:#fff;min-height:100dvh;display:flex;flex-direction:column}
+.wrap{width:100%;max-width:100%;margin:0;padding:12px 12px 16px;flex:1 1 auto;display:flex;flex-direction:column;min-height:100dvh}
+@media (min-width:900px){.wrap{max-width:860px;margin:0 auto}}
+footer{margin-top:auto}
+header{display:flex;align-items:center;gap:11px;padding:4px 0 13px}
+.mark{width:52px;height:52px;border-radius:0;object-fit:contain;background:transparent;display:block;flex:0 0 auto}
+.social{display:flex;justify-content:center;gap:10px;margin-bottom:10px}
+.social a{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:1px solid rgba(201,162,39,.38);background:rgba(201,162,39,.10);color:#E7C766;text-decoration:none;transition:background .15s}
+.social a:active,.social a:hover{background:rgba(201,162,39,.24)}
+.social svg{width:14px;height:14px;fill:currentColor;display:block}
+.brand{font-size:17px;font-weight:700}.brand small{display:block;font-size:11px;color:#E7C766;margin-top:2px}
+.chip{margin-inline-start:auto;font-size:11px;border:1px solid rgba(201,162,39,.45);background:rgba(201,162,39,.15);color:#E7C766;border-radius:999px;padding:5px 10px}
+.notice{background:rgba(201,162,39,.12);border:1px solid rgba(201,162,39,.4);border-radius:13px;padding:11px 12px;font-size:12px;line-height:1.8;color:#F3E6BE;margin-bottom:13px}
+.card{background:var(--paper);color:var(--navy);border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:0 8px 22px rgba(0,0,0,.18);width:100%}
+.card h2{margin:0 0 8px;font-size:15px}
+[hidden]{display:none !important}
+label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:8px 0 5px}
+input{width:100%;padding:13px;border-radius:10px;border:1px solid var(--line);font-size:17px;letter-spacing:2px;text-align:center;background:#fff;color:var(--navy)}
+select{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);font-size:15px;background:#fff;color:var(--navy)}
+button{font-family:inherit;font-size:14px;font-weight:700;border:0;border-radius:11px;padding:13px;width:100%;cursor:pointer}
+.b1{background:var(--navy);color:#fff;margin-top:11px}.b2{background:var(--gold);color:var(--navy)}
+.b3{background:transparent;color:var(--navy);border:1px solid var(--line)}
+button[disabled]{opacity:.55}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:10px}.stat{flex:1;background:#fff;border:1px solid var(--line);border-radius:11px;padding:9px 11px}
+.stat .k{font-size:11px;color:var(--muted)}.stat .v{font-size:18px;font-weight:800;margin-top:2px}
+ul{list-style:none;margin:0;padding:0}li{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:13px 2px;border-bottom:1px solid var(--line);font-size:14px}
+li:last-child{border-bottom:0}
+.st{font-size:11px;font-weight:700;border-radius:999px;padding:3px 8px;background:#EDF1F7;color:#3A4A61}
+.st.claimed,.st.analysing,.st.drafting{background:#FFF4D6;color:#8A5A00}
+.st.delivered{background:#E4F3EA;color:#1E7A4B}
+.st.failed_delivery,.st.failed_needs_attention{background:#FBE9E9;color:#8C2F2F}
+.locked{background:#FBE9E9;border:1px solid #E8C7C7;color:#7A2B2B;border-radius:11px;padding:10px 11px;font-size:12px;line-height:1.8;margin-top:9px}
+.err{color:#8C2F2F;font-size:12.5px;margin-top:8px;min-height:16px}
+.okmsg{color:#1E6B3A;font-size:12.5px;margin-top:8px;min-height:16px}
+.mut{color:var(--muted);font-size:12px;line-height:1.8}
+.guess{background:#FFF6E0;border:2px solid var(--gold,#C9A227);border-radius:12px;padding:10px 12px;margin:8px 0;font-size:13px;line-height:1.7}
+.guess b{font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.chips button{width:auto;flex:0 0 auto;padding:11px 14px;border-radius:11px;border:1.5px solid var(--navy);background:#fff;color:var(--navy);font-size:14px;font-weight:600}
+.chips button.on{background:var(--navy);color:#fff}
+.chips button.guessed{border-style:dashed;border-width:2.5px;border-color:#C9A227;background:#FFF6E0}
+.chips button.guessed.on{background:var(--navy);color:#fff;border-style:solid}
+.typeState{font-size:13px;font-weight:700;margin:4px 0 2px}
+.typeState.bad{color:#8C2F2F}
+.typeState.good{color:#1E6B3A}
+.pickrow{display:flex;gap:8px}.pickrow>div{flex:1}
+.upbtn{display:block;text-align:center;background:transparent;color:var(--navy);border:1px solid var(--line);border-radius:11px;padding:13px;font-size:14px;font-weight:700;cursor:pointer}
+#photoPrev{display:block;width:100%;max-height:220px;object-fit:contain;background:#F6F4EF;border:1px solid var(--line);border-radius:12px;margin-top:10px}
+#photoPrev[hidden]{display:none}
+#mask{max-width:96px;height:auto;border-radius:8px;margin-top:8px;display:block;background:#fff;border:1px solid var(--line)}
+#mask[hidden]{display:none}
+footer{text-align:center;font-size:11px;color:rgba(255,255,255,.5);margin-top:auto;padding-top:14px;line-height:1.9}
+#loginCard{margin-top:auto;margin-bottom:auto}
+.spin{display:inline-block;width:13px;height:13px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:s .8s linear infinite;vertical-align:-2px;margin-inline-end:7px}
+.spin.dark{border-color:rgba(11,31,58,.25);border-top-color:#0B1F3A}
+@keyframes s{to{transform:rotate(360deg)}}
+
+.det{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
+.det .dh{font-weight:800;font-size:13px}
+.det .dm{color:var(--muted);font-size:12px;margin-top:3px;line-height:1.9}
+.det .dp{font-weight:700;font-size:12px;margin:9px 0 4px}
+.det .dr{display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:6px 0;border-bottom:1px dashed var(--line);align-items:baseline}
+.det .dr:last-child{border-bottom:0}
+.det .dr b{font-weight:700}
+.det .dr span:last-child{color:var(--muted);direction:ltr;text-align:left;flex:0 0 auto}
+.pat{flex-wrap:wrap;cursor:pointer}
+.pat .hd{flex:1 1 auto}
+.pat .arw{font-size:12px;color:var(--muted);flex:0 0 auto}
+.pat .full{flex:1 1 100%}
+.pat .dlrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
+.pat .dlrow button{flex:1 1 auto;border:0;border-radius:9px;padding:9px 10px;font-size:12px;font-weight:700;background:var(--navy);color:#fff;font-family:inherit}
+.pat .dlrow button.gh{background:#e8edf3;color:var(--navy)}
+
+.stepH{display:flex;align-items:center;gap:8px;font-size:15px;margin:18px 0 8px;padding-top:14px;border-top:1px solid var(--line)}
+.stepH .n{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--navy);color:#fff;font-size:13px;font-weight:800;flex:0 0 auto}
+.segrow{display:flex;gap:8px;margin:6px 0}
+.segrow>button{flex:1;padding:9px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--navy);font-family:inherit;font-size:13px;cursor:pointer}
+.segrow>button[aria-pressed="true"]{background:var(--navy);color:#fff;border-color:var(--navy)}
+.scroll{overflow:auto;max-height:260px;margin-top:6px;border:1px solid var(--line);border-radius:10px}
+table.sizes{width:100%;border-collapse:collapse;font-size:12px}
+table.sizes th{position:sticky;top:0;background:#EFEBE1;color:var(--navy);font-weight:700;padding:7px 6px;white-space:nowrap;text-align:center}
+table.sizes td{padding:6px;text-align:center;border-top:1px solid var(--line);color:var(--navy)}
+table.sizes tbody tr{cursor:pointer}
+table.sizes tbody tr[aria-selected="true"]{background:rgba(201,162,39,.18)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.grid2 label{font-size:12px;color:var(--muted);display:block}
+.grid2 input{letter-spacing:0;text-align:right;font-size:15px;padding:9px;margin-top:4px}
+details#quickPick{margin-top:10px}
+details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);padding:6px 0}
+#review .r{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:7px 0;border-bottom:1px dashed var(--line);align-items:baseline}
+#review .r:last-child{border-bottom:0}
+#review .r>span{color:var(--muted);flex:0 0 auto}
+#review .r>b{font-weight:700;text-align:left;flex:1}
+
+.pieces{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.pieces .pc{background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px;text-align:center}
+.pieces .pc svg{width:100%;height:auto;display:block}
+.pieces .pc b{display:block;font-size:11px;margin-top:4px}
+.pieces .pc span{display:block;font-size:10px;color:var(--muted)}
+
+#stepBar{position:sticky;top:0;z-index:30;display:flex;gap:6px;overflow-x:auto;padding:8px 4px;background:rgba(246,244,239,.97);border-bottom:1px solid var(--line);-webkit-overflow-scrolling:touch}
+#stepBar button{flex:0 0 auto;width:auto;padding:7px 11px;border-radius:20px;border:1px solid var(--line);background:#fff;color:var(--navy);font-family:inherit;font-size:12.5px;font-weight:600}
+#stepBar button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.stepH,#outCard,#mkCard{scroll-margin-top:64px}
+.mkbox{background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px;margin:10px 0;overflow:auto;max-height:520px}
+.mkbox svg{display:block;max-width:100%;height:auto}
+.row2{display:flex;gap:8px}
+.row2>div{flex:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><img class="mark" src="logo-plate.png" alt="AI Fashion Solutions" width="40" height="40"><div class="brand">Batron<small>باترون من صورة</small></div><div class="chip">معاينة</div></header>
+  <div class="notice"><b>نسخة معاينة غير معتمدة.</b> الباترون اللي بتعمله هنا بيتولد من محرك البرنامج نفسه، لكنه معاينة: ما ينفعش يتبعت للإنتاج التجاري قبل اعتماد الورشة وعينة فعلية.</div>
+
+  <section class="card" id="loginCard">
+    <h2>دخول العميل</h2>
+    <p class="mut">أدخل الكود اللي وصلك من الورشة.</p>
+    <label for="code">كود العميل</label>
+    <input id="code" inputmode="numeric" autocomplete="one-time-code" placeholder="—">
+    <button class="b1" id="loginBtn">دخول</button>
+    <div class="err" id="loginErr"></div>
+  </section>
+
+  <section id="appCard" hidden>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <div><div style="font-weight:700" id="cName">—</div><div class="mut" id="cMeta">—</div></div>
+        <button class="b3" id="outBtn" style="width:auto;padding:8px 11px;font-size:12px">خروج</button>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="k">الرصيد</div><div class="v" id="cBalance">—</div></div>
+        <div class="stat"><div class="k">الطلبات</div><div class="v" id="cCount">—</div></div>
+      </div>
+    </div>
+
+    <nav id="stepBar" aria-label="خطوات الطلب">
+      <button type="button" data-t="sec1">١ صورة</button>
+      <button type="button" data-t="sec2">٢ النوع</button>
+      <button type="button" data-t="sec3">٣ المقاسات</button>
+      <button type="button" data-t="sec4">٤ مراجعة</button>
+      <button type="button" data-t="outCard">٥ الباترون</button>
+    </nav>
+
+    <div class="card" id="newCard">
+      <h2>طلب باترون جديد</h2>
+      <p class="mut">نفس خطوات صفحة المحرك: صورة (اختياري) ← النوع والخيارات والموديل ← المقاسات ← راجع ← ارسم. النقط تخصم مرة واحدة وقت الرسم.</p>
+
+      <h3 class="stepH" id="sec1"><span class="n">١</span> صورة القطعة <span class="tag">اختياري</span></h3>
+      <p class="mut">الصورة بتوصف التصميم بس. المقاسات بتيجي من الجدول أو منك.</p>
+      <input type="file" id="photo" accept="image/*" hidden>
+      <label class="upbtn" for="photo" id="photoBtn">ارفع صورة القطعة</label>
+      <img id="photoPrev" alt="صورة القطعة" hidden>
+      <button class="b3" id="photoClear" type="button" hidden style="margin-top:8px">امسح الصورة</button>
+      <div class="mut" id="maskCap" hidden style="margin-top:6px">قص القطعة: المنطقة اللي البرنامج شافها في الصورة — للعرض والمرجع بس، والباترون بيتحدد من النوع والخيارات والمقاسات.</div>
+      <canvas id="mask" hidden></canvas>
+      <div class="mut" id="photoMsg" style="margin-top:6px"></div>
+      <div id="readBox" hidden style="margin-top:10px"></div>
+
+      <div class="guess" id="guessBox" hidden>
+        <b>النوع غير مؤكد: <span id="guessName">—</span></b>
+        <div>ده <b>ترشيح غير مؤكد</b> من الصورة. اضغط على النوع الصح تحت لتأكيده، والرسم مقفول لحد ما تأكّد.</div>
+      </div>
+
+      <h3 class="stepH" id="sec2"><span class="n">٢</span> نوع القطعة والخيارات</h3>
+      <label>نوع القطعة — اضغط على النوع الصح</label>
+      <div class="chips" id="typeChips"></div>
+      <div class="typeState bad" id="typeState">النوع مش مؤكد — اضغط على النوع الصح فوق.</div>
+      <button class="b2" id="confirmType" type="button" hidden>أكّد النوع</button>
+
+      <label>خيارات القطعة <span class="mut" style="font-weight:400">(كلها اختيارية — الافتراضي جاهز)</span></label>
+      <div id="designOpts" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"></div>
+
+      <label for="modelName">اسم الموديل <span class="mut" style="font-weight:400">(اختياري — بيتطبع في رأس الملفات)</span></label>
+      <input id="modelName" type="text" maxlength="40" placeholder="مثال: موديل ربيع ٢٦ — دفعة أولى" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);font-family:inherit;font-size:14px">
+
+      <h3 class="stepH" id="sec3"><span class="n">٣</span> المقاسات</h3>
+      <div class="segrow" id="szMode">
+        <button type="button" data-mode="table" aria-pressed="true">جدول مقاسات</button>
+        <button type="button" data-mode="manual" aria-pressed="false">مقاساتي يدوي</button>
+      </div>
+      <div id="tableMode">
+        <div class="segrow" id="szGroup">
+          <button type="button" data-group="kids" aria-pressed="true">أطفال</button>
+          <button type="button" data-group="women" aria-pressed="false">نساء</button>
+          <button type="button" data-group="men" aria-pressed="false">رجال</button>
+        </div>
+        <div class="segrow" id="szSystem">
+          <button type="button" data-system="eu" aria-pressed="true">أوروبي</button>
+          <button type="button" data-system="ar" aria-pressed="false">عربي (مصري/شامي)</button>
+        </div>
+        <div class="scroll"><table class="sizes" id="sizeTable"></table></div>
+      </div>
+      <div id="manualMode" hidden>
+        <div class="grid2">
+          <label>الطول (سم)<input id="m-H" type="number" inputmode="decimal" step="0.5" value="128"></label>
+          <label>الصدر (سم)<input id="m-B" type="number" inputmode="decimal" step="0.5" value="63"></label>
+          <label>الوسط (سم)<input id="m-W" type="number" inputmode="decimal" step="0.5" value="56"></label>
+          <label>الأرداف (سم)<input id="m-Hip" type="number" inputmode="decimal" step="0.5" value="68"></label>
+          <label id="lblSL">طول الكم (سم)<input id="m-SL" type="number" inputmode="decimal" step="0.5" value="42"></label>
+          <label id="lblL">طول القطعة (سم)<input id="m-L" type="number" inputmode="decimal" step="0.5" value="50"></label>
+          <label id="lblTL" hidden>طول البنطال (سم)<input id="m-TL" type="number" inputmode="decimal" step="0.5" value="66"></label>
+        </div>
+      </div>
+      <details id="quickPick"><summary>اختيار سريع بالمقاس (الطريقة القديمة)</summary>
+        <div class="pickrow">
+          <div><select id="grp"><option value="men">رجالي</option><option value="women">نسائي</option><option value="kids">أطفال</option></select></div>
+          <div><select id="size"></select></div>
+        </div>
+      </details>
+      <p class="mut" id="sizeNote"></p>
+
+      <h3 class="stepH" id="sec4"><span class="n">٤</span> راجع قبل الرسم</h3>
+      <div id="review"></div>
+
+      <button class="b2" id="genBtn" disabled>ارسم الباترون (نقطة واحدة)</button>
+      <div class="err" id="genErr"></div>
+      <div class="mut" id="genMsg"></div>
+    </div>
+
+    <!-- تعديل الـAI مخفي عن العميل بقرار لبيب (25 ديسمبر): العميل صورة ← نوع ← مقاسات ← راجع ← ارسم ← حمّل.
+         الكود كامل زي ما هو، وبيرجع بضبط CLIENT_EDIT_UI على true. -->
+    <div class="card" id="editCard" hidden data-client-edit="off">
+      <h2>تعديل التصميم <span class="tag">قبل الباترون</span></h2>
+      <p class="muted" style="margin:0 0 10px">عايز تغيير في القطعة؟ اكتبه أو ارسمه على صورة القطعة، والورشة تنفّذه وترجّعلك الصورة هنا تشوفها وتوافق قبل ما نرسم الباترون.</p>
+      <label class="field"><span>اطلب تعديل</span>
+        <textarea id="edNote" rows="3" placeholder="مثال: شيل الطباعة وضيف جيب كانغر" style="width:100%;padding:11px;border-radius:10px;border:1px solid var(--line);font-family:inherit;font-size:14px"></textarea>
+      </label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+        <button class="b3" id="edDrawBtn" type="button">ارسم على الصورة</button>
+        <button class="b3" id="edClearBtn" type="button">امسح الرسم</button>
+      </div>
+      <div id="edCanvasBox" hidden style="margin-top:8px;position:relative;line-height:0">
+        <img id="edBase" alt="صورة القطعة" style="width:100%;border-radius:12px;display:block">
+        <canvas id="edCanvas" style="position:absolute;inset:0;width:100%;height:100%;border-radius:12px;touch-action:none"></canvas>
+      </div>
+      <button class="b2" id="edSend" style="margin-top:10px">ابعت طلب التعديل</button>
+      <p class="mut" id="edMsg" style="margin:8px 0 0"></p>
+      <div id="edList" style="margin-top:10px"></div>
+    </div>
+
+    <div class="card" id="outCard" hidden>
+      <h2><span class="n">٥</span> الباترون</h2>
+      <div class="mut" id="outInfo"></div>
+      <div class="pieces" id="pieceArt" hidden></div>
+      <div class="det" id="outDet" hidden></div>
+      <button class="b1" id="dlPlt">تنزيل PLT (بلوتر / ماكينة قص)</button>
+      <button class="b1" id="dlDxf">تنزيل DXF (AAMA — للكاد)</button>
+      <button class="b1" id="dlPs">تصدير للفوتوشوب (SVG ١:١ بالمليمتر + PNG)</button>
+      <div class="okmsg" id="outMsg"></div>
+      <div class="locked"><b>نسخة معاينة.</b> الملف اللي نزّلته اتولد من محرك البرنامج وحفظ نسخة منه في مجلد الورشة. ما ينفعش يتبعت للإنتاج التجاري قبل اعتماد الورشة وعينة فعلية على الماكينة.</div>
+    </div>
+
+    <div class="card" id="mkCard" hidden>
+      <h2><span class="n">٦</span> ملف التعشيق</h2>
+      <p class="mut">ترتيب قطع الباترون على عرض القماش. العرض والكمية بيدخلهم العميل — مفيش قيمة افتراضية ومفيش تخمين، ولو العرض فاضي مفيش ماركر.</p>
+      <label for="mkW">عرض القماش (سم)</label>
+      <input id="mkW" inputmode="decimal" placeholder="">
+      <label for="mkQty">الكمية (عدد القطع اللي عايز تقصها)</label>
+      <input id="mkQty" inputmode="numeric" placeholder="">
+      <div class="row2">
+        <div><label for="mkGap">المسافة بين القطع (سم)</label><input id="mkGap" inputmode="decimal" value="2"></div>
+        <div><label for="mkEdge">هامش الحرف (سم)</label><input id="mkEdge" inputmode="decimal" value="1"></div>
+      </div>
+      <button class="b1" id="mkBtn" type="button">اعمل الماركر</button>
+      <div class="locked" id="mkMsg" hidden></div>
+      <div id="mkOut" hidden>
+        <div class="det" id="mkNums"></div>
+        <div class="mkbox" id="mkArt"></div>
+        <button class="b1" id="mkPlt" type="button">تنزيل ماركر PLT</button>
+        <button class="b1" id="mkPdf" type="button">تنزيل ماركر PDF ١:١</button>
+        <button class="b3" id="mkSvg" type="button">تنزيل ماركر SVG</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>طلباتي</h2>
+      <ul id="list"><li class="mut" id="listHint">لا طلبات بعد.</li></ul>
+      <div class="err" id="dlErr"></div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="social">
+      <a href="https://www.facebook.com/profile.php?id=61597173066891" target="_blank" rel="noopener" aria-label="Facebook" title="Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12a10 10 0 1 0-11.6 9.9v-7h-2.5V12h2.5V9.8c0-2.5 1.5-3.9 3.8-3.9 1.1 0 2.2.2 2.2.2v2.4h-1.2c-1.2 0-1.6.8-1.6 1.6V12h2.7l-.4 2.9h-2.3v7A10 10 0 0 0 22 12z"/></svg></a>
+      <a href="https://tiktok.com/@al.fashion.soluti" target="_blank" rel="noopener" aria-label="TikTok" title="TikTok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.6 6.9a4.9 4.9 0 0 1-2.9-1V15a5.4 5.4 0 1 1-5.4-5.4c.3 0 .5 0 .8.1v2.9a2.5 2.5 0 1 0 1.7 2.4V3h2.9a4.9 4.9 0 0 0 .1.9 4.9 4.9 0 0 0 2.8 2.9z"/></svg></a>
+      <a href="https://youtube.com/@AIFashionSolutions" target="_blank" rel="noopener" aria-label="YouTube" title="YouTube"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.6 7.2s-.2-1.4-.8-2c-.7-.8-1.6-.8-2-.9C16.9 4.1 12 4.1 12 4.1s-4.9 0-6.8.2c-.4 0-1.3.1-2 .9-.6.6-.8 2-.8 2S2.2 8.8 2.2 10.5v1.6c0 1.6.2 3.3.2 3.3s.2 1.4.8 2c.7.8 1.7.8 2.1.9 1.9.2 6.7.2 6.7.2s4.9 0 6.8-.2c.4 0 1.3-.1 2-.9.6-.6.8-2 .8-2s.2-1.6.2-3.3v-1.6c0-1.7-.2-3.3-.2-3.3zM10 14.6V8.9l5.2 2.9-5.2 2.8z"/></svg></a>
+    </div>
+    <span id="ver">—</span><br>Batron — جسر التشغيل · تجربة محدودة</footer>
+</div>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)};
+  var EP=null,S=null,C=null,R=[];
+  /* true only when the balance came fresh from the bridge in this page life. A draft restored
+     from the browser carries the number from when it was written, so it is shown but never used
+     to lock the account — the bridge is the one that decides on points. */
+  var BAL_FRESH=false;
+  var ENGINE=null,ENGWIN=null,ENGP=null;
+  var SELTYPE=null,GUESS=null,TYPE_OK=false,PHOTO=null,PHOTOBYTES=null;
+  /* details the photo showed but nobody has confirmed how they are made: they are shown as
+     «تحتاج تأكيد» and they block the drawing. Nothing detected becomes a component by itself. */
+  var PENDING_DET=[];
+  /* what the client answered about the photo: the detail belongs to the garment, not to the
+     type the reader guessed, so it follows the type the client actually picks */
+  var DET_YES={};
+  var GEN=null,REQID=null,BUSY=false;
+  function bridgeURL(){
+    if(EP)return Promise.resolve(EP);
+    return fetchT('./bridge-trial.json?_t='+Date.now(),{cache:'no-store'},6000).then(function(r){return r.json();})
+      .then(function(j){EP=(j&&j.exec)||null;if(!EP)throw new Error('no bridge');return EP;})
+      .catch(function(){throw new Error('تعذّر قراءة رابط الجسر.');});
+  }
+  /* Every bridge call gets a hard deadline. A slow or dead bridge must never leave a button
+     spinning or a screen waiting: the page renders first, the bridge is asked after. */
+  function fetchT(url,opt,ms){
+    ms=ms||12000;
+    if(typeof AbortController!=='function')return fetch(url,opt);
+    var ac=new AbortController();
+    var t=setTimeout(function(){try{ac.abort();}catch(e){}},ms);
+    var o={}; for(var k in opt)o[k]=opt[k]; o.signal=ac.signal;
+    return fetch(url,o).then(function(r){clearTimeout(t);return r;},function(e){clearTimeout(t);throw e;});
+  }
+  function call(p,ms){
+    return bridgeURL().then(function(u){
+      return fetchT(u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(p)},Math.min(ms||12000,15000))
+        .then(function(r){
+          return r.text().then(function(t){
+            if(!t||!t.trim())throw noReply();
+            var o=null;
+            try{o=JSON.parse(t);}catch(e){throw noReply();}
+            if(!o||typeof o!=='object')throw noReply();
+            return o;
+          });
+        });
+    });
+  }
+  /* ---- nothing on this page may wait forever ----
+     A button that has been put into a waiting state always comes back: a dead bridge, a redirect
+     that lands on an empty body, a JSON parse that fails or a promise that never settles all end
+     in the same place, a restored button and a sentence the client can act on. */
+  var BUSY_MAX=20000;
+  function busyMark(el,html){
+    if(!el)return;
+    if(!el.getAttribute('data-busy-text'))el.setAttribute('data-busy-text',el.innerHTML);
+    el.setAttribute('data-busy-since',String(Date.now()));
+    el.disabled=true;
+    if(html)el.innerHTML=html;
+  }
+  function busyDone(el){
+    if(!el)return;
+    el.removeAttribute('data-busy-since');
+    el.disabled=false;
+    var t=el.getAttribute('data-busy-text');
+    if(t!==null)el.innerHTML=t;
+    el.removeAttribute('data-busy-text');
+  }
+  window.__busyDone=busyDone;
+  setInterval(function(){
+    var now=Date.now();
+    [].slice.call(document.querySelectorAll('[data-busy-since]')).forEach(function(el){
+      if(now-Number(el.getAttribute('data-busy-since'))>BUSY_MAX)busyDone(el);
+    });
+  },2000);
+  function noReply(){return new Error('noreply');}
+  function slowMsg(e){
+    if(e&&e.message==='noreply')return 'ما وصل رد من الجسر (رد فاضي) — جرّب مرة تانية.';
+    if(e&&(e.name==='AbortError'||/abort/i.test(String(e.message||''))))return 'الجسر ما ردّش في الوقت — جرّب مرة تانية.';
+    return 'تعذّر الوصول للجسر — جرّب مرة تانية.';
+  }
+  function chip(s){var m={submitted:'مُرسل',queued:'انتظار',claimed:'تنفيذ',analysing:'تحليل',drafting:'رسم',delivered:'جاهز',failed_delivery:'تعذّر',failed_needs_attention:'مراجعة'};
+    return '<span class="st '+s+'">'+(m[s]||s)+'</span>';}
+  function render(){
+    $('cName').textContent=(C&&C.name)||'—';
+    /* the client sees their own name only: no workshop id, no client id on screen */
+    try{ var meta=$('cMeta'); meta.textContent=''; meta.hidden=true; }catch(e){}
+    $('cBalance').textContent=(C&&C.balance!==undefined)?C.balance:'—';
+    $('cCount').textContent=R.length;
+    var ul=$('list');ul.innerHTML='';
+    if(!R.length){ul.innerHTML='<li class="mut">لا طلبات بعد.</li>';return;}
+    R.slice().reverse().forEach(function(r){
+      var li=document.createElement('li');
+      var when='';
+      try{ if(r.delivered_at){ var d=new Date(r.delivered_at); when=d.toLocaleDateString('ar-EG')+' '+d.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'}); } }catch(e){}
+      var mine=(GEN&&GEN.rid===r.request_id)?((GEN.type||'')+' '+(GEN.eu||'')):'';
+      li.innerHTML='<span>باترون'+(mine?(' · '+mine):'')+(when?(' · '+when):'')+'</span>'+chip(r.status);
+      ul.appendChild(li);
+    });
+  }
+  function refresh(){
+    if(!S)return Promise.resolve();
+    return call({type:'requests',session:S}).then(function(o){if(o&&o.ok){R=o.requests||[];render();}}).catch(function(){});
+  }
+  /* ---- the one engine: this page carries no copy of it. It loads index.html, the same file the
+     workshop app runs, and calls BatronEngine and BatronPhoto from it. ---- */
+  function withEngine(){
+    if(ENGINE)return Promise.resolve(ENGINE);
+    if(ENGP)return ENGP;
+    ENGP=new Promise(function(res,rej){
+      var f=document.createElement('iframe');
+      f.style.display='none';f.setAttribute('aria-hidden','true');
+      f.src='./index.html?engine=1&t='+Date.now();
+      var done=false;
+      var to=setTimeout(function(){
+        if(done)return; done=true; ENGP=null;
+        rej(new Error('المحرك اتأخر في التحميل — جرّب تاني أو حدّث الصفحة'));
+      },15000);
+      f.onload=function(){
+        if(done)return;
+        try{
+          var E=f.contentWindow&&f.contentWindow.BatronEngine;
+          if(!E)throw new Error('المحرك ما صدّر BatronEngine');
+          done=true; clearTimeout(to);
+          ENGINE=E;ENGWIN=f.contentWindow;res(E);
+        }catch(e){done=true;clearTimeout(to);ENGP=null;rej(e);}
+      };
+      document.body.appendChild(f);
+    });
+    return ENGP;
+  }
+  function fillPickers(E){
+    var box=$('typeChips');
+    if(box.children.length)return;
+    Object.keys(E.GARMENTS).forEach(function(k){
+      var b=document.createElement('button');b.type='button';b.textContent=E.GARMENTS[k].name;
+      b.setAttribute('data-k',k);
+      b.addEventListener('click',function(){setType(k,false);});
+      box.appendChild(b);
+    });
+  }
+  (function(){
+    var cf=document.getElementById('confirmType');
+    if(cf) cf.addEventListener('click',function(){ if(SELTYPE) setType(SELTYPE,false); });
+  })();
+  function fillSizes(E){
+    try{ if(window.__szRefresh) window.__szRefresh(); }catch(e){}
+    setTimeout(function(){ try{ if(window.__renderDesignOpts) window.__renderDesignOpts(SELTYPE||'tee'); }catch(e){} },60);
+    var g=$('grp').value,sel=$('size'),list=(E.SIZES[g]||[]);
+    sel.innerHTML='';
+    list.forEach(function(m,i){
+      var o=document.createElement('option');o.value=String(i);
+      o.textContent=(m.eu||'')+(m.ar?(' · '+m.ar):'')+(m.cat?(' · '+m.cat):'');
+      sel.appendChild(o);
+    });
+  }
+  function setType(k,fromGuess){
+    try{ if(window.__renderDesignOpts) setTimeout(function(){ window.__renderDesignOpts(k); },30); }catch(e){}
+    SELTYPE=k;
+    TYPE_OK=!fromGuess;
+    /* the details confirmed from the photo follow the garment, whichever type the client picks */
+    try{
+      var dd=DESIGN[k]; if(!dd){ dd=Object.assign({},DEFAULTS2[k]||{}); DESIGN[k]=dd; }
+      if(DET_YES.stripes) dd.legStripes='side2';
+      if(DET_YES.drawcord) dd.drawcord='on';
+      if(DET_YES.pockets) dd.pockets='cargo';
+    }catch(e){}
+    var box=$('typeChips');
+    /* one chip can look selected, and only when the type is confirmed: the guess stays a dashed
+       hint with a label, so «بنطلون غير مؤكد» and «بنطلون مؤكد» never look the same. */
+    [].slice.call(box.children).forEach(function(b){
+      var mine=b.getAttribute('data-k')===k;
+      var guess=(b.getAttribute('data-k')===GUESS && !TYPE_OK);
+      b.className=(guess?'guessed ':'')+((mine&&TYPE_OK)?'on':'');
+      b.textContent=(guess?((ENGINE&&ENGINE.GARMENTS[b.getAttribute('data-k')]&&ENGINE.GARMENTS[b.getAttribute('data-k')].name)||b.getAttribute('data-k'))+' · النوع غير مؤكد'
+                          :((ENGINE&&ENGINE.GARMENTS[b.getAttribute('data-k')]&&ENGINE.GARMENTS[b.getAttribute('data-k')].name)||b.getAttribute('data-k')));
+    });
+    var g=$('genBtn'), cf=$('confirmType');
+    var nm=(ENGINE&&ENGINE.GARMENTS[k]&&ENGINE.GARMENTS[k].name)||k;
+    if(TYPE_OK){
+      $('typeState').className='typeState good';
+      var _pnd=pendingDetails();
+      $('typeState').textContent='النوع المؤكد: '+nm+(_pnd.length
+        ? ' — الرسم موقوف على تفاصيل تحتاج تأكيد — شوف تحت.'
+        : ' — تقدر ترسم الباترون.');
+      try{ var gb=$('guessBox'); if(gb) gb.hidden=true; }catch(e){}
+      g.disabled=!(S&&!BUSY)||pendingDetails().length>0;
+      if(cf) cf.hidden=true;
+      if(!S){$('typeState').textContent='النوع اتأكد — استنى ثانية لحد ما الدخول يخلص والرسم يفتح.';}
+    }else{
+      $('typeState').className='typeState bad';
+      $('typeState').textContent='قرأنا النوع من الصورة: '+nm+'. أكّده لو صح، أو اختار النوع الصح.';
+      g.disabled=true;
+      if(cf){ cf.hidden=false; cf.textContent='أكّد النوع: '+nm; }
+    }
+  }
+  /* ---- the reading, said the way the workshop page says it: one plain line, one short
+     question when the reader is unsure, and two buttons. The client never meets a list of
+     technical options unless he asks for it with «عدّل». ---- */
+  function readDetails(r){
+    var d=(r&&r.details)||{}, bits=[], ask=[];
+    var nm=(ENGINE&&ENGINE.GARMENTS&&ENGINE.GARMENTS[r&&r.type]&&ENGINE.GARMENTS[r.type].name)||(r&&r.type)||'';
+    if(nm) bits.push(nm);
+    if(d.pocket&&d.pocket.type==='cargo') bits.push('جيب كارجو بقلاب '+Math.round(d.pocket.w)+'×'+Math.round(d.pocket.h));
+    else if(d.pocket&&d.pocket.type==='back') bits.push('جيب خلفي');
+    if(d.drawcord&&d.drawcord.on) bits.push('رباط على الحزام');
+    if(d.stripes&&d.stripes.on) bits.push('شريطين على الجنب');
+    if(d.drawcord&&d.drawcord.conf<0.55) ask.push(['drawcord','في رباط على الحزام؟']);
+    if(d.stripes&&(!d.stripes.on||d.stripes.conf<0.55)) ask.push(['stripes','في شريطين على الجنب؟']);
+    if(d.pocket&&d.pocket.conf<0.45) ask.push(['pockets','الجيب كارجو بقلاب؟']);
+    return {bits:bits,ask:ask,det:d};
+  }
+  function applyDetails(r){
+    var t=SELTYPE; if(!t) return;
+    var det=(r&&r.details)||{}, d=DESIGN[t]; if(!d) return;
+    if(det.stripes&&det.stripes.conf>=0.55) d.legStripes=det.stripes.on?'side2':'off';
+    if(det.drawcord&&det.drawcord.conf>=0.55) d.drawcord=det.drawcord.on?'on':'off';
+    if(det.pocket&&det.pocket.conf>=0.45&&det.pocket.type==='cargo') d.pockets='cargo';
+    DESIGN[t]=d;
+    try{ if(window.__renderDesignOpts) window.__renderDesignOpts(t); }catch(e){}
+    renderReview();
+  }
+  function renderReadBox(r){
+    var box=document.getElementById('readBox'); if(!box) return;
+    var R=readDetails(r);
+    PENDING_DET=[];
+    /* the four states, and the only one that may become a component by itself is «مؤكد» */
+    if(R.det.stripes&&R.det.stripes.on) PENDING_DET.push({k:'stripes',label:'الشريطين على الجنب',state:'طريقة التنفيذ مش معروفة'});
+    if(R.det.drawcord&&R.det.drawcord.on) PENDING_DET.push({k:'drawcord',label:'رباط الحزام',state:'طريقة التركيب مش معروفة'});
+    if(!R.bits.length){ box.hidden=true; box.innerHTML=''; return; }
+    var h='<div style="padding:10px 12px;border-radius:12px;background:rgba(11,31,58,.05);border:1px solid var(--line)">'
+      +'<b>شفت: '+R.bits.join(' · ')+'</b></div>';
+    if(PENDING_DET.length){
+      h+='<div class="locked" style="margin-top:8px"><b>تفاصيل تحتاج تأكيد:</b><br>'
+        +PENDING_DET.map(function(x){return '• '+x.label+' — <b>'+x.state+'</b>';}).join('<br>')
+        +'<br>شفناها في الصورة، ومحتاجة تعرف طريقة تنفيذها قبل الرسم. مش هنشيلها من غير ما تعرف، '
+        +'عشان الباترون ما يطلعش ناقص.</div>';
+    }
+    if(R.ask.length){
+      h+='<div id="readAsk" style="margin-top:8px">';
+      R.ask.forEach(function(q){
+        h+='<div style="display:flex;justify-content:flex-start;align-items:center;gap:10px;margin-top:6px">'
+          +'<span style="font-size:13px">'+q[1]+'</span>'
+          +'<button class="b3" type="button" data-ask="'+q[0]+'" data-val="1" style="width:auto;padding:7px 14px">نعم</button>'
+          +'<button class="b3" type="button" data-ask="'+q[0]+'" data-val="0" style="width:auto;padding:7px 14px">لا</button>'
+          +'</div>';
+      });
+      h+='</div>';
+    }
+    h+='<div style="display:flex;gap:8px;align-items:center;margin-top:10px">'
+      +'<button class="b1" type="button" id="readOk" style="width:auto;padding:10px 20px">تمام</button>'
+      +'<button class="b3" type="button" id="readEdit" style="width:auto;padding:10px 20px">عدّل</button>'
+      +'</div>';
+    box.innerHTML=h; box.hidden=false;
+    try{ refreshGate(); }catch(e){}
+    var ok=document.getElementById('readOk');
+    if(ok) ok.onclick=function(){
+      if(GUESS) setType(GUESS,false);
+      /* the type is the client's own confirmation. The details are not applied here: each one
+         waits for its own answer, and until then the drawing stays closed. */
+      var as=document.getElementById('readAsk'); if(as) as.hidden=true;
+      $('photoMsg').textContent='تمام — كمّل المقاس واضغط ارسم الباترون.';
+      try{ var s2=document.getElementById('sec3'); if(s2) s2.scrollIntoView({behavior:'smooth',block:'start'}); }catch(e){}
+    };
+    var ed=document.getElementById('readEdit');
+    if(ed) ed.onclick=function(){
+      var s2=document.getElementById('sec2'); if(s2) s2.scrollIntoView({behavior:'smooth',block:'start'});
+      $('photoMsg').textContent='عدّل النوع أو أي خيار تحت — كل حاجة قابلة للتغيير.';
+    };
+    [].slice.call(box.querySelectorAll('button[data-ask]')).forEach(function(b){
+      b.onclick=function(){
+        var k=b.getAttribute('data-ask'), yes=b.getAttribute('data-val')==='1';
+        /* the answer is about the photo, so it is recorded even before the client picks a type:
+           an answer that quietly did nothing was the worst thing on this screen */
+        DET_YES[k]=!!yes;
+        /* «نعم» says the detail is there, it does not say how it is made: the method is still
+           owed, so the pending entry stays until the client confirms one */
+        if(yes){
+          if((k==='stripes'||k==='drawcord')&&!PENDING_DET.some(function(x){return x.k===k;}))
+            PENDING_DET.push({k:k,label:(k==='stripes'?'الشريطين على الجنب':'رباط الحزام'),state:'طريقة التنفيذ مش معروفة'});
+        }else{
+          PENDING_DET=PENDING_DET.filter(function(x){return x.k!==k;});
+        }
+        var t=SELTYPE;
+        if(t){
+          var d=DESIGN[t]||{}; DESIGN[t]=d;
+          if(k==='drawcord') d.drawcord=yes?'on':'off';
+          if(k==='stripes') d.legStripes=yes?'side2':'off';
+          if(k==='pockets') d.pockets=yes?'cargo':'none';
+          if(window.__renderDesignOpts) window.__renderDesignOpts(t);
+        }
+        var row=b.parentNode; if(row) row.style.display='none';
+        renderReview();
+      };
+    });
+  }
+  /* ---- photo: design input only. It names the construction, never a measurement. ---- */
+  $('photo').addEventListener('change',function(ev){
+    var f=ev.target.files&&ev.target.files[0];
+    if(!f)return;
+    $('photoBtn').textContent='صورة: '+f.name;
+    $('photoMsg').textContent='جارٍ قراءة الصورة…';
+    try{ var pv=$('photoPrev'); pv.hidden=false; pv.src=URL.createObjectURL(f); }catch(e){}
+    try{ var pc=$('photoClear'); if(pc) pc.hidden=false; }catch(e){}
+    /* the copy that goes to the bridge is a small JPEG data URL: a blob: URL is unreadable there,
+       and a 5 MB phone photo is both too big and too slow to send. */
+    try{
+      window.__CLIENT_PHOTO='';
+      var fr=new FileReader();
+      fr.onload=function(){
+        var im=new Image();
+        im.onload=function(){
+          try{
+            var MX=1600,k=Math.min(1,MX/Math.max(im.naturalWidth||1,im.naturalHeight||1));
+            var cv2=document.createElement('canvas');
+            cv2.width=Math.max(1,Math.round((im.naturalWidth||1)*k));
+            cv2.height=Math.max(1,Math.round((im.naturalHeight||1)*k));
+            cv2.getContext('2d').drawImage(im,0,0,cv2.width,cv2.height);
+            window.__CLIENT_PHOTO=cv2.toDataURL('image/jpeg',0.85);
+          }catch(e){}
+        };
+        im.onerror=function(){ try{ window.__CLIENT_PHOTO=fr.result; }catch(e){} };
+        im.src=fr.result;
+      };
+      fr.readAsDataURL(f);
+    }catch(e){}
+    var img=new Image();
+    img.onload=function(){
+      try{
+        var maxW=520,sc=Math.min(1,maxW/img.width);
+        var W=Math.max(8,Math.round(img.width*sc)),H=Math.max(8,Math.round(img.height*sc));
+        var c=document.createElement('canvas');c.width=W;c.height=H;
+        var g=c.getContext('2d');g.drawImage(img,0,0,W,H);
+        var data=g.getImageData(0,0,W,H);
+        PHOTOBYTES={w:img.width,h:img.height};
+        withEngine().then(function(E){
+          var P=ENGWIN.BatronPhoto;
+          if(!P)throw new Error('قارئ الصورة مش موجود في المحرك');
+          var r=P.read(data.data,W,H);
+          PHOTO=r;
+          if(r&&r.ok){
+            var CONF=((r.conf&&r.conf.type)||0);
+            GUESS=(E.GARMENTS[r.type]?r.type:null);
+            if(GUESS && CONF>=0.7){
+              $('guessBox').hidden=false;
+              $('guessName').textContent=(E.GARMENTS[GUESS]||{}).name||GUESS;
+              setType(GUESS,true);
+            }else{
+              /* a weak guess is worse than none: it points the client at the wrong type */
+              GUESS=null; SELTYPE=null; TYPE_OK=false;
+              var gb=$('guessBox'); gb.hidden=false;
+              gb.innerHTML='<b>مش متأكدين من نوع القطعة</b><div>الصورة مش واضحة كفاية. اختار النوع من الشيبس تحت — الرسم بيفتح بعد ما تختار.</div>';
+              $('typeState').className='typeState bad';
+              $('typeState').textContent='اختار نوع القطعة من فوق عشان يفتح الرسم.';
+              var cf0=$('confirmType'); if(cf0) cf0.hidden=true;
+              [].slice.call(document.querySelectorAll('#typeChips button')).forEach(function(b){ b.className=''; b.textContent=(ENGINE&&ENGINE.GARMENTS[b.getAttribute('data-k')]&&ENGINE.GARMENTS[b.getAttribute('data-k')].name)||b.getAttribute('data-k'); });
+              var g0=$('genBtn'); if(g0) g0.disabled=true;
+              try{ if(window.__renderDesignOpts) window.__renderDesignOpts('tee'); }catch(e){}
+            }
+            var cv=P.maskCanvas(r,120),box=$('mask');
+            if(cv&&box){box.hidden=false;box.width=cv.width;box.height=cv.height;
+              var cap=$('maskCap'); if(cap) cap.hidden=false;
+              var bg=box.getContext('2d');bg.clearRect(0,0,box.width,box.height);bg.drawImage(cv,0,0);}
+            try{ renderReadBox(r); }catch(e){}
+            var SL={short:'قصير',long:'طويل',none:'بدون'}, NK={crew:'دائرية',v:'V',collar:'ياقة',hood:'كابوشون',stand:'واقفة',none:'—'};
+            $('photoMsg').textContent='شفنا التفاصيل دي في الصورة. أكّد طريقة تنفيذها قبل الرسم عشان الباترون ما يطلعش ناقص.';
+          }else{
+            $('photoMsg').textContent='الصورة ما اتقرأتش ('+((r&&r.why)||'?')+') — اختار النوع والمقاس يدويًا.';
+          }
+        }).catch(function(e){$('photoMsg').textContent='خطأ: '+String(e.message||e);});
+      }catch(e){$('photoMsg').textContent='خطأ: '+String(e.message||e);}
+    };
+    img.onerror=function(){$('photoMsg').textContent='الصورة ما اتحمّلتش.';};
+    img.src=URL.createObjectURL(f);
+  });
+
+  /* ---- deleting the photo: the preview, the mask, the reading and any type it suggested ----
+     A type that came from a photo must not survive the photo: it was never confirmed by the
+     client, and the drawing stays locked until they choose one themselves. */
+  $('photoClear').addEventListener('click',function(){
+    var p=$('photo'); if(p) p.value='';
+    var pv=$('photoPrev'); if(pv){ pv.hidden=true; pv.removeAttribute('src'); }
+    var btn=$('photoBtn'); if(btn) btn.textContent='ارفع صورة القطعة';
+    var pc=$('photoClear'); if(pc) pc.hidden=true;
+    window.__CLIENT_PHOTO='';
+    PHOTO=null; PHOTOBYTES=null; GUESS=null;
+    try{ var mb=$('mask'); if(mb){ mb.hidden=true; var mg=mb.getContext('2d'); if(mg) mg.clearRect(0,0,mb.width,mb.height); } }catch(e){}
+    try{ var cap=$('maskCap'); if(cap) cap.hidden=true; }catch(e){}
+    try{ var gb=$('guessBox'); if(gb) gb.hidden=true; }catch(e){}
+    /* a suggestion is not a choice: clear it and make the client pick again */
+    SELTYPE=null; TYPE_OK=false;
+    try{
+      var ts=$('typeState');
+      if(ts){ ts.className='typeState'; ts.textContent='اختار نوع القطعة من فوق عشان يفتح الرسم.'; }
+      [].slice.call(document.querySelectorAll('#typeChips button')).forEach(function(b){
+        var k=b.getAttribute('data-k');
+        b.className='';
+        b.textContent=(ENGINE&&ENGINE.GARMENTS&&ENGINE.GARMENTS[k]&&ENGINE.GARMENTS[k].name)||k;
+      });
+      var g0=$('genBtn'); if(g0) g0.disabled=true;
+      var cf=$('confirmType'); if(cf) cf.hidden=true;
+      if(window.__renderDesignOpts) window.__renderDesignOpts('tee');
+    }catch(e){}
+    try{ var rb=$('readBox'); if(rb){ rb.hidden=true; rb.innerHTML=''; } }catch(e){}
+    PENDING_DET=[]; DET_YES={}; try{ refreshGate(); }catch(e){}
+    $('photoMsg').textContent='اتمسحت الصورة. ارفع غيرها، أو اختار النوع والمقاسات بنفسك.';
+  });
+
+  function reason(r){
+    var m={no_points:'مفيش نقط كافية على الكود. كلّم الورشة تجددلك.',unauthorized:'انتهت الجلسة — ادخل بالكود تاني.',
+      not_found:'الطلب مش موجود.',no_files:'الملفات ما وصلتش — جرّب تولّد تاني.',files_too_large:'الملفات كبيرة عن الحد.',
+      drive_failed:'ما قدرتش أحفظ الملف في درايف — ماتخصمش حاجة.',busy:'الجسر مشغول — جرّب بعد لحظة.'};
+    return m[r]||('ما تمش ('+(r||'?')+').');
+  }
+  var MEAS=[['B','الصدر'],['W','الوسط'],['Hip','الأرداف'],['SL','طول الكم'],['L','الطول']];
+  function when(iso){ if(!iso) return ''; try{ var d=new Date(iso); return d.toLocaleDateString('ar-EG')+' '+d.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'}); }catch(e){ return String(iso); } }
+  function measLine(m){
+    if(!m) return '';
+    var out=[]; MEAS.forEach(function(k){ if(m[k[0]]!=null&&m[k[0]]!=='') out.push(k[1]+' '+m[k[0]]); });
+    return out.length? out.join(' · ')+' سم' : '';
+  }
+  function pieceRows(E,res){
+    return (res.pieces||[]).map(function(p){
+      var b=E.bbox(p.cut||p.pts)||{w:0,h:0};
+      var fold=(p.lines||[]).some(function(l){return l.type==='fold'||l.name==='cf';});
+      return {n:String(p.name||p.label||p.code||'قطعة'),q:Number(p.qty||1),
+              w:Math.round(b.w),h:Math.round(b.h),f:fold?1:0};
+    });
+  }
+  function detHTML(meta){
+    if(!meta) return '';
+    var h='<div class="dh">'+(meta.garment||meta.type||'باترون')+' · مقاس '+(meta.size||'—')+'</div>';
+    var mm=measLine(meta.meas); if(mm) h+='<div class="dm">مقاسات الجسم: '+mm+'</div>';
+    if(meta.date) h+='<div class="dm">التاريخ: '+when(meta.date)+'</div>';
+    var pcs=meta.pcs||[];
+    h+='<div class="dp">القطع: '+pcs.length+' قطعة</div>';
+    pcs.forEach(function(p){
+      h+='<div class="dr"><b>'+p.n+(p.f?' <span class="arw">(على الثنية)</span>':'')+'</b><span>×'+p.q+' · '+p.w+' × '+p.h+' سم</span></div>';
+    });
+    return h;
+  }
+  /* ---- رسومات القطع: كل قطعة بخط قصها وثنيتها، زي صفحة المحرك ---- */
+  function pieceArt(pc){
+    var pts=(pc.cut&&pc.cut.length)?pc.cut:(pc.pts||[]);
+    if(!pts.length) return '';
+    var x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+    pts.forEach(function(q){ if(q.x<x0)x0=q.x; if(q.x>x1)x1=q.x; if(q.y<y0)y0=q.y; if(q.y>y1)y1=q.y; });
+    var w=Math.max(1,x1-x0), h=Math.max(1,y1-y0), pad=6, W=150, H=150;
+    var k=Math.min((W-pad*2)/w,(H-pad*2)/h);
+    var ox=pad+Math.max(0,(W-pad*2-w*k)/2), oy=pad+Math.max(0,(H-pad*2-h*k)/2);
+    function T(q){ return [(ox+(q.x-x0)*k).toFixed(1)+','+(oy+(y1-q.y)*k).toFixed(1)]; }
+    var g='<svg viewBox="0 0 '+W+' '+H+'" xmlns="http://www.w3.org/2000/svg">';
+    g+='<rect x="0" y="0" width="'+W+'" height="'+H+'" fill="#fff"/>';
+    g+='<polygon points="'+pts.map(T).join(' ')+'" fill="none" stroke="#0B1F3A" stroke-width="1.4"/>';
+    (pc.lines||[]).forEach(function(l){
+      if(!l.pts||l.pts.length<2) return;
+      var col=(l.type==='fold')?'#C9A227':(l.type==='grain'?'#8A94A3':'#5C6B80');
+      var dash=(l.type==='fold')?'4 3':(l.type==='grain'?'6 3':'2 2');
+      g+='<polyline points="'+l.pts.map(T).join(' ')+'" fill="none" stroke="'+col+'" stroke-width="'+(l.type==='grain'?1:0.9)+'" stroke-dasharray="'+dash+'"/>';
+    });
+    (pc.notches||[]).forEach(function(n){
+      if(!n.a||!n.b) return;
+      g+='<line x1="'+T(n.a)[0]+'" y1="'+T(n.a)[1]+'" x2="'+T(n.b)[0]+'" y2="'+T(n.b)[1]+'" stroke="#C0392B" stroke-width="1.1"/>';
+    });
+    g+='</svg>';
+    return g;
+  }
+  function artHTML(E,pieces){
+    if(!pieces||!pieces.length) return '';
+    return pieces.map(function(pc){
+      var b=E.bbox(pc.cut||pc.pts)||{w:0,h:0};
+      var fold=(pc.lines||[]).some(function(l){return l.type==='fold';});
+      return '<div class="pc">'+pieceArt(pc)+'<b>'+String(pc.name||pc.label||'قطعة')+(fold?' (على الثنية)':'')+'</b>'+
+             '<span>×'+Number(pc.qty||1)+' · '+Math.round(b.w)+' × '+Math.round(b.h)+' سم</span></div>';
+    }).join('');
+  }
+  function photoDataURL(){
+    var img=$('photoPrev');
+    if(!img||!img.src||img.hidden) return '';
+    try{
+      var mx=520,w=img.naturalWidth||img.width,h=img.naturalHeight||img.height;
+      if(!w||!h) return '';
+      var k=Math.min(1,mx/Math.max(w,h)),c=document.createElement('canvas');
+      c.width=Math.round(w*k); c.height=Math.round(h*k);
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+      return c.toDataURL('image/jpeg',0.72);
+    }catch(e){ return ''; }
+  }
+  function saveFile(name,text,mime){
+    var blob=new Blob([text],{type:mime||'text/plain;charset=utf-8'});
+    var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
+    document.body.appendChild(a);a.click();
+    setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},1500);
+  }
+  $('dlPlt').addEventListener('click',function(){
+    if(!GEN){$('outMsg').textContent='مفيش باترون متولّد لسه.';return;}
+    saveFile('batron-'+GEN.type+'-'+GEN.eu+'-'+GEN.rid.split('-').pop()+'.plt',GEN.plt,'application/octet-stream');
+  });
+  $('dlDxf').addEventListener('click',function(){
+    if(!GEN){$('outMsg').textContent='مفيش باترون متولّد لسه.';return;}
+    saveFile('batron-'+GEN.type+'-'+GEN.eu+'-'+GEN.rid.split('-').pop()+'.dxf',GEN.dxf,'application/dxf');
+  });
+  function saveDataUrl(name,url){
+    var a=document.createElement('a');a.href=url;a.download=name;
+    document.body.appendChild(a);a.click();setTimeout(function(){a.remove();},1500);
+  }
+  /* نفس محرك الورشة: SVG بوحدة = ١ مم عشان يفتح في الفوتوشوب بالمقاس، ومعه PNG شفاف للمعاينة */
+  $('dlPs').addEventListener('click',function(){
+    if(!GEN||!GEN.pieces){$('outMsg').textContent='مفيش باترون متولّد لسه.';return;}
+    var nm='batron-'+GEN.type+'-'+GEN.eu+'-'+GEN.rid.split('-').pop()+'-ps';
+    try{
+      saveFile(nm+'.svg',ENGINE.toSVGps(GEN.pieces,{label:nm}),'image/svg+xml');
+      setTimeout(function(){
+        try{var p=ENGINE.psPNG(GEN.pieces,{pxPerMm:2});saveDataUrl(nm+'.png',p.dataUrl);}catch(e){}
+      },450);
+    }catch(e){
+      $('outMsg').textContent='التصدير للفوتوشوب وقف: '+String(e.message||e);
+    }
+  });
+
+  function generate(){
+    if(!S||BUSY)return;
+    $('genErr').textContent='';$('outMsg').textContent='';
+    if(!TYPE_OK){$('genErr').textContent='أكّد نوع القطعة الأول — اضغط على النوع الصح.';return;}
+    var _pd=pendingDetails();
+    if(_pd.length){$('genErr').textContent='الرسم موقوف — فيه تفاصيل محتاجة تأكيد. شوف تحت.';return;}
+    /* قرار Labeeb: رصيد صفر = الحساب موقوف. مفيش رسم ولا تنفيذ لحد ما العميل يكلم الورشة. */
+    if(C&&Number(C.balance)<1){$('genErr').textContent='الرصيد صفر ('+C.balance+') — الحساب موقوف. مفيش رسم ولا تنفيذ لحد ما تكلم الورشة ويجدّدوا الرصيد.';return;}
+    if(!ENGINE){$('genErr').textContent='المحرك لسه بيحمّل — استنى لحظة وجرّب.';return;}
+    var E=ENGINE;
+    var m=(window.__meas&&window.__meas())||null;
+    if(!m){$('genErr').textContent='اختار مقاس من الجدول أو اكتب مقاساتك.';return;}
+    var MODELNAME=(($('modelName')&&$('modelName').value)||'').trim();
+    var type=SELTYPE||'tee';
+    var b=$('genBtn');BUSY=true;busyMark(b,'<span class="spin dark"></span>جارٍ التوليد');
+    b.innerHTML='<span class="spin dark"></span>جارٍ التوليد';
+    /* one request id per attempt: a retry after a lost answer lands on the same row, and the
+       bridge refuses to debit it twice */
+    if(!REQID)REQID='c-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7);
+    var rid=REQID;
+    var plt,dxf,pieces,label,ver,pcs,meas;
+    try{
+      var r=E.draft(type,m,DESIGN[type]||{});
+      pieces=r.pieces.length;
+      pcs=pieceRows(E,r); meas={B:m.B,W:m.W,Hip:m.Hip,SL:m.SL,L:m.L,TL:m.TL};
+      var NOTES='Batron '+type+' '+m.eu+(MODELNAME?(' — '+MODELNAME):'');
+      plt=E.toPLT(r.pieces,{notes:NOTES});
+      dxf=E.toDXF(r.pieces,{notes:NOTES});
+      label=((E.GARMENTS[type]||{}).name||type)+' '+m.eu;
+      ver='a2-'+type+'-'+m.eu;
+    }catch(e){
+      BUSY=false;busyDone(b);
+      $('genErr').textContent='الرسم وقف: '+String(e.message||e);return;
+    }
+    /* the trial bridge needs a long breath for a PLT+DXF payload: 60s, not 12 */
+    call({type:'client_generate',session:S,request_id:rid,spec_version:ver,spec_label:label,
+          rules_fingerprint:'rf-a2-1',files:{plt:plt,dxf:dxf}},60000).then(function(o){
+      BUSY=false;busyDone(b);
+      if(!o||!o.ok){$('genErr').textContent=reason(o&&o.reason);return;}
+      GEN={plt:plt,dxf:dxf,type:type,eu:m.eu,rid:rid,pieces:r.pieces};
+      if(typeof o.balance==='number'&&C)C.balance=o.balance;
+      REQID=null;
+      $('outCard').hidden=false;
+      $('outInfo').textContent=pieces+' قطعة · '+label+' · PLT '+plt.length+' حرف · DXF '+dxf.length+' حرف'
+        +(o.bytes?(' · '+o.bytes+' بايت'):'');
+      $('outMsg').textContent=o.duplicate?('الطلب ده كان اتولّد قبل كده — مفيش خصم تاني. الرصيد: '+((C&&C.balance)!==undefined?C.balance:'—')):
+        ('تم. اتخصمت نقطة واحدة · الرصيد الحالي: '+((C&&C.balance)!==undefined?C.balance:'—'));
+      $('outDet').innerHTML=detHTML({garment:((E.GARMENTS[type]||{}).name||type),size:m.eu,date:new Date().toISOString(),meas:meas,pcs:pcs});
+      $('outDet').hidden=false;
+      $('pieceArt').innerHTML=artHTML(E,r.pieces);
+      $('pieceArt').hidden=false;
+      $('outCard').scrollIntoView({behavior:'smooth',block:'start'});
+      try{ mkReset(); $('mkCard').hidden=false;
+        var mb=$('mkBtn');
+        if(mb&&C&&Number(C.balance)<1){ mb.disabled=true; mb.textContent='الحساب موقوف — الرصيد صفر'; mkMsg('الرصيد صفر — الحساب موقوف. مفيش رسم ولا تنفيذ لحد ما تكلم الورشة ويجدّدوا الرصيد.'); }
+      }catch(e){}
+      refresh();
+    }).catch(function(e){
+      BUSY=false;busyDone(b);
+      $('genErr').textContent=slowMsg(e)+' ('+String(e.message||e)+')';
+    });
+  }
+  $('genBtn').addEventListener('click',generate);
+  /* ---- steps ٣ و٤: جدول المقاسات / مقاساتي، والمراجعة قبل الرسم ----
+     نفس جدول المحرك ونفس منطق المقاسات، بس جوّه صفحة العميل. */
+  var SZ={mode:'table',group:'kids',row:3,system:'eu',manual:{H:128,B:63,W:56,Hip:68,SL:42,L:50,TL:66}};
+  var LBL={tee:'تيشيرت',hoodie:'هودي',sweat:'سويت شيرت',jacket:'جاكيت بسحاب',tracksuit:'ترينج (جاكيت + بنطال)',coat:'بالطو',shirt:'قميص',pants:'بنطال',nightdress:'قميص نوم',camisole:'كميزول'};
+  var FIT={slim:'ضيقة',regular:'عادية',oversize:'واسعة'};
+  var SLV={short:'قصير',long:'طويل',none:'بدون'};
+  var NCK={crew:'دائري',v:'V',collar:'ياقة',hood:'كابوشون',stand:'واقفة',none:'—'};
+  var PKT={none:'بدون',patch:'خلفي',kangaroo:'كنغر',cargo:'كارجو بقلاب'};
+  function numv(v,d){var n=parseFloat(v);return isFinite(n)&&n>0?n:d;}
+  function sizeRows(){ return (ENGINE&&ENGINE.SIZES&&ENGINE.SIZES[SZ.group])||[]; }
+  window.__meas=function(){
+    if(SZ.mode==='manual'){
+      var mm={H:numv(SZ.manual.H,128),B:numv(SZ.manual.B,63),W:numv(SZ.manual.W,56),
+              Hip:numv(SZ.manual.Hip,68),SL:numv(SZ.manual.SL,42),L:numv(SZ.manual.L,50),
+              TL:numv(SZ.manual.TL,66)};
+      mm.eu='CUSTOM'; mm.ar='مقاساتي'; mm.label='مقاساتي'; return mm;
+    }
+    var rows=sizeRows(); if(!rows.length) return null;
+    var r=rows[Math.min(SZ.row,rows.length-1)]; if(!r) return null;
+    var c=Object.assign({},r);
+    c.label=(SZ.system==='eu'?'EU ':'')+(SZ.system==='eu'?r.eu:r.ar);
+    return c;
+  };
+  function renderSizeTable(){
+    var t=$('sizeTable'); if(!t) return;
+    var rows=sizeRows(); if(!rows.length){ t.innerHTML=''; return; }
+    var hasCat=rows.some(function(r){return !!r.cat;});
+    var h='<thead><tr><th>'+(SZ.system==='eu'?'EU':'عربي')+'</th>'+(hasCat?'<th>كتالوج</th>':'')+'<th>طول</th><th>صدر</th><th>وسط</th><th>أرداف</th><th>كم</th><th>قطعة</th></tr></thead><tbody>';
+    rows.forEach(function(r,i){
+      h+='<tr data-i="'+i+'" aria-selected="'+(i===SZ.row)+'"><td><b>'+(SZ.system==='eu'?r.eu:r.ar)+'</b></td>'+(hasCat?'<td>'+(r.cat||'—')+'</td>':'')+'<td>'+r.H+'</td><td>'+r.B+'</td><td>'+r.W+'</td><td>'+r.Hip+'</td><td>'+r.SL+'</td><td>'+r.L+'</td></tr>';
+    });
+    t.innerHTML=h+'</tbody>';
+    [].slice.call(t.querySelectorAll('tbody tr')).forEach(function(tr){
+      tr.addEventListener('click',function(){ SZ.row=parseInt(tr.getAttribute('data-i'),10); renderSizeTable(); renderReview(); });
+    });
+  }
+  function renderManual(){
+    ['H','B','W','Hip','SL','L','TL'].forEach(function(k){
+      var el=$('m-'+k); if(!el) return;
+      el.value=SZ.manual[k];
+      el.oninput=function(){ SZ.manual[k]=el.value; renderReview(); };
+    });
+  }
+  function designNow(){ try{ return DESIGN[SELTYPE||'tee']||{}; }catch(e){ return {}; } }
+  function renderReview(){
+    var box=$('review'); if(!box) return;
+    var type=SELTYPE||'tee', d=designNow(), m=window.__meas();
+    var model=(($('modelName')&&$('modelName').value)||'').trim();
+    if(!m){ box.innerHTML='<div class="mut">المحرك لسه بيحمّل — الجدول هيظهر بعد لحظة.</div>'; return; }
+    var isPants=(type==='pants');
+    var rows=[
+      ['نوع القطعة',LBL[type]||type,''],
+      ['القصة',FIT[d.fit]||'عادية','']
+    ];
+    if(!isPants){
+      rows.push(['الكم',SLV[d.sleeve]||'—','']);
+      rows.push(['الرقبة',NCK[d.neck]||'—','']);
+    }
+    rows.push(['الجيوب',PKT[d.pockets]||'—','']);
+    rows.push(['الموديل',model||'—','']);
+    rows.push(['المقاس',m.label+(m.cat?(' · '+m.cat):''),SZ.mode==='table'?'من الجدول':'يدوي']);
+    rows.push(['طول / صدر / وسط / أرداف',m.H+' / '+m.B+' / '+m.W+' / '+m.Hip+' سم','']);
+    rows.push(isPants
+      ? ['طول البنطال',(m.TL||m.L)+' سم','']
+      : ['طول الكم / طول القطعة',m.SL+' / '+m.L+' سم','']);
+    /* the trouser fields replace the shirt ones, both ways, every time the type changes */
+    try{
+      var lTL=$('lblTL'),lSL=$('lblSL'),lL=$('lblL');
+      if(lTL) lTL.hidden=!isPants;
+      if(lSL) lSL.hidden=isPants;
+      if(lL) lL.hidden=isPants;
+    }catch(e){}
+    box.innerHTML=rows.map(function(r){
+      return '<div class="r"><span>'+r[0]+'</span><b>'+r[1]+(r[2]?(' <span class="tag">'+r[2]+'</span>'):'')+'</b></div>';
+    }).join('');
+    try{ refreshGate(); }catch(e){}
+    var note=$('sizeNote');
+    if(note) note.textContent=(SZ.mode==='table')
+      ? 'الجدول ده مقاسات جسم — المحرك بيضيف الراحة حسب نوع القطعة.'
+      : 'المقاسات اللي بتدخلها هي مقاسات الجسم بالسنتيمتر.';
+  }
+  /* ---- the export gate: a model that carries stripes or a drawcord has a method nobody has
+     confirmed yet, so its pattern is not drawn at all. Nothing is dropped silently either: the
+     model is held, with the reason in front of the client, and the review stays readable. ---- */
+  /* ---- every detail carries its own method, and only a method the engine can actually
+     build counts as confirmed. One detail at a time, no general «تمام», and nothing is
+     removed to get the drawing open. ---- */
+  var METHOD={stripes:null,drawcord:null};
+  var METHODS={
+    stripes:[['applied','شريط مخيط فوق القماش',1],
+             ['split','شريط داخل تقسيم هندسي',0],
+             ['print','طباعة',0]],
+    drawcord:[['two','حبل خارج من فتحتين على الباند',1],
+              ['one','حبل خارج من فتحة واحدة في النص',0]]
+  };
+  function detailKeys(){
+    /* a detail stays pending until its own method is confirmed — changing the garment type
+       or re-picking an option must not quietly empty the list and open the drawing */
+    var out=[];
+    PENDING_DET.forEach(function(x){ if(out.indexOf(x.k)<0) out.push(x.k); });
+    var d=DESIGN[SELTYPE||'']||{};
+    if(d.legStripes==='side2'&&out.indexOf('stripes')<0) out.push('stripes');
+    if(d.drawcord==='on'&&out.indexOf('drawcord')<0) out.push('drawcord');
+    return out;
+  }
+  function detailName(k){ return k==='stripes'?'الشريطين على الجنب':'رباط الحزام'; }
+  function methodOk(k){
+    var m=METHOD[k]; if(!m||!m.confirmed||!m.supported) return false;
+    if(k==='stripes') return (DESIGN[SELTYPE||'']||{}).legStripes==='side2';
+    return (DESIGN[SELTYPE||'']||{}).drawcord==='on';
+  }
+  function pendingDetails(){
+    return detailKeys().filter(function(k){return !methodOk(k);}).map(detailName);
+  }
+  window.__pendingDetails=pendingDetails;
+  function methodRow(k){
+    var m=METHOD[k]||{choice:METHODS[k][0][0],confirmed:false,supported:true};
+    METHOD[k]=m;
+    var opts=METHODS[k].map(function(o){
+      return '<option value="'+o[0]+'"'+(o[0]===m.choice?' selected':'')+'>'+o[1]+(o[2]?'':' — مش مدعوم في المحرك')+'</option>';
+    }).join('');
+    var done=m.confirmed&&m.supported;
+    return '<div class="mrow" data-k="'+k+'" style="margin-top:8px">'
+      +'<div style="font-weight:700;margin-bottom:4px">'+detailName(k)+'</div>'
+      +'<select data-mk="'+k+'" style="width:100%;padding:9px;border-radius:9px;border:1px solid var(--line);font-family:inherit;font-size:13px">'+opts+'</select>'
+      +(done
+        ? '<div style="margin-top:6px;color:#1b5e20;font-weight:700">اتأكد: '+(METHODS[k].filter(function(o){return o[0]===m.choice;})[0]||['','—'])[1]+'</div>'
+        : '<button class="b1" type="button" data-ok="'+k+'" style="width:auto;padding:9px 16px;margin-top:6px">أكّد '+detailName(k)+'</button>')
+      +'</div>';
+  }
+  function refreshGate(){
+    var g=document.getElementById('genBtn'); if(!g) return;
+    var box=document.getElementById('gateMsg');
+    if(!box){
+      box=document.createElement('div'); box.id='gateMsg'; box.className='locked';
+      box.style.marginTop='8px';
+      var rv=document.getElementById('review');
+      if(rv&&rv.parentNode) rv.parentNode.insertBefore(box,rv.nextSibling);
+    }
+    /* zero balance = account stopped: the drawing button itself says so, not only the click */
+    if(BAL_FRESH && C && Number(C.balance)<1){
+      g.disabled=true; g.textContent='الحساب موقوف — الرصيد صفر';
+      box.innerHTML='<b>الحساب موقوف:</b> الرصيد صفر — مفيش رسم ولا تنفيذ لحد ما تكلم الورشة ويجدّدوا الرصيد.';
+      box.hidden=false; return;
+    }
+    g.textContent='ارسم الباترون (نقطة واحدة)';
+    var keys=detailKeys();
+    /* only a detail still owed a method keeps the drawing shut; a confirmed one stays visible
+       as a green line but no longer blocks */
+    var need=keys.filter(function(k){return !methodOk(k);});
+    if(need.length){
+      g.disabled=true;
+      box.innerHTML='<b>الرسم موقوف لحد ما تتأكد طريقة تنفيذ:</b> '+need.map(detailName).join(' · ')+'.'
+        +need.map(methodRow).join('')
+        +'<div style="margin-top:8px;font-size:12px">راجع التصميم براحتك. الرسم يفتح لما كل تفصيلة تتأكد بطريقة المحرك يقدر ينفذها.</div>';
+      box.hidden=false;
+      [].slice.call(box.querySelectorAll('select[data-mk]')).forEach(function(sel){
+        sel.onchange=function(){
+          var k=sel.getAttribute('data-mk');
+          METHOD[k]={choice:sel.value,confirmed:false,supported:!!(METHODS[k].filter(function(o){return o[0]===sel.value;})[0]||[])[2]};
+          renderReview();
+        };
+      });
+      [].slice.call(box.querySelectorAll('button[data-ok]')).forEach(function(b){
+        b.onclick=function(){
+          var k=b.getAttribute('data-ok'), m=METHOD[k]||{};
+          var row=METHODS[k].filter(function(o){return o[0]===m.choice;})[0]||METHODS[k][0];
+          m.choice=row[0]; m.supported=!!row[2]; m.confirmed=true; METHOD[k]=m;
+          if(m.supported){
+            var t=SELTYPE; if(t){ var d=DESIGN[t]||{}; DESIGN[t]=d;
+              if(k==='stripes') d.legStripes='side2'; else d.drawcord='on';
+              PENDING_DET=PENDING_DET.filter(function(x){return x.k!==k;});
+              if(window.__renderDesignOpts) window.__renderDesignOpts(t);
+            }
+          }
+          renderReview();
+        };
+      });
+    }else{
+      box.hidden=true;
+      if(S&&TYPE_OK&&!BUSY) g.disabled=false;
+    }
+    /* the type line follows the gate: it must not keep saying «الرسم موقوف» after it opened */
+    try{
+      var ts=document.getElementById('typeState');
+      if(ts&&TYPE_OK){
+        var nm=(ENGINE&&ENGINE.GARMENTS&&ENGINE.GARMENTS[SELTYPE]&&ENGINE.GARMENTS[SELTYPE].name)||SELTYPE||'';
+        ts.textContent='النوع المؤكد: '+nm+(need.length?' — الرسم موقوف على تفاصيل تحتاج تأكيد — شوف تحت.':' — تقدر ترسم الباترون.');
+      }
+    }catch(e){}
+  }
+  window.__refreshGate=refreshGate;
+  window.__review=renderReview;
+  window.__szRefresh=function(){ renderSizeTable(); renderReview(); };
+  (function(){
+    [].slice.call(document.querySelectorAll('#szMode button')).forEach(function(b){
+      b.addEventListener('click',function(){
+        SZ.mode=b.getAttribute('data-mode');
+        [].slice.call(document.querySelectorAll('#szMode button')).forEach(function(x){x.setAttribute('aria-pressed',String(x===b));});
+        var tm=$('tableMode'), mm=$('manualMode');
+        if(tm) tm.hidden=(SZ.mode!=='table');
+        if(mm) mm.hidden=(SZ.mode!=='manual');
+        renderReview();
+      });
+    });
+    [].slice.call(document.querySelectorAll('#szGroup button')).forEach(function(b){
+      b.addEventListener('click',function(){
+        SZ.group=b.getAttribute('data-group'); SZ.row=Math.min(SZ.row,Math.max(0,sizeRows().length-1));
+        [].slice.call(document.querySelectorAll('#szGroup button')).forEach(function(x){x.setAttribute('aria-pressed',String(x===b));});
+        var g=$('grp'); if(g) g.value=SZ.group;
+        fillSizes(ENGINE); renderSizeTable(); renderReview();
+      });
+    });
+    [].slice.call(document.querySelectorAll('#szSystem button')).forEach(function(b){
+      b.addEventListener('click',function(){
+        SZ.system=b.getAttribute('data-system');
+        [].slice.call(document.querySelectorAll('#szSystem button')).forEach(function(x){x.setAttribute('aria-pressed',String(x===b));});
+        renderSizeTable(); renderReview();
+      });
+    });
+    var mn=$('modelName'); if(mn) mn.addEventListener('input',renderReview);
+    renderManual(); renderSizeTable(); renderReview();
+  })();
+  $('grp').addEventListener('change',function(){if(ENGINE)fillSizes(ENGINE);});
+  /* ---- the same design choices the engine page offers, on the client's page ----
+     Every control starts on the engine's default for that garment, so nothing is required:
+     he can change any of them or none. */
+  var DESIGN={};
+  var DEFAULTS2={
+    tee:{sleeve:'long',fit:'regular',neck:'crew',pockets:'none',cuff:'none'},
+    hoodie:{sleeve:'long',fit:'regular',neck:'hood',pockets:'kangaroo',cuff:'rib'},
+    sweat:{sleeve:'long',fit:'regular',neck:'crew',pockets:'none',cuff:'rib',zip:'off'},
+    jacket:{sleeve:'long',fit:'regular',neck:'stand',pockets:'none',cuff:'none',zip:'on'},
+    tracksuit:{sleeve:'long',fit:'regular',neck:'stand',pockets:'none',cuff:'none',zip:'on',pocketsP:'cargo',legStripes:'side2'},
+    coat:{sleeve:'long',fit:'regular',neck:'collar',pockets:'patch',cuff:'none'},
+    shirt:{sleeve:'long',fit:'regular',neck:'collar',pockets:'patch',cuff:'rib'},
+    pants:{sleeve:'none',fit:'regular',neck:'none',pockets:'cargo',cuff:'none',legStripes:'off',drawcord:'off'},
+    nightdress:{sleeve:'short',fit:'regular',neck:'crew',pockets:'none',cuff:'none',length:'knee',slit:'off'},
+    camisole:{sleeve:'none',fit:'regular',neck:'v',pockets:'none',cuff:'none',length:'short',slit:'off'}
+  };
+  var OPT_LABELS={
+    sleeve:{label:'الكم',map:{none:'بدون',short:'قصير',long:'طويل'}},
+    fit:{label:'القصة',map:{slim:'ضيقة',regular:'عادية',oversize:'واسعة'}},
+    neck:{label:'الرقبة',map:{crew:'دائرية',v:'V',collar:'ياقة',hood:'كابوشون',stand:'واقفة',none:'—'}},
+    pockets:{label:'الجيوب',map:{none:'بدون',patch:'خلفي',kangaroo:'كنغر',cargo:'كارجو بقلاب'}},
+    legStripes:{label:'شريطين على الجنب',map:{side2:'شريطين',off:'بدون'}},
+    drawcord:{label:'رباط الحزام',map:{on:'رباط',off:'بدون'}},
+    zip:{label:'السحاب',map:{on:'بسحاب',off:'بدون سحاب'}},
+    cuff:{label:'الأساور',map:{none:'بدون',rib:'مطاط'}},
+    length:{label:'الطول',map:{knee:'للركبة',short:'قصير',long:'طويل'}}
+  };
+  function designDefaults(type){
+    var E=ENGINE, d={};
+    try{ d=Object.assign({},(E&&E.GARMENTS&&E.DEFAULTS)?{}:{});
+    }catch(e){}
+    return d;
+  }
+  function renderDesignOpts(type){
+    var box=document.getElementById('designOpts');
+    if(!box) return;
+    var base=DEFAULTS2[type]||{sleeve:'long',fit:'regular',neck:'crew',pockets:'none'};
+    if(!DESIGN[type]) DESIGN[type]=Object.assign({},base);
+    var d=DESIGN[type];
+    box.innerHTML='';
+    Object.keys(OPT_LABELS).forEach(function(k){
+      if(base[k]===undefined) return;
+      /* a control that does not apply to this garment (a trouser has no sleeve or neck) is not
+         shown at all: a dead dropdown reads like a mistake to the client */
+      if(base[k]==='none'&&k!=='pockets') return;
+      var wrap=document.createElement('div');
+      var lab=document.createElement('div'); lab.className='mut'; lab.style.fontSize='11px'; lab.textContent=OPT_LABELS[k].label;
+      var sel=document.createElement('select');
+      sel.style.cssText='width:100%;padding:9px;border-radius:9px;border:1px solid var(--line);font-family:inherit;font-size:13px';
+      var map=OPT_LABELS[k].map;
+      if(k==='pockets'&&type==='pants') map={none:'بدون',patch:'خلفي',cargo:'كارجو بقلاب'};
+      Object.keys(map).forEach(function(v){
+        var o=document.createElement('option'); o.value=v; o.textContent=map[v];
+        if(String(d[k])===v) o.selected=true;
+        sel.appendChild(o);
+      });
+      sel.addEventListener('change',function(){ d[k]=sel.value;
+        if(k==='legStripes'||k==='drawcord'){
+          var kk=(k==='legStripes'?'stripes':'drawcord');
+          var off=(k==='legStripes'?sel.value!=='side2':sel.value!=='on');
+          if(off){ PENDING_DET=PENDING_DET.filter(function(x){return x.k!==kk;}); }
+          else if(!PENDING_DET.some(function(x){return x.k===kk;})) PENDING_DET.push({k:kk,label:(kk==='stripes'?'الشريطين على الجنب':'رباط الحزام'),state:'طريقة التنفيذ مش معروفة'});
+        }
+        try{ if(window.__review) window.__review(); }catch(e){} });
+      wrap.appendChild(lab); wrap.appendChild(sel);
+      box.appendChild(wrap);
+    });
+  }
+  window.__renderDesignOpts=renderDesignOpts;
+
+  /* ---- design-edit request from the client's page ----
+     He writes it or draws it, the workshop does it, and the result comes back here big enough to
+     judge before the pattern is drawn. Nothing is required: a note alone or a drawing alone go. */
+  (function(){
+    var ED=[],DRAWN=false,EP2=null;
+    function $(i){return document.getElementById(i);}
+    function ep(){
+      if(EP2) return Promise.resolve(EP2);
+      return fetchT('./bridge-trial.json?t='+Date.now(),{cache:'no-store'},6000).then(function(r){return r.json();})
+        .then(function(j){EP2=(j&&j.exec)||null; if(!EP2) throw new Error('no bridge'); return EP2;});
+    }
+    function callEd(body,ms){
+      return ep().then(function(u){
+        return fetchT(u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)},Math.min(ms||12000,15000))
+          .then(function(r){
+            return r.text().then(function(t){
+              if(!t||!t.trim())throw new Error('noreply');
+              var o=null;
+              try{o=JSON.parse(t);}catch(e){throw new Error('noreply');}
+              return o||{};
+            });
+          });
+      });
+    }
+    function photoSrc(){
+      if(window.__CLIENT_PHOTO && window.__CLIENT_PHOTO.indexOf('data:')===0) return window.__CLIENT_PHOTO;
+      var pv=$('photoPrev');
+      if(pv && !pv.hidden && pv.src && pv.src.indexOf('data:')===0) return pv.src;
+      return '';
+    }
+    function setup(){
+      var img=$('edBase'),cv=$('edCanvas'),src=photoSrc();
+      if(!src){ $('edMsg').textContent='ارفع صورة القطعة الأول، وبعدها تقدر ترسم عليها.'; return false; }
+      img.onload=function(){
+        var w=img.naturalWidth||900,k=Math.min(1,1000/w);
+        cv.width=Math.round(w*k); cv.height=Math.round((img.naturalHeight||900)*k);
+        var g=cv.getContext('2d'); g.clearRect(0,0,cv.width,cv.height);
+        g.lineWidth=Math.max(3,Math.round(cv.width/220)); g.lineCap='round'; g.lineJoin='round'; g.strokeStyle='#E7C766';
+        DRAWN=false;
+      };
+      img.src=src;
+      return true;
+    }
+    function bind(){
+      var cv=$('edCanvas'); if(cv.__b) return; cv.__b=true;
+      var down=false;
+      function pt(e){ var r=cv.getBoundingClientRect(),t=(e.touches&&e.touches[0])||e;
+        return {x:(t.clientX-r.left)*(cv.width/r.width),y:(t.clientY-r.top)*(cv.height/r.height)}; }
+      function st(e){ down=true; var p=pt(e); var g=cv.getContext('2d'); g.beginPath(); g.moveTo(p.x,p.y); e.preventDefault(); }
+      function mv(e){ if(!down)return; var p=pt(e); var g=cv.getContext('2d'); g.lineTo(p.x,p.y); g.stroke(); DRAWN=true; e.preventDefault(); }
+      function en(){ down=false; }
+      cv.addEventListener('mousedown',st); cv.addEventListener('mousemove',mv); window.addEventListener('mouseup',en);
+      cv.addEventListener('touchstart',st,{passive:false}); cv.addEventListener('touchmove',mv,{passive:false}); cv.addEventListener('touchend',en);
+    }
+    $('edDrawBtn').addEventListener('click',function(){
+      $('edCanvasBox').hidden=false;
+      if(setup()) setTimeout(bind,60);
+    });
+    $('edClearBtn').addEventListener('click',function(){
+      var cv=$('edCanvas'); if(!cv.width)return; cv.getContext('2d').clearRect(0,0,cv.width,cv.height); DRAWN=false;
+    });
+    $('edSend').addEventListener('click',function(){
+      if(!S){ $('edMsg').textContent='سجّل دخول الأول.'; return; }
+      var note=($('edNote').value||'').trim();
+      var cv=$('edCanvas'), drawing=(DRAWN&&cv.width)?cv.toDataURL('image/png'):'';
+      var photo=photoSrc();
+      if(!photo){ $('edMsg').textContent='ارفع صورة القطعة الأول.'; return; }
+      if(!note&&!drawing){ $('edMsg').textContent='اكتب التعديل أو ارسمه — أي واحد يكفي.'; return; }
+      var key='rk-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
+      var b=$('edSend'); busyMark(b,'جارٍ الإرسال…');
+      $('edMsg').textContent='الطلب محفوظ على جهازك — بيتبعت…';
+      callEd({type:'client_edit_request',session:S,request_key:key,note:note,label:'قطعة',
+              details:'{"src":"client"}',
+      }).then(function(o){
+        busyDone(b);
+        if(!o||!o.ok){ $('edMsg').textContent='ما وصلش تأكيد من الجسر ('+((o&&o.reason)||'?')+') — جرّب تاني. الطلب محفوظ على جهازك.'; return; }
+        $('edMsg').textContent='الطلب وصل — رقم '+o.edit_id+'. الورشة بتنفّذه، والنتيجة هتظهر هنا.';
+        $('edNote').value=''; if(cv.width)cv.getContext('2d').clearRect(0,0,cv.width,cv.height); DRAWN=false;
+        load();
+      }).catch(function(e){ busyDone(b);
+        $('edMsg').textContent=slowMsg(e)+' الطلب محفوظ على جهازك.'; });
+    });
+    var ST={open:'مستني التنفيذ',working:'بيتنفّذ',done:'جاهز للاعتماد',approved:'معتمد',rejected:'مرفوض'};
+    /* an approval is a decision the client made: it is kept on this device so a refresh or the
+       5-second list refresh cannot quietly take it back */
+    function approvedSet(){
+      try{ var a=JSON.parse(localStorage.getItem('batron.approved')||'[]'); return a&&a.length?a:[]; }catch(e){ return []; }
+    }
+    function markApproved(id){
+      var a=approvedSet();
+      if(a.indexOf(id)<0){ a.push(id); try{ localStorage.setItem('batron.approved',JSON.stringify(a)); }catch(e){} }
+    }
+    var FILECACHE={},INFLIGHT={},SIG='';
+    function load(){
+      if(!S) return;
+      callEd({type:'client_edit_list',session:S}).then(function(o){
+        if(!o||!o.ok) return;
+        ED=o.edits||[];
+        var sig=ED.map(function(e){return e.edit_id+':'+e.status+':'+(e.result_file||'');}).join('|');
+        if(sig!==SIG){ SIG=sig; render(); }
+      }).catch(function(){});
+    }
+    /* the result photo is big: fetch it once, keep it, and give it time. */
+    function showFile(im,id,after){
+      if(FILECACHE[id]){ im.src=FILECACHE[id]; if(after)after(true); return; }
+      if(INFLIGHT[id]){ INFLIGHT[id].push({im:im,after:after}); return; }
+      INFLIGHT[id]=[{im:im,after:after}];
+      callEd({type:'client_edit_file',session:S,file_id:id},60000).then(function(o){
+        var url=(o&&o.ok)?('data:'+((o.file&&o.file.mime)||'image/jpeg')+';base64,'+o.file.b64):'';
+        if(url) FILECACHE[id]=url;
+        var waiters=INFLIGHT[id]||[]; delete INFLIGHT[id];
+        waiters.forEach(function(w){ if(url&&w.im){ w.im.src=url; } if(w.after) w.after(!!url); });
+      }).catch(function(){
+        var waiters=INFLIGHT[id]||[]; delete INFLIGHT[id];
+        waiters.forEach(function(w){ if(w.after) w.after(false); });
+      });
+    }
+    function render(){
+      var box=$('edList');
+      if(!ED.length){ box.innerHTML=''; return; }
+      box.innerHTML='';
+      ED.slice(0,4).forEach(function(e){
+        var row=document.createElement('div');
+        row.style.cssText='padding:10px 0;border-top:1px solid var(--line)';
+        var top=document.createElement('div');
+        top.style.cssText='display:flex;justify-content:space-between;gap:8px;align-items:baseline';
+        var t=document.createElement('b'); t.textContent=e.note||'تعديل على الصورة';
+        var bd=document.createElement('span'); bd.className='st '+(e.status==='done'?'delivered':'');
+        var isApproved=(e.status==='approved')||approvedSet().indexOf(e.edit_id)>=0;
+        bd.textContent=isApproved?'معتمد':(ST[e.status]||e.status);
+        top.appendChild(t); top.appendChild(bd); row.appendChild(top);
+        if(e.status==='done'&&e.result_file){
+          var im=document.createElement('img');
+          im.alt='نتيجة التعديل';
+          im.style.cssText='width:100%;max-height:520px;object-fit:contain;background:#fff;border-radius:12px;margin-top:8px;border:1px solid var(--line)';
+          row.appendChild(im);
+          var wait=document.createElement('div'); wait.className='mut'; wait.style.marginTop='4px';
+          wait.textContent='بتحمّل صورة التعديل…'; row.appendChild(wait);
+          showFile(im,e.result_file,function(ok){
+            wait.textContent=ok?'':'الصورة مش راضية تتحمّل — اضغط اعتمد التعديل أو جرّب تحديث الصفحة.';
+          });
+          var bar=document.createElement('div'); bar.style.cssText='display:flex;gap:8px;margin-top:8px';
+          var ok=document.createElement('button'); ok.className='b2'; ok.type='button';
+          var wasApproved=approvedSet().indexOf(e.edit_id)>=0;
+          ok.textContent=wasApproved?'اتعتمد ✓':'اعتمد التعديل';
+          ok.disabled=wasApproved;
+          ok.addEventListener('click',function(){
+            if(ok.disabled)return;
+            var m=document.getElementById('edMsg');
+            busyMark(ok,'جارٍ الاعتماد…');
+            callEd({type:'client_edit_approve',session:S,edit_id:e.edit_id}).then(function(o){
+              busyDone(ok);
+              if(o&&o.ok){
+                markApproved(e.edit_id);
+                ok.textContent='اتعتمد ✓'; ok.disabled=true;
+                if(m)m.textContent='التعديل اتاعتمد — كمّل المقاس واضغط ولّد الباترون.';
+                return;
+              }
+              var why=(o&&o.reason)||'?';
+              if(why==='unknown_action'){
+                /* the bridge has no approve action yet: keep the client's decision here and say so
+                   plainly instead of pretending it reached the workshop */
+                markApproved(e.edit_id);
+                ok.textContent='اتعتمد ✓ (محفوظ على جهازك)'; ok.disabled=true;
+                if(m)m.textContent='اعتمادك محفوظ على جهازك — والورشة عندها الطلب نفسه. كمّل المقاس واضغط ولّد الباترون.';
+                return;
+              }
+              if(m)m.textContent='ما وصل تأكيد من الجسر ('+why+') — جرّب تاني.';
+            }).catch(function(err){
+              busyDone(ok);
+              var m2=document.getElementById('edMsg');
+              if(m2)m2.textContent=slowMsg(err);
+            });
+          });
+          bar.appendChild(ok); row.appendChild(bar);
+        }else{
+          var w=document.createElement('div'); w.className='mut'; w.style.marginTop='6px';
+          w.textContent='الورشة بتشتغل عليه — النتيجة هتظهر هنا.';
+          row.appendChild(w);
+        }
+        box.appendChild(row);
+      });
+    }
+    window.__clientEditsLoad=load;
+    /* the card stays hidden for the client; the workshop page keeps the edit flow */
+    window.__clientEditShow=function(){ if(window.CLIENT_EDIT_UI===true){ $('editCard').hidden=false; load(); } };
+    setInterval(function(){
+      if(!S) return;
+      if(!document.hidden && window.CLIENT_EDIT_UI===true) load();
+    },5000);
+  })();
+
+  /* ---- ملف التعشيق (الماركر) ----
+     العرض والكمية بيدخلهم العميل. الترتيب والتعشيق علينا. الحساب كله محلي في المتصفح:
+     مفيش نداء للجسر، ومفيش خصم نقط تاني — النقطة المدفوعة هي نقطة الباترون نفسها. */
+  var MK=null;
+  function mkMsg(t){ var m=$('mkMsg'); if(m){ m.hidden=!t; m.textContent=t||''; } }
+  function mkArea(pts){ var a=0; for(var i=0;i<pts.length;i++){ var p=pts[i],q=pts[(i+1)%pts.length]; a+=p.x*q.y-q.x*p.y; } return Math.abs(a/2); }
+  function mkNum(id){ var v=parseFloat(($(id)&&$(id).value)||''); return isFinite(v)?v:null; }
+  function mkReset(){
+    MK=null;
+    var o=$('mkOut'); if(o) o.hidden=true;
+    var a=$('mkArt'); if(a) a.innerHTML='';
+    var n=$('mkNums'); if(n) n.innerHTML='';
+    mkMsg('');
+    var c=$('mkCard'); if(c) c.hidden=!GEN;
+  }
+  /* a piece copied deep enough that applySA can rebuild its cut line without touching the
+     pattern the client already generated */
+  function mkPieces(){
+    var sa=({tee:1.0,hoodie:1.0,sweat:1.0,jacket:1.0,tracksuit:1.0,coat:1.5,shirt:1.5,pants:1.2,nightdress:1.0,camisole:1.0})[GEN.type]||1.0;
+    var out=(GEN.pieces||[]).map(function(p){
+      return {key:p.key,name:p.name,code:p.code,label:p.code||p.name,qty:Number(p.qty||1),
+        segs:(p.segs||[]).map(function(sg){ return {name:sg.name,pts:(sg.pts||[]).map(function(q){return {x:q.x,y:q.y};})}; }),
+        pts:(p.pts||[]).map(function(q){return {x:q.x,y:q.y};}),
+        lines:(p.lines||[]).map(function(l){ return {type:l.type,name:l.name,pts:(l.pts||[]).map(function(q){return {x:q.x,y:q.y};})}; }),
+        extraNotches:(p.extraNotches||[]).map(function(n){return {type:n.type,seg:n.seg,cm:n.cm,f:n.f};})};
+    });
+    ENGINE.applySA(out,sa);
+    /* the bounding box the old layout used was measured before the allowance was added: it is
+       rebuilt here from the cut line, otherwise two pieces can overlap by the allowance */
+    out.forEach(function(p){ p.box=ENGINE.bbox((p.cut&&p.cut.length)?p.cut:p.pts); });
+    return {pieces:out,sa:sa};
+  }
+  function mkSegX(a,b,c,d){
+    var d1=(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x), d2=(b.x-a.x)*(d.y-a.y)-(b.y-a.y)*(d.x-a.x);
+    var d3=(d.x-c.x)*(a.y-c.y)-(d.y-c.y)*(a.x-c.x), d4=(d.x-c.x)*(b.y-c.y)-(d.y-c.y)*(b.x-c.x);
+    return ((d1>0)!==(d2>0))&&((d3>0)!==(d4>0));
+  }
+  function mkIn(pt,poly){
+    var c=false;
+    for(var i=0,j=poly.length-1;i<poly.length;j=i++){
+      var a=poly[i],b=poly[j];
+      if(((a.y>pt.y)!==(b.y>pt.y))&&(pt.x<(b.x-a.x)*(pt.y-a.y)/(b.y-a.y)+a.x)) c=!c;
+    }
+    return c;
+  }
+  function mkHit(A,B,gap){
+    if(A.b.x1+gap<=B.b.x0||B.b.x1+gap<=A.b.x0||A.b.y1+gap<=B.b.y0||B.b.y1+gap<=A.b.y0) return false;
+    var a=A.p,b=B.p;
+    for(var i=0;i<a.length;i++){
+      var a1=a[i],a2=a[(i+1)%a.length];
+      for(var j=0;j<b.length;j++){ if(mkSegX(a1,a2,b[j],b[(j+1)%b.length])) return true; }
+    }
+    if(mkIn(a[0],b)||mkIn(b[0],a)) return true;
+    return false;
+  }
+  function mkNestOne(items,W,gap,order){
+    var placed=[],maxY=0;
+    items.slice().sort(order).forEach(function(p){
+      var poly=(p.cut&&p.cut.length)?p.cut:p.pts, bb=p.box, spot=null;
+      var yTop=Math.round(maxY);
+      for(var y=0;y<=yTop&&!spot;y+=1){
+        for(var x=0;x+bb.w<=W+1e-6;x+=1){
+          var cand={p:poly,b:{x0:x,y0:y,x1:x+bb.w,y1:y+bb.h}};
+          var ok=true;
+          for(var i=0;i<placed.length;i++){ if(mkHit(cand,placed[i],gap)){ ok=false; break; } }
+          if(ok){ spot={x:x,y:y}; break; }
+        }
+      }
+      if(!spot) spot={x:0,y:maxY+gap};
+      placed.push({p:poly,b:{x0:spot.x,y0:spot.y,x1:spot.x+bb.w,y1:spot.y+bb.h},pc:p,dx:spot.x,dy:spot.y});
+      maxY=Math.max(maxY,spot.y+bb.h);
+    });
+    return {placed:placed,H:maxY};
+  }
+  /* أكتر من ترتيب بذرة، وناخد أقصر ماركر — أرخص من تدوير ومكسبه حقيقي */
+  function mkNest(items,W,gap){
+    var orders=[
+      function(x,y){ return (y.box.h-x.box.h)||(mkArea(y.pts)-mkArea(x.pts)); },
+      function(x,y){ return (y.box.w-x.box.w)||(mkArea(y.pts)-mkArea(x.pts)); },
+      function(x,y){ return (mkArea(y.pts)-mkArea(x.pts))||(y.box.h-x.box.h); }
+    ];
+    var best=null;
+    orders.forEach(function(o){
+      var r=mkNestOne(items,W,gap,o);
+      if(!best||r.H<best.H-1e-6) best=r;
+    });
+    return best;
+  }
+  function mkBuild(){
+    /* نفس قرار الرصيد: حساب موقوف ما بيعملش ماركر ولا ينفّذ حاجة */
+    if(C&&Number(C.balance)<1){ mkMsg('الرصيد صفر — الحساب موقوف. مفيش رسم ولا تنفيذ لحد ما تكلم الورشة ويجدّدوا الرصيد.'); var o0=$('mkOut'); if(o0) o0.hidden=true; return; }
+    if(!GEN||!GEN.pieces){ mkMsg('ارسم الباترون الأول، وبعدها اتعمل الماركر.'); return; }
+    var W=mkNum('mkW'), qty=mkNum('mkQty');
+    var gap=mkNum('mkGap'); if(gap===null||gap<0) gap=2;
+    var edge=mkNum('mkEdge'); if(edge===null||edge<0) edge=1;
+    var o=$('mkOut'); if(o) o.hidden=true;
+    if(W===null||W<=0){ mkMsg('اكتب عرض القماش بالسنتيمتر الأول — مفيش ماركر من غير العرض.'); return; }
+    if(qty===null||qty<1){ mkMsg('اكتب الكمية (عدد القطع) الأول — مفيش ماركر من غير كمية.'); return; }
+    qty=Math.round(qty);
+    var made=mkPieces(), ps=made.pieces;
+    var items=[];
+    /* الكمية اللي بيدخلها العميل = عدد القطع اللي هيتقصّها من القطعة دي، مضروبة في كمية القطعة نفسها
+       (أمام وخلف البنطال ×2، الحزام ×1) */
+    ps.forEach(function(p){ var n=Math.max(1,Number(p.qty||1))*qty; for(var i=0;i<n;i++) items.push(p); });
+    var biggest=0; items.forEach(function(p){ biggest=Math.max(biggest,p.box.w,p.box.h); });
+    var usable=W-2*edge;
+    if(biggest>usable+1e-6){
+      mkMsg('عرض القماش ('+W+' سم) أصغر من أكبر قطعة ('+Math.round(biggest)+' سم) — زوّد العرض أو قلّل هامش الحرف.');
+      return;
+    }
+    mkMsg('');
+    var t0=Date.now();
+    var nest=mkNest(items,usable,gap);
+    var ms=Date.now()-t0;
+    var pieceArea=0; items.forEach(function(p){ pieceArea+=mkArea((p.cut&&p.cut.length)?p.cut:p.pts); });
+    var L=nest.H+2*edge;
+    var rowH=ENGINE.layout(items,usable,gap).H+2*edge;
+    MK={W:W,L:L,gap:gap,edge:edge,qty:qty,sa:made.sa,nest:nest,pieces:items,
+        area:pieceArea,eff:pieceArea/(W*L)*100,rowH:rowH,ms:ms,type:GEN.type,eu:GEN.eu};
+    mkRender();
+  }
+  function mkRender(){
+    var W=MK.W,L=MK.L,e=MK.edge;
+    var parts=[];
+    MK.nest.placed.forEach(function(it){
+      var poly=it.p, d=poly.map(function(q,i){ return (i?'L':'M')+(q.x+it.dx+e).toFixed(2)+' '+(q.y+it.dy+e).toFixed(2); }).join(' ')+' Z';
+      parts.push('<path d="'+d+'" fill="rgba(11,31,58,.05)" stroke="#0b1f3a" stroke-width="0.8"/>');
+      (it.pc.lines||[]).forEach(function(l){
+        if(!l.pts||!l.pts.length) return;
+        var dd=l.pts.map(function(q,i){ return (i?'L':'M')+(q.x+it.dx+e).toFixed(2)+' '+(q.y+it.dy+e).toFixed(2); }).join(' ');
+        parts.push('<path d="'+dd+'" fill="none" stroke="'+(l.type==='grain'?'#1b8a3a':'#c0392b')+'" stroke-width="0.5" stroke-dasharray="'+(l.type==='grain'?'8 3':'3 2')+'"/>');
+      });
+      (it.pc.notches||[]).forEach(function(n){
+        parts.push('<path d="M'+(n.a.x+it.dx+e).toFixed(2)+' '+(n.a.y+it.dy+e).toFixed(2)+' L'+(n.b.x+it.dx+e).toFixed(2)+' '+(n.b.y+it.dy+e).toFixed(2)+'" stroke="#c0392b" stroke-width="0.7"/>');
+      });
+      var cx=it.dx+e+it.pc.box.w/2, cy=it.dy+e+it.pc.box.h-1.5;
+      parts.push('<text x="'+cx.toFixed(2)+'" y="'+cy.toFixed(2)+'" font-size="2.6" text-anchor="middle" fill="#0b1f3a" font-family="Helvetica,Arial">'+(it.pc.code||it.pc.name||'')+'</text>');
+    });
+    var art=$('mkArt');
+    if(art){
+      art.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+L+'" width="100%" height="'+(Math.round(420*L/W))+'">'
+        +'<rect x="0" y="0" width="'+W+'" height="'+L+'" fill="#fff"/>'+parts.join('')+'</svg>';
+    }
+    var saved=(MK.rowH-MK.L)/100;
+    var nums=$('mkNums');
+    if(nums) nums.innerHTML=
+      '<div class="dh">ماركر '+MK.W+' × '+Math.round(MK.L)+' سم · '+MK.pieces.length+' قطعة</div>'+
+      '<div class="dr"><b>عرض القماش</b><span>'+MK.W+' سم</span></div>'+
+      '<div class="dr"><b>طول الماركر</b><span>'+Math.round(MK.L)+' سم ('+(MK.L/100).toFixed(2)+' م)</span></div>'+
+      '<div class="dr"><b>مساحة القطع</b><span>'+Math.round(MK.area)+' سم²</span></div>'+
+      '<div class="dr"><b>نسبة الاستغلال</b><span>'+MK.eff.toFixed(1)+'٪</span></div>'+
+      '<div class="dr"><b>التخطيط القديم (صفوف)</b><span>'+Math.round(MK.rowH)+' سم · '+((MK.area/(MK.W*MK.rowH))*100).toFixed(1)+'٪</span></div>'+
+      '<div class="dr"><b>المتر المتوفر</b><span>'+(saved>=0?(saved.toFixed(2)+' م'):('أطول بـ '+Math.abs(saved).toFixed(2)+' م'))+'</span></div>'+
+      '<div class="dr"><b>بدل الخياطة داخل القطع</b><span>'+MK.sa+' سم</span></div>';
+    var out=$('mkOut'); if(out) out.hidden=false;
+  }
+  function mkSVGText(){
+    var W=MK.W,L=MK.L,e=MK.edge,p=[];
+    MK.nest.placed.forEach(function(it){
+      var d=it.p.map(function(q,i){ return (i?'L':'M')+(q.x+it.dx+e).toFixed(2)+' '+(q.y+it.dy+e).toFixed(2); }).join(' ')+' Z';
+      p.push('<path d="'+d+'" fill="none" stroke="#000" stroke-width="0.05"/>');
+      (it.pc.lines||[]).forEach(function(l){
+        if(!l.pts||!l.pts.length) return;
+        var dd=l.pts.map(function(q,i){ return (i?'L':'M')+(q.x+it.dx+e).toFixed(2)+' '+(q.y+it.dy+e).toFixed(2); }).join(' ');
+        p.push('<path d="'+dd+'" fill="none" stroke="'+(l.type==='grain'?'#0a0':'#a00')+'" stroke-width="0.04" stroke-dasharray="0.6 0.3"/>');
+      });
+      (it.pc.notches||[]).forEach(function(n){
+        p.push('<path d="M'+(n.a.x+it.dx+e).toFixed(2)+' '+(n.a.y+it.dy+e).toFixed(2)+' L'+(n.b.x+it.dx+e).toFixed(2)+' '+(n.b.y+it.dy+e).toFixed(2)+'" stroke="#a00" stroke-width="0.06"/>');
+      });
+      p.push('<text x="'+(it.dx+e+it.pc.box.w/2).toFixed(2)+'" y="'+(it.dy+e+it.pc.box.h-1).toFixed(2)+'" font-size="2.4" text-anchor="middle" fill="#000" font-family="Helvetica,Arial">'+(it.pc.code||it.pc.name||'')+'</text>');
+    });
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="'+(W*10)+'mm" height="'+(L*10)+'mm" viewBox="0 0 '+W+' '+L+'">'
+      +'<rect x="0" y="0" width="'+W+'" height="'+L+'" fill="#fff"/>'+p.join('')+'</svg>';
+  }
+  function mkPLTText(){
+    var e=MK.edge,U=40,out=['IN;SP1;'];
+    MK.nest.placed.forEach(function(it){
+      var d=it.p.map(function(q,i){ return (i?'':'PU')+Math.round((q.x+it.dx+e)*U)+','+Math.round((q.y+it.dy+e)*U)+(i?'':';PD;'); }).join('');
+      out.push(d+';PU;');
+    });
+    out.push('SP0;');
+    return out.join('\n');
+  }
+  function mkPDFText(){
+    var k=72/2.54, W=MK.W, L=MK.L, e=MK.edge;
+    var pw=W*k+2*28.35, ph=L*k+2*28.35;
+    var cs='q 1 0 0 -1 28.35 '+(ph-28.35).toFixed(2)+' cm\n'+k.toFixed(5)+' 0 0 '+k.toFixed(5)+' 0 0 cm\n';
+    MK.nest.placed.forEach(function(it){
+      var first=true;
+      it.p.forEach(function(q){
+        cs+=((q.x+it.dx+e).toFixed(2)+' '+(q.y+it.dy+e).toFixed(2)+' '+(first?'m':'l')+'\n'); first=false;
+      });
+      cs+='h S\n';
+      (it.pc.lines||[]).forEach(function(l){
+        if(!l.pts||l.pts.length<2) return;
+        cs+='[2 1] 0 d\n';
+        l.pts.forEach(function(q,i){ cs+=((q.x+it.dx+e).toFixed(2)+' '+(q.y+it.dy+e).toFixed(2)+' '+(i?'l':'m')+'\n'); });
+        cs+='[] 0 d S\n';
+      });
+      (it.pc.notches||[]).forEach(function(n){
+        cs+=(n.a.x+it.dx+e).toFixed(2)+' '+(n.a.y+it.dy+e).toFixed(2)+' m '+(n.b.x+it.dx+e).toFixed(2)+' '+(n.b.y+it.dy+e).toFixed(2)+' l S\n';
+      });
+    });
+    cs+='0.5 w\n';
+    cs+='Q\n';
+    var head='BT /F1 9 Tf 1 0 0 1 28.35 '+(ph-16).toFixed(2)+' Tm (Batron marker '+W+' x '+Math.round(L)+' cm - scale 1:1 - print at 100%) Tj ET\n';
+    var objs=[], body='';
+    function add(o){ objs.push(o); return objs.length; }
+    var font=add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
+    var cont=cs;
+    var contObj=add('<< /Length '+cont.length+' >>\nstream\n'+cont+'\nendstream');
+    var pagesObjIdx=objs.length+2;
+    var pageObj=add('<< /Type /Page /Parent '+pagesObjIdx+' 0 R /MediaBox [0 0 '+pw.toFixed(2)+' '+ph.toFixed(2)+'] /Resources << /Font << /F1 '+font+' 0 R >> >> /Contents '+contObj+' 0 R >>');
+    var pages=add('<< /Type /Pages /Kids ['+pageObj+' 0 R] /Count 1 >>');
+    var cat=add('<< /Type /Catalog /Pages '+pages+' 0 R >>');
+    var out='%PDF-1.4\n', offs=[];
+    objs.forEach(function(o,i){ offs.push(out.length); out+=(i+1)+' 0 obj\n'+o+'\nendobj\n'; });
+    var xref=out.length;
+    out+='xref\n0 '+(objs.length+1)+'\n0000000000 65535 f \n';
+    offs.forEach(function(o){ out+=('0000000000'+o).slice(-10)+' 00000 n \n'; });
+    out+='trailer\n<< /Size '+(objs.length+1)+' /Root '+cat+' 0 R >>\nstartxref\n'+xref+'\n%%EOF';
+    return {pdf:out,head:head};
+  }
+  window.__mkBuild=mkBuild;
+  /* test hooks (preview only): build a marker from a draft without spending a point */
+  window.__mkTest=function(type,eu,group,design){
+    return withEngine().then(function(E){
+      var row=null; (E.SIZES[group||'men']||[]).forEach(function(r){ if(String(r.eu)===String(eu)) row=r; });
+      if(!row) return 'no size';
+      GEN={type:type,eu:eu,pieces:E.draft(type,row,design||{}).pieces};
+      mkReset(); $('mkCard').hidden=false;
+      return 'ok';
+    });
+  };
+  /* preview-only: draw the pattern card from a draft so the client view can be inspected
+     without spending a point on the account */
+  window.__testArt=function(){
+    return withEngine().then(function(E){
+      if(!GEN) return 'no draft';
+      var pcs=GEN.pieces;
+      $('outCard').hidden=false;
+      $('outInfo').textContent=pcs.length+' قطعة · '+((E.GARMENTS[GEN.type]||{}).name||GEN.type)+' '+GEN.eu;
+      $('outDet').innerHTML=detHTML({garment:((E.GARMENTS[GEN.type]||{}).name||GEN.type),size:GEN.eu,date:new Date().toISOString(),meas:null,pcs:pieceRows(E,{pieces:pcs})});
+      $('outDet').hidden=false;
+      $('pieceArt').innerHTML=artHTML(E,pcs);
+      $('pieceArt').hidden=false;
+      return 'ok';
+    });
+  };
+  /* preview-only: pretend a balance so the zero-balance stop can be checked on screen */
+  window.__setBal=function(n){ if(C) C.balance=n; try{ $('cBalance').textContent=n; }catch(e){} return 'bal='+n; };
+  window.__mkOut=function(){
+    if(!MK) return 'no marker';
+    var pdf=mkPDFText().pdf, plt=mkPLTText(), svg=mkSVGText();
+    return JSON.stringify({L:Math.round(MK.L),W:MK.W,eff:Math.round(MK.eff*10)/10,rowH:Math.round(MK.rowH),
+      pieces:MK.pieces.length,pltLen:plt.length,pdfLen:pdf.length,svgLen:svg.length,
+      pdfOk:pdf.indexOf('%PDF-1.4')===0&&pdf.indexOf('%%EOF')>0, pltOk:plt.indexOf('IN;SP1;')===0});
+  };
+  (function(){
+    var btn=$('mkBtn'); if(btn) btn.addEventListener('click',mkBuild);
+    var p1=$('mkPlt'); if(p1) p1.addEventListener('click',function(){ if(!MK) return; saveFile('marker-'+MK.type+'-'+MK.eu+'-'+MK.W+'x'+Math.round(MK.L)+'.plt',mkPLTText(),'text/plain;charset=utf-8'); });
+    var p2=$('mkPdf'); if(p2) p2.addEventListener('click',function(){ if(!MK) return; saveFile('marker-'+MK.type+'-'+MK.eu+'-'+MK.W+'x'+Math.round(MK.L)+'.pdf',mkPDFText().pdf,'application/pdf'); });
+    var p3=$('mkSvg'); if(p3) p3.addEventListener('click',function(){ if(!MK) return; saveFile('marker-'+MK.type+'-'+MK.eu+'-'+MK.W+'x'+Math.round(MK.L)+'.svg',mkSVGText(),'image/svg+xml'); });
+  })();
+
+  /* ---- the client's place is kept: same photo, same type, same session, same scroll ----
+     Leaving the page, a refresh, or coming back hours later all land where he stopped. */
+  (function(){
+    var KEY='batron.client.v1';
+    function save(){
+      try{
+        var s={ts:Date.now(),session:S||'',client:C||null,type:SELTYPE||'',typeOk:!!TYPE_OK,
+               photo:PHOTO||null,scroll:(window.scrollY||0),
+               /* the photo's details and the method the client confirmed for each one travel with
+                  the draft: a refresh must never reopen the drawing without them */
+               method:METHOD,detYes:DET_YES,pending:PENDING_DET,
+               sz:{mode:SZ.mode,group:SZ.group,row:SZ.row,system:SZ.system,manual:SZ.manual},
+               model:(($('modelName')&&$('modelName').value)||'')};
+        localStorage.setItem(KEY,JSON.stringify(s));
+      }catch(e){
+        try{ var s2={ts:Date.now(),session:S||'',client:C||null,type:SELTYPE||'',typeOk:!!TYPE_OK,photo:null,scroll:(window.scrollY||0)};
+             localStorage.setItem(KEY,JSON.stringify(s2)); }catch(e2){}
+      }
+    }
+    window.__clientSave=save;
+    setInterval(save,5000);
+    document.addEventListener('visibilitychange',function(){ if(document.hidden) save(); });
+    window.addEventListener('pagehide',save);
+    function restore(){
+      var s=null; try{ s=JSON.parse(localStorage.getItem(KEY)||'null'); }catch(e){ s=null; }
+      if(!s) return;
+      if(s.session){
+        call({type:'requests',session:s.session}).then(function(o){
+          if(!o||!o.ok){ return; }
+          S=s.session; C=s.client||C; BAL_FRESH=false;
+          try{ if(s.detYes) DET_YES=s.detYes||{};
+               if(s.method) METHOD=s.method||{};
+               if(s.pending&&s.pending.length) PENDING_DET=s.pending; }catch(e){}
+          $('loginCard').hidden=true;$('appCard').hidden=false;
+      try{ if(window.CLIENT_EDIT_UI===true&&window.__clientEditShow) window.__clientEditShow(); }catch(e){}
+          render();
+          withEngine().then(function(E){fillPickers(E);fillSizes(E);if(window.__renderDesignOpts)window.__renderDesignOpts(SELTYPE||'tee');}).catch(function(){});
+          if(s.type){
+            var tries=0;
+            (function pick(){
+              var b=[].slice.call(document.querySelectorAll('#typeChips button')).filter(function(x){return x.getAttribute('data-k')===s.type;})[0];
+              if(b){ b.click(); return; }
+              if(tries++<20) setTimeout(pick,250);
+            })();
+          }
+          if(s.sz){
+            SZ.mode=s.sz.mode||SZ.mode; SZ.group=s.sz.group||SZ.group;
+            SZ.row=(typeof s.sz.row==='number')?s.sz.row:SZ.row;
+            SZ.system=s.sz.system||SZ.system; if(s.sz.manual) SZ.manual=s.sz.manual;
+            [].slice.call(document.querySelectorAll('#szMode button')).forEach(function(x){x.setAttribute('aria-pressed',String(x.getAttribute('data-mode')===SZ.mode));});
+            [].slice.call(document.querySelectorAll('#szGroup button')).forEach(function(x){x.setAttribute('aria-pressed',String(x.getAttribute('data-group')===SZ.group));});
+            [].slice.call(document.querySelectorAll('#szSystem button')).forEach(function(x){x.setAttribute('aria-pressed',String(x.getAttribute('data-system')===SZ.system));});
+            var tm=$('tableMode'), mm=$('manualMode');
+            if(tm) tm.hidden=(SZ.mode!=='table'); if(mm) mm.hidden=(SZ.mode!=='manual');
+            var gsel=$('grp'); if(gsel) gsel.value=SZ.group;
+            try{ if(window.__szRefresh) window.__szRefresh(); }catch(e){}
+          }
+          if(s.model){ var mn=$('modelName'); if(mn){ mn.value=s.model; try{ if(window.__review) window.__review(); }catch(e){} } }
+          if(s.photo){ PHOTO=s.photo; }
+          refresh();
+          /* the gate is rebuilt from the restored details, so a refresh lands exactly where the
+             client stopped — still closed while any method is owed */
+          setTimeout(function(){ try{ refreshGate(); }catch(e){} },400);
+          setTimeout(function(){ if(s.scroll) window.scrollTo(0,s.scroll); },700);
+        }).catch(function(){});
+      }
+    }
+    setTimeout(restore,1200);
+  })();
+
+
+  /* ---- the phone needs to know where it is: the five steps as a sticky bar ---- */
+  (function(){
+    var bar=document.getElementById('stepBar'); if(!bar) return;
+    var btns=[].slice.call(bar.querySelectorAll('button'));
+    var ids=btns.map(function(b){return b.getAttribute('data-t');});
+    function targets(){ return ids.map(function(id){return document.getElementById(id);}); }
+    function mark(){
+      var y=90,cur=ids[0],ts=targets();
+      /* a hidden section reports top 0 and would always win the highlight, so only sections
+         that are actually on the page can be the current one */
+      ts.forEach(function(el,i){ if(el&&el.offsetParent!==null&&el.getBoundingClientRect().top<=y) cur=ids[i]; });
+      btns.forEach(function(b){ b.className=(b.getAttribute('data-t')===cur)?'on':''; });
+    }
+    btns.forEach(function(b){
+      b.addEventListener('click',function(){
+        var el=document.getElementById(b.getAttribute('data-t'));
+        if(el) el.scrollIntoView({behavior:'smooth',block:'start'});
+      });
+    });
+    window.addEventListener('scroll',mark,{passive:true});
+    setTimeout(mark,600);
+    window.__stepMark=mark;
+  })();
+  $('loginBtn').addEventListener('click',function(){
+    var code=($('code').value||'').trim();$('loginErr').textContent='';
+    if(!code){$('loginErr').textContent='أدخل الكود أولًا.';return;}
+    var b=$('loginBtn');busyMark(b,'<span class="spin"></span>جارٍ الدخول');
+    call({type:'login',code:code}).then(function(o){
+      b.disabled=false;b.textContent='دخول';
+      if(!o||!o.ok){$('loginErr').textContent=(o&&o.reason==='bad_code')?'الكود غير صحيح أو موقوف.':'تعذّر الدخول، حاول مرة أخرى.';return;}
+      S=o.session;C={name:o.name,client_id:o.client_id,workshop_id:o.workshop_id,balance:o.balance};BAL_FRESH=true;
+      $('loginCard').hidden=true;$('appCard').hidden=false;
+      render();
+      if(TYPE_OK){$('genBtn').disabled=false;}
+      withEngine().then(function(E){fillPickers(E);fillSizes(E);if(window.__renderDesignOpts)window.__renderDesignOpts(SELTYPE||'tee');}).catch(function(e){$('genErr').textContent='المحرك ما اتحمّلش: '+String(e.message||e);});
+      refresh();
+    }).catch(function(e){b.disabled=false;b.textContent='دخول';$('loginErr').textContent=String(e.message||e);});
+  });
+  $('code').addEventListener('keydown',function(e){if(e.key==='Enter')$('loginBtn').click();});
+  $('outBtn').addEventListener('click',function(){
+    if(S){call({type:'logout',session:S}).catch(function(){});}
+    S=null;C=null;R=[];GEN=null;REQID=null;TYPE_OK=false;GUESS=null;SELTYPE=null;PHOTO=null;PENDING_DET=[];DET_YES={};
+    $('appCard').hidden=true;$('loginCard').hidden=false;$('code').value='';
+    $('outCard').hidden=true;$('guessBox').hidden=true;$('mask').hidden=true; try{ mkReset(); }catch(e){}
+    try{ var pvO=$('photoPrev'); if(pvO){ pvO.hidden=true; pvO.removeAttribute('src'); }
+         var pcO=$('photoClear'); if(pcO) pcO.hidden=true;
+         window.__CLIENT_PHOTO=''; }catch(e){}
+    $('photoMsg').textContent='';$('photoBtn').textContent='ارفع صورة القطعة';
+    [].slice.call($('typeChips').children).forEach(function(b){b.className='';});
+    $('typeState').className='typeState bad';$('typeState').textContent='النوع مش مؤكد — اضغط على النوع الصح فوق.';
+    $('genBtn').disabled=true;
+  });
+  try{ var ec=document.getElementById('editCard'); if(ec&&window.CLIENT_EDIT_UI!==true) ec.hidden=true; }catch(e){}
+  bridgeURL().then(function(u){return fetch(u+'?health=1',{cache:'no-store'});}).then(function(r){return r.json();})
+    .then(function(o){if(o&&o.bridge)$('ver').textContent='الإصدار '+o.bridge;}).catch(function(){});
+  /* warm the engine so the first generate is not waiting on it */
+  setTimeout(function(){withEngine().then(function(E){fillPickers(E);fillSizes(E);if(window.__renderDesignOpts)window.__renderDesignOpts(SELTYPE||'tee');}).catch(function(){});},400);
+})();
+</script>
+</body>
+</html>
