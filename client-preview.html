@@ -1013,6 +1013,13 @@ details#quickPick summary{cursor:pointer;font-size:12px;color:var(--muted);paddi
       var rv=document.getElementById('review');
       if(rv&&rv.parentNode) rv.parentNode.insertBefore(box,rv.nextSibling);
     }
+    /* zero balance = account stopped: the drawing button itself says so, not only the click */
+    if(C && Number(C.balance)<1){
+      g.disabled=true; g.textContent='الحساب موقوف — الرصيد صفر';
+      box.innerHTML='<b>الحساب موقوف:</b> الرصيد صفر — مفيش رسم ولا تنفيذ لحد ما تكلم الورشة ويجدّدوا الرصيد.';
+      box.hidden=false; return;
+    }
+    g.textContent='ارسم الباترون (نقطة واحدة)';
     var keys=detailKeys();
     /* only a detail still owed a method keeps the drawing shut; a confirmed one stays visible
        as a green line but no longer blocks */
